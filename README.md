@@ -2,9 +2,9 @@
 
 Trang web tĩnh, không cần máy chủ, không lưu thông tin người bệnh. Chạy trên trình duyệt máy tính, iPad, điện thoại.
 
-- Trang các công cụ: https://drlekimlong-svg.github.io/cap-cuu-nhi-dong-dong-nai/
-- Tra mã ICD-10: https://drlekimlong-svg.github.io/cap-cuu-nhi-dong-dong-nai/tra-icd/
-- Pha thuốc & liều kháng sinh nhi: https://drlekimlong-svg.github.io/cap-cuu-nhi-dong-dong-nai/pha-thuoc/ (máy tính chỉ số: `…/pha-thuoc/#tinh`)
+- Trang các công cụ: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/
+- Tra mã ICD-10: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/tra-icd/
+- Pha thuốc & liều kháng sinh nhi: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/pha-thuoc/ (máy tính chỉ số: `…/pha-thuoc/#tinh`)
 
 ## Công cụ tra mã ICD-10 (`tra-icd/`)
 

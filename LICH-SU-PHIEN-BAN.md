@@ -48,7 +48,7 @@ mã hay dùng tại Cấp cứu Nhi (92 mã, 9 nhóm), mã dùng gần đây.
 
 **Dữ liệu:** 14.214 mã theo TT 06/2026/TT-BYT (bản FHIR HL7 Việt Nam 2026-07-01).
 
-**Dùng ở đâu:** https://drlekimlong-svg.github.io/cap-cuu-nhi-dong-dong-nai/
+**Dùng ở đâu:** https://drlekimlong-svg.github.io/cap-cuu-nhi-dong-dong-nai/ (từ 28/11/2026 kho chuyển sang tài khoản leekhaihoan: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/ – link cũ không còn mở được)
 
 **Đã thử:** trên máy tính (Chrome mới) khổ 1280 px và khổ điện thoại 375 px; 42 phép thử tìm mã và sắp xếp chẩn đoán (`tao-du-lieu/kiem-thu.html`) đều đạt; nút chép chạy khi bấm thật.
 
