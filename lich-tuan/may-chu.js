@@ -2,7 +2,8 @@
    MAY_CHU: địa chỉ dự án và khóa CÔNG KHAI (sb_publishable_…) – không bao giờ để khóa bí mật ở đây.
    Để trống thì trang chạy kiểu cũ: lưu trong trình duyệt của một máy.
    Gọi thẳng /auth/v1 và /rest/v1 bằng fetch (không dùng thư viện supabase-js) – giống app xếp giường khoa Ngoại. */
-var MAY_CHU = {url: '', key: ''};
+// dự án Supabase "lich-tuan-cap-cuu" (tổ chức "Cap cuu Nhi Dong Dong Nai", vùng Singapore), tạo ngày 28/11/2026
+var MAY_CHU = {url: 'https://xuiuwaigjqjoumutjlkf.supabase.co', key: 'sb_publishable_LSB6IhxnN7XSY2YALh19ww_s37PFrTx'};
 
 var MC = (function () {
   'use strict';

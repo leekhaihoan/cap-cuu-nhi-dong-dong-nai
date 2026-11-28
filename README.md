@@ -66,6 +66,7 @@ Chữ viết tắt thống nhất theo bảng pha của khoa Dược: **TTM = ti
 
 - `lich-tuan/supabase/thiet-lap.sql`: bảng `nhan_su` (vai trò `admin` quản trị, `xep` xếp lịch, `xem` chỉ xem), `cai_dat` (một dòng), `lich_tuan` (mỗi tuần một dòng), RLS, trigger tăng `phien_ban`.
 - `lich-tuan/supabase/tai-khoan/index.ts`: Edge Function `tai-khoan` (tạo, sửa vai trò, khóa, xóa tài khoản, đặt lại mật khẩu – chỉ quản trị viên; ai cũng tự đổi mật khẩu). Triển khai với **Verify JWT tắt** (hàm tự xác thực).
+- Dự án đang dùng: `lich-tuan-cap-cuu` (`xuiuwaigjqjoumutjlkf.supabase.co`, Singapore, gói miễn phí), đã tắt tự đăng ký. `lich-tuan/supabase/thu-phan-quyen.sql`: thử phân quyền trên cơ sở dữ liệu thật rồi tự hủy.
 - `lich-tuan/may-chu.js`: `MAY_CHU = {url, key}` – địa chỉ dự án và khóa **công khai** `sb_publishable_…`. Điền vào thì trang bắt đăng nhập, đọc/ghi lịch trên máy chủ: mỗi tuần lưu kèm `phien_ban=eq.N`, máy nào lưu sau sẽ được báo tải lại thay vì ghi đè; 30 giây dò thay đổi một lần.
 - Đăng nhập bằng mã (vd `khoa`) → địa chỉ nội bộ `khoa@lichcapcuu.invalid` (không gửi thư). Mật khẩu ban đầu do trang tạo ngẫu nhiên trên máy quản trị viên, chỉ hiện một lần, bắt đổi ở lần đăng nhập đầu.
 - Cài đặt lần đầu: chạy `thiet-lap.sql` trong SQL Editor → tạo Edge Function `tai-khoan` → tạo tài khoản quản trị (Authentication → Users → Add user, `hoan@lichcapcuu.invalid`, Auto Confirm) rồi chạy lệnh `insert` ở cuối `thiet-lap.sql` → điền `MAY_CHU` → quản trị viên đăng nhập (lần đầu trang tự đưa cài đặt mặc định và tuần mẫu 23/11 lên) → mục **Tài khoản** tạo cho các bác sĩ.

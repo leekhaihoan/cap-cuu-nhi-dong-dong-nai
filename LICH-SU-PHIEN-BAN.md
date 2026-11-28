@@ -3,7 +3,7 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
-## 1.3 – đang làm (chưa phát hành, chờ dự án Supabase)
+## 1.3 – 28/11/2026
 
 **Có gì mới ở Xếp lịch làm việc tuần:**
 - **Nối Supabase:** lịch mọi tuần lưu trên máy chủ; lùi về tuần nào cũng xem lại được; khi tự xếp, máy đọc 8 tuần trước từ máy chủ để luân phiên. Hai người cùng sửa một tuần thì người lưu sau được báo tải lại, không ghi đè nhau.
@@ -22,7 +22,13 @@ Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục
   - hai máy cùng sửa một tuần, phiên hết hạn giữa chừng, người xem thấy thay đổi mới;
   - khóa, đặt lại mật khẩu, xóa tài khoản.
 
-**Chưa làm:** cài lên dự án Supabase thật (chạy SQL, tạo Edge Function, tài khoản quản trị đầu tiên, điền `MAY_CHU`); thử phân quyền trên cơ sở dữ liệu thật.
+**Máy chủ:** dự án Supabase `lich-tuan-cap-cuu` (mã `xuiuwaigjqjoumutjlkf`, vùng Singapore, gói miễn phí), tổ chức "Cap cuu Nhi Dong Dong Nai" của tài khoản Supabase đăng nhập bằng GitHub leekhaihoan.
+- Đã chạy `supabase/thiet-lap.sql`, triển khai Edge Function `tai-khoan` (tắt Verify JWT), tắt tự đăng ký tài khoản (Allow new users to sign up).
+- Tài khoản quản trị `hoan` do bác sĩ tự tạo; quyền quản trị cấp bằng lệnh ở cuối `thiet-lap.sql`.
+- Phân quyền đã thử trên cơ sở dữ liệu thật bằng `supabase/thu-phan-quyen.sql` (người dùng giả, tự hủy): đúng cho cả bốn trường hợp (xếp lịch, chỉ xem, ngoài khoa/chưa đăng nhập/bị khóa, quản trị).
+- Đã gọi thử hàm `tai-khoan` khi chưa đăng nhập (bị từ chối đúng), đọc lịch khi chưa đăng nhập (bị chặn).
+
+**Chưa thử:** đăng nhập thật bằng tài khoản `hoan` trên trang (chỉ bác sĩ biết mật khẩu), tạo tài khoản thật cho các bác sĩ, máy ở khoa, iPhone/iPad.
 
 ## 1.2 – 28/11/2026
 
