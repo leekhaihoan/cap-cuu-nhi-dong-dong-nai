@@ -4,6 +4,7 @@ Trang web tĩnh, không cần máy chủ, không lưu thông tin người bệnh
 
 - Trang các công cụ: https://drlekimlong-svg.github.io/cap-cuu-nhi-dong-dong-nai/
 - Tra mã ICD-10: https://drlekimlong-svg.github.io/cap-cuu-nhi-dong-dong-nai/tra-icd/
+- Pha thuốc & liều kháng sinh nhi: https://drlekimlong-svg.github.io/cap-cuu-nhi-dong-dong-nai/pha-thuoc/ (máy tính chỉ số: `…/pha-thuoc/#tinh`)
 
 ## Công cụ tra mã ICD-10 (`tra-icd/`)
 
@@ -29,6 +30,27 @@ python -I tao-du-lieu/tao-icd.py <CodeSystem-vn-icd10-cs.full.json> du-lieu/icd1
 
 Sau đó mở `tao-du-lieu/kiem-thu.html` qua máy chủ thử (vd `python -m http.server` ở thư mục gốc): mọi dòng phải ĐẠT.
 
+## Công cụ pha thuốc & liều kháng sinh nhi (`pha-thuoc/`)
+
+- Tìm theo tên thuốc hoặc hoạt chất (có dấu hoặc không), lọc theo nhóm (kháng sinh, kháng nấm, kháng vi rút, thuốc khác). Đuôi `#chữ gõ` thì tìm sẵn.
+- Mỗi thuốc: liều trẻ em (liều thường dùng, chỉnh theo eGFR, lọc máu liên tục, theo dõi nồng độ, lưu ý), hướng dẫn pha – cách dùng, bảo quản sau pha, ghi chú.
+- Khung **Tính chỉ số người bệnh** (`pha-thuoc/#tinh` mở thẳng): diện tích da (Mosteller), BMI, eGFR Schwartz 2009, cân nặng lý tưởng (Traub–Johnson), cân nặng hiệu chỉnh khi thừa cân, dịch duy trì (Holliday–Segar). Không lưu số liệu. Công thức ở `pha-thuoc/tinh.js`.
+- Kiểm thử: `tao-du-lieu/kiem-thu-thuoc.html` (công thức + dữ liệu).
+
+### Dữ liệu thuốc
+
+`du-lieu/thuoc.js` tạo bằng `tao-du-lieu/tao-thuoc.py` từ hai bảng Google Sheets của khoa Dược mà trang
+https://caoquocviet7.github.io/Huong-dan-su-dung-thuoc/ đọc (tab RAW: pha – bảo quản; bảng liều kháng sinh nhi).
+Đây là **bản chép có sửa**, không tự cập nhật theo bảng gốc. Script ghi rõ từng chỗ sửa (`SUA_THUOC`, `SUA_LIEU`), mục liều bổ sung (`LIEU_BO_SUNG`, hiện nhãn "bổ sung – chưa duyệt") và tự dừng nếu bảng gốc đổi làm chỗ sửa không còn khớp:
+
+```
+python -I tao-du-lieu/tao-thuoc.py <bang-pha.xlsx> <bang-lieu.csv> du-lieu/thuoc.js
+```
+
+(đường tải hai bảng ghi ở đầu script; tải vào thư mục tạm, không đưa lên kho.)
+
+Chữ viết tắt thống nhất theo bảng pha của khoa Dược: **TTM = tiêm tĩnh mạch, Tr.TM = truyền tĩnh mạch**. Bảng liều gốc viết TTM = truyền, TMC = tiêm TM chậm; script tự đổi.
+
 ## Thêm công cụ mới
 
 1. Tạo thư mục `<ten-cong-cu>/index.html`, chép phần đầu của `tra-icd/index.html` (dùng `../chung/khung.css`, `../chung/khung.js`, `<body data-goc="../" data-cong-cu="<ten-cong-cu>">`, `<header id="dau">`, `<footer id="cuoi">`).
@@ -40,8 +62,10 @@ Sau đó mở `tao-du-lieu/kiem-thu.html` qua máy chủ thử (vd `python -m ht
 ```
 index.html            trang các công cụ
 tra-icd/index.html    công cụ tra mã ICD-10
+pha-thuoc/            công cụ pha thuốc, liều kháng sinh nhi, tính chỉ số (tinh.js)
 chung/                đầu trang, chân trang, kiểu chữ/màu, logo
 du-lieu/icd10.js      danh mục ICD-10 (tạo tự động)
+du-lieu/thuoc.js      danh mục thuốc tiêm truyền + liều trẻ em (tạo tự động)
 tao-du-lieu/          script tạo dữ liệu, trang kiểm thử
 ```
 

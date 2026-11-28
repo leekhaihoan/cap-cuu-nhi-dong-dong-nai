@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pha thuốc tiêm truyền & liều kháng sinh nhi – Khoa Cấp cứu – Bệnh viện Nhi Đồng Đồng Nai</title>
+<link rel="icon" href="../chung/bieu-tuong-64.png">
+<link rel="apple-touch-icon" href="../chung/bieu-tuong-180.png">
+<link rel="stylesheet" href="../chung/khung.css">
+<style>
+.pt {
+  width: 100%; max-width: 1240px; margin: 0 auto; padding: 20px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px;
+  grid-template-areas: "tim tinh" "ds tinh"; align-items: start;
+}
+.vung-tim { grid-area: tim; }
+.vung-ds { grid-area: ds; min-width: 0; }
+.vung-tinh { grid-area: tinh; position: sticky; top: 12px; }
+
+.nhan-tim { display: block; font-size: 22px; font-weight: 700; margin: 0 0 8px; }
+.o-tim { position: relative; }
+.o-tim svg { position: absolute; left: 14px; top: 50%; width: 22px; height: 22px; margin-top: -11px; fill: var(--chu-phu); pointer-events: none; }
+#oTim {
+  width: 100%; height: 52px; padding: 0 48px 0 46px; font-size: 18px;
+  border: 2px solid var(--xanh-vien); border-radius: 12px; background: var(--trang); box-shadow: var(--bong);
+}
+#oTim:focus { outline: none; border-color: var(--xanh); box-shadow: 0 0 0 4px rgba(1, 145, 62, .15); }
+.xoa-tim { position: absolute; right: 8px; top: 50%; margin-top: -18px; width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; font-size: 24px; line-height: 1; color: var(--chu-phu); }
+.xoa-tim:hover { background: var(--nen); color: var(--chu); }
+.loc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
+.chip { padding: 5px 12px; min-height: 34px; border: 1px solid var(--vien); border-radius: 18px; background: var(--trang); font-size: 14px; }
+.chip:hover { border-color: var(--xanh); }
+.chip[aria-pressed="true"] { background: var(--xanh); border-color: var(--xanh); color: #fff; }
+.dem { margin-left: auto; font-size: 14px; color: var(--chu-phu); }
+.nhac-nhi { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--vang-nhat); color: #5f3e00; font-size: 14.5px; }
+.nhac-nhi b { color: var(--vang); }
+
+/* tóm tắt người bệnh phía trên danh sách */
+.nb-tom { position: sticky; top: 0; z-index: 3; margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: var(--xanh-nhat); border: 1px solid var(--xanh-vien); font-size: 14.5px; }
+.nb-tom a { margin-left: 6px; cursor: pointer; font-weight: 600; }
+
+/* thẻ thuốc */
+.thuoc { margin-bottom: 8px; background: var(--trang); border: 1px solid var(--vien); border-radius: var(--bo); box-shadow: var(--bong); }
+.thuoc > summary { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; cursor: pointer; list-style: none; }
+.thuoc > summary::-webkit-details-marker { display: none; }
+.thuoc > summary:hover { background: #fafcfb; border-radius: var(--bo); }
+.tt-ten { flex: 1; min-width: 0; }
+.tt-ten b { display: block; font-size: 16.5px; }
+.tt-ten .hc { display: block; font-size: 14.5px; color: var(--xanh-dam); font-weight: 600; }
+.the { display: inline-block; margin: 4px 4px 0 0; padding: 0 8px; border-radius: 10px; font-size: 12.5px; line-height: 21px; background: #eef0ef; color: var(--chu-phu); }
+.the.ks { background: #e7f0fb; color: #1d4f8f; }
+.the.kn { background: #f4ebf8; color: #6b3483; }
+.the.kv { background: #e6f5f3; color: #0f6b5f; }
+.the.lieu { background: var(--xanh-nhat); color: var(--xanh-dam); font-weight: 600; }
+.the.canh { background: var(--vang-nhat); color: var(--vang); font-weight: 600; }
+.mui { flex: none; width: 20px; height: 20px; margin-top: 3px; fill: var(--chu-phu); transition: transform .15s; }
+.thuoc[open] .mui { transform: rotate(180deg); }
+.tt-than { padding: 0 14px 12px; border-top: 1px solid var(--vien); }
+.khoi { margin-top: 12px; }
+.khoi h3 { margin: 0 0 4px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--chu-phu); }
+.khoi .chu { white-space: pre-line; font-size: 15px; }
+.khoi.pha h3 { color: #1d4f8f; }
+.khoi.bq h3 { color: #0f6b5f; }
+.khoi.gc h3 { color: var(--do); }
+.lieu-hop { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #f3faf5; border: 1px solid var(--xanh-vien); }
+.lieu-hop > h3 { margin: 0; font-size: 15px; color: var(--xanh-dam); }
+.lieu-hop .khoi { margin-top: 8px; }
+.lieu-hop .khoi h3 { color: var(--xanh-dam); }
+.nb-o { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 9px; background: var(--xanh); color: #fff; font-size: 12.5px; text-transform: none; letter-spacing: 0; }
+.nguon { margin: 8px 0 0; font-size: 13px; color: var(--chu-phu); }
+.ghi-xem, .ghi-sua { margin-top: 10px; padding: 7px 10px; border-radius: 7px; font-size: 13.5px; }
+.ghi-xem { background: var(--vang-nhat); color: #5f3e00; }
+.ghi-sua { background: #eef3fb; color: #1d3f6e; }
+.ghi-xem ul, .ghi-sua ul { margin: 3px 0 0; padding-left: 18px; }
+.tt-ngay { margin: 10px 0 0; font-size: 12.5px; color: var(--chu-phu); }
+.khong-thay { padding: 14px; color: var(--chu-phu); }
+
+/* máy tính chỉ số */
+.hop-tinh { background: var(--trang); border: 1px solid var(--vien); border-radius: var(--bo); box-shadow: var(--bong); }
+.hop-tinh > summary { display: flex; align-items: center; gap: 8px; padding: 12px 14px; list-style: none; cursor: pointer; font-size: 18px; font-weight: 700; }
+.hop-tinh > summary::-webkit-details-marker { display: none; }
+.hop-tinh[open] > summary { border-bottom: 1px solid var(--vien); }
+.hop-tinh > summary svg { width: 22px; height: 22px; fill: var(--xanh); }
+.hop-tinh > summary .mui { margin: 0 0 0 auto; }
+.o-nhap { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 12px 14px 4px; }
+.o-nhap label { display: block; font-size: 13.5px; font-weight: 600; color: var(--chu-phu); }
+.o-nhap .dong { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+.o-nhap input, .o-nhap select { min-width: 0; height: 40px; border: 1px solid var(--vien); border-radius: 8px; background: var(--trang); font-size: 16px; }
+.o-nhap input { width: 100%; padding: 0 10px; }
+.o-nhap select { padding: 0 6px; }
+.o-nhap input:focus, .o-nhap select:focus { outline: none; border-color: var(--xanh); box-shadow: 0 0 0 3px rgba(1, 145, 62, .15); }
+.o-nhap .dv { font-size: 14px; color: var(--chu-phu); }
+.o-nhap .rong { grid-column: 1 / -1; }
+.kq-tinh { margin: 8px 14px 0; }
+.kq-tinh .dong-kq { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--vien); }
+.kq-tinh .dong-kq:first-child { border-top: 0; }
+.kq-tinh .ten-kq { font-size: 14.5px; }
+.kq-tinh .ten-kq small { display: block; font-size: 12.5px; color: var(--chu-phu); }
+.kq-tinh .so { font-size: 17px; font-weight: 700; text-align: right; white-space: nowrap; }
+.kq-tinh .so small { font-weight: 400; font-size: 13px; color: var(--chu-phu); }
+.kq-tinh .canh-bao { margin: 0 0 6px; padding: 6px 9px; border-radius: 7px; background: var(--vang-nhat); color: #5f3e00; font-size: 13.5px; }
+.kq-tinh .trong { padding: 6px 0 2px; font-size: 14px; color: var(--chu-phu); }
+.tinh-cuoi { display: flex; align-items: center; gap: 8px; padding: 10px 14px 12px; }
+.tinh-cuoi .nut { min-height: 34px; padding: 4px 12px; font-size: 14px; }
+.tinh-cuoi p { margin: 0; font-size: 12.5px; color: var(--chu-phu); }
+
+/* chú giải */
+.chu-giai { margin-top: 18px; background: var(--trang); border: 1px solid var(--vien); border-radius: var(--bo); }
+.chu-giai > summary { padding: 11px 14px; cursor: pointer; font-weight: 600; }
+.chu-giai .than { padding: 0 14px 12px; font-size: 14.5px; }
+.chu-giai dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; margin: 0 0 10px; }
+.chu-giai dt { font-weight: 700; }
+.chu-giai dd { margin: 0; }
+.chu-giai p { margin: 6px 0; }
+
+@media (max-width: 900px) {
+  .pt { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tim" "tinh" "ds"; padding: 14px 12px 40px; gap: 14px; }
+  .vung-tinh { position: static; }
+  .nhan-tim { font-size: 19px; }
+  #oTim { height: 48px; font-size: 17px; }
+}
+@media (max-width: 420px) {
+  .o-nhap { grid-template-columns: 1fr; }
+  .thuoc > summary { padding: 10px 12px; }
+  .tt-than { padding: 0 12px 12px; }
+}
+@media print {
+  .vung-tim .loc, .o-tim, .vung-tinh, .nb-tom { display: none !important; }
+  .pt { display: block; }
+}
+</style>
+<script src="../chung/khung.js"></script>
+</head>
+<body data-goc="../" data-cong-cu="pha-thuoc">
+<header id="dau"></header>
+<main class="pt">
+  <section class="vung-tim">
+    <label class="nhan-tim" for="oTim">Pha thuốc tiêm truyền &amp; liều kháng sinh nhi</label>
+    <div class="o-tim">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
+      <input id="oTim" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
+        placeholder="Tên thuốc hoặc hoạt chất – vd: meropenem, Rocephin, vanco">
+      <button id="xoaTim" class="xoa-tim" type="button" aria-label="Xóa ô tìm" hidden>×</button>
+    </div>
+    <div class="loc" id="loc"></div>
+    <p class="nhac-nhi"><b>Liều trong công cụ là liều TRẺ EM</b> (chủ yếu từ 1 tháng tuổi; mục nào ghi riêng sơ sinh thì theo mục đó), để tham khảo. Sơ sinh: theo phác đồ sơ sinh. Trẻ lớn, nặng cân: liều theo cân nặng không vượt liều tối đa đã ghi. <b>Không dùng cho người lớn.</b> Luôn đối chiếu tờ hướng dẫn của nhà sản xuất, Dược thư Quốc gia và phác đồ của khoa.</p>
+  </section>
+
+  <aside class="vung-tinh">
+    <details class="hop-tinh" id="hopTinh" open>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 3v4h10V5zm0 7v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2zm-8 4v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2z"/></svg>
+        Tính chỉ số người bệnh<svg class="mui" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9l5 5 5-5z"/></svg></summary>
+      <div class="o-nhap">
+        <label>Cân nặng<span class="dong"><input id="nKg" inputmode="decimal" autocomplete="off"><span class="dv">kg</span></span></label>
+        <label>Chiều cao<span class="dong"><input id="nCm" inputmode="decimal" autocomplete="off"><span class="dv">cm</span></span></label>
+        <label>Tuổi<span class="dong"><input id="nTuoi" inputmode="decimal" autocomplete="off"><select id="nTuoiDv" aria-label="Đơn vị tuổi"><option value="nam">năm</option><option value="thang">tháng</option></select></span></label>
+        <label>Giới<span class="dong"><select id="nGioi" style="width:100%"><option value="">–</option><option value="nam">Nam</option><option value="nu">Nữ</option></select></span></label>
+        <label class="rong">Creatinin máu<span class="dong"><input id="nScr" inputmode="decimal" autocomplete="off"><select id="nScrDv" aria-label="Đơn vị creatinin"><option value="umol">µmol/L</option><option value="mg">mg/dL</option></select></span></label>
+      </div>
+      <div class="kq-tinh" id="kqTinh"></div>
+      <div class="tinh-cuoi"><button class="nut" id="xoaTinh" type="button">Xóa số liệu</button><p>Không lưu lại; tải lại trang là mất.</p></div>
+    </details>
+  </aside>
+
+  <section class="vung-ds">
+    <div class="nb-tom" id="nbTom" hidden></div>
+    <div id="ds"><p class="khong-thay">Đang tải danh mục thuốc…</p></div>
+    <details class="chu-giai">
+      <summary>Chú giải, nguồn dữ liệu</summary>
+      <div class="than">
+        <dl>
+          <dt>TB</dt><dd>Tiêm bắp</dd>
+          <dt>TTM</dt><dd>Tiêm tĩnh mạch (TTM chậm: tiêm tĩnh mạch chậm)</dd>
+          <dt>Tr.TM</dt><dd>Truyền tĩnh mạch</dd>
+          <dt>TM</dt><dd>Tĩnh mạch</dd>
+          <dt>VMN</dt><dd>Viêm màng não</dd>
+          <dt>ng</dt><dd>Ngày (mg/kg/ng = mg/kg/ngày)</dd>
+          <dt>eGFR</dt><dd>Độ lọc cầu thận ước tính (mL/phút/1,73 m²)</dd>
+          <dt>CRRT</dt><dd>Lọc máu liên tục; CVVH / CVVHD / CVVHDF: các kiểu lọc máu liên tục</dd>
+          <dt>CTNT</dt><dd>Chạy thận nhân tạo ngắt quãng</dd>
+          <dt>CN</dt><dd>Cân nặng. TBW: cân nặng thực tế · EBW: cân nặng lý tưởng · ABW: cân nặng hiệu chỉnh</dd>
+          <dt>MIU</dt><dd>Triệu đơn vị (colistin: 1 MIU ≈ 33–34 mg colistin base)</dd>
+          <dt>DTQG</dt><dd>Dược thư Quốc gia Việt Nam</dd>
+          <dt>NSX</dt><dd>Nhà sản xuất</dd>
+          <dt>[1]</dt><dd>Theo Quyết định 708/QĐ-BYT ngày 02/3/2015 (Hướng dẫn sử dụng kháng sinh)</dd>
+        </dl>
+        <p><b>Pha – bảo quản – ghi chú:</b> theo bảng của khoa Dược mà trang “Pha &amp; bảo quản thuốc tiêm truyền” (caoquocviet7.github.io/Huong-dan-su-dung-thuoc) đọc, dữ liệu nhập đến <span id="ngayDuLieu"></span>; đã sửa lỗi phân loại, lỗi đánh máy, bỏ dòng trùng.</p>
+        <p><b>Liều trẻ em:</b> bảng liều kháng sinh nhi kèm theo (Nelson 2022, Micromedex, UpToDate, Stanford 2023, Dược thư QG 2023, Harriet Lane 23rd); mục ghi <span class="the canh">bổ sung – chưa duyệt</span> do trợ lý tra thêm, nguồn ghi ở từng mục, khoa chưa duyệt.</p>
+        <p><b>Tính chỉ số:</b> diện tích da Mosteller; eGFR Schwartz cải tiến 2009 (0,413 × chiều cao / creatinin, trẻ 1–18 tuổi); cân nặng lý tưởng Traub–Johnson; dịch duy trì Holliday–Segar.</p>
+      </div>
+    </details>
+  </section>
+</main>
+<footer id="cuoi"></footer>
+<script src="../du-lieu/thuoc.js"></script>
+<script src="tinh.js"></script>
+<script>
+/* ===== Pha thuốc tiêm truyền: tìm thuốc, xem cách pha – bảo quản – liều trẻ em; tính chỉ số người bệnh ===== */
+var NHOM = [['', 'Tất cả'], ['Kháng sinh', 'Kháng sinh'], ['Kháng nấm', 'Kháng nấm'], ['Kháng vi rút', 'Kháng vi rút'], ['Thuốc khác', 'Thuốc khác']];
+var LOP_NHOM = {'Kháng sinh': 'ks', 'Kháng nấm': 'kn', 'Kháng vi rút': 'kv'};
+var loc = {chu: '', nhom: ''};
+var NB = {};  // kết quả tính của người bệnh đang nhập
+
+THUOC.forEach(function (t) { t._tim = boDau(t.ten + ' ' + t.hc + ' ' + (t.lieu ? LIEU[t.lieu].name : '')); });
+
+function locThuoc() {
+  var q = boDau(loc.chu).trim().split(/\s+/).filter(Boolean);
+  return THUOC.filter(function (t) {
+    if (loc.nhom && t.nhom !== loc.nhom) return false;
+    return q.every(function (w) { return t._tim.indexOf(w) >= 0; });
+  });
+}
+
+function khoi(tieuDe, chu, lop, them) {
+  return chu ? '<div class="khoi ' + lop + '"><h3>' + tieuDe + (them || '') + '</h3><div class="chu">' + esc(chu) + '</div></div>' : '';
+}
+function khoiLieu(l) {
+  if (!l) return '<p class="nguon">Chưa có liều trẻ em cho hoạt chất này trong công cụ.</p>';
+  return '<div class="lieu-hop"><h3>Liều trẻ em – tham khảo' + (l.bs ? ' <span class="the canh">bổ sung – chưa duyệt</span>' : '') + '</h3>' +
+    khoi('Liều thường dùng', l.dose, '', '<span class="nb-o" data-o="kg" hidden></span>') +
+    khoi('Chỉnh liều theo eGFR', l.gfr, '', '<span class="nb-o" data-o="egfr" hidden></span>') +
+    khoi('Lọc máu liên tục (CRRT)', l.crrt, '') +
+    khoi('Theo dõi nồng độ', l.mon, '') +
+    khoi('Lưu ý liều', l.note, '') +
+    dsGhi('Cần khoa xem lại', l.xem, 'xem') + dsGhi('Đã sửa so với bảng gốc', l.sua, 'sua') +
+    '<p class="nguon">Nguồn: ' + esc(l.src) + (l.urls ? ' · tài liệu: ' + l.urls.map(function (u, i) {
+      return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + (i + 1) + '</a>';
+    }).join(' ') : '') + '</p></div>';
+}
+function dsGhi(tieuDe, ds, lop) {
+  return ds ? '<div class="ghi-' + lop + '"><b>' + tieuDe + ':</b><ul>' + ds.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '';
+}
+function theThuoc(t, mo) {
+  return '<details class="thuoc"' + (mo ? ' open' : '') + '><summary><div class="tt-ten"><b>' + esc(t.ten) + '</b>' +
+    '<span class="hc">' + esc(t.hc) + '</span>' +
+    '<span class="the ' + (LOP_NHOM[t.nhom] || '') + '">' + esc(t.nhom) + '</span>' +
+    (t.dang ? '<span class="the">' + esc(t.dang) + '</span>' : '') +
+    (t.lieu ? '<span class="the lieu">có liều trẻ em</span>' : '') + '</div>' +
+    '<svg class="mui" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9l5 5 5-5z"/></svg></summary>' +
+    '<div class="tt-than">' + khoiLieu(t.lieu ? LIEU[t.lieu] : null) +
+    khoi('Hướng dẫn pha – cách dùng', t.pha, 'pha') + khoi('Bảo quản sau khi pha', t.bq, 'bq') + khoi('Ghi chú', t.gc, 'gc') +
+    (t.ngay ? '<p class="tt-ngay">Khoa Dược nhập dữ liệu: ' + esc(t.ngay) + '</p>' : '') + '</div></details>';
+}
+
+function veDanhSach() {
+  var ds = locThuoc();
+  $('dem').textContent = ds.length + ' / ' + THUOC.length + ' thuốc';
+  $('ds').innerHTML = ds.length ? ds.map(function (t) { return theThuoc(t, ds.length <= 2); }).join('') :
+    '<p class="khong-thay">Không thấy thuốc phù hợp. Thử tên khác, tên hoạt chất, hoặc chọn “Tất cả”.</p>';
+  capNhatNhan();
+}
+function veLoc() {
+  $('loc').innerHTML = NHOM.map(function (n) {
+    return '<button class="chip" type="button" data-nhom="' + esc(n[0]) + '" aria-pressed="' + (loc.nhom === n[0]) + '">' + esc(n[1]) + '</button>';
+  }).join('') + '<span class="dem" id="dem"></span>';
+}
+
+/* ----- tính chỉ số ----- */
+function dongKq(ten, chuThich, so, donVi) {
+  return '<div class="dong-kq"><div class="ten-kq">' + ten + (chuThich ? '<small>' + chuThich + '</small>' : '') + '</div>' +
+    '<div class="so">' + so + (donVi ? ' <small>' + donVi + '</small>' : '') + '</div></div>';
+}
+function tinhLai() {
+  var kg = docSo($('nKg').value), cm = docSo($('nCm').value), tuoi = docSo($('nTuoi').value), scr = docSo($('nScr').value);
+  var gioi = $('nGioi').value, tuoiNam = tuoi == null ? null : ($('nTuoiDv').value === 'thang' ? tuoi / 12 : tuoi);
+  var canh = [], h = '';
+  NB = {kg: trongKhoang(kg, 'kg') ? kg : null};
+  if (kg != null && !NB.kg) canh.push('Cân nặng ' + $('nKg').value + ' kg không hợp lý – kiểm tra lại.');
+  if (cm != null && !trongKhoang(cm, 'cm')) canh.push('Chiều cao ' + $('nCm').value + ' cm không hợp lý – kiểm tra lại (đơn vị cm).');
+  NB.da = tinhDienTichDa(kg, cm);
+  NB.bmi = tinhBMI(kg, cm);
+  if (scr != null) {
+    NB.egfr = tinhEGFR(cm, scr, $('nScrDv').value);
+    if (NB.egfr == null && cm != null && trongKhoang(cm, 'cm')) canh.push('Creatinin ' + $('nScr').value + ' ' + $('nScrDv').selectedOptions[0].text + ' không hợp lý – kiểm tra đơn vị.');
+    if (NB.egfr != null && tuoiNam != null && tuoiNam < 1) { canh.push('Trẻ dưới 1 tuổi: hệ số 0,413 của công thức Schwartz không áp dụng – không dùng eGFR này.'); NB.egfr = null; }
+    if (NB.egfr != null && tuoiNam != null && tuoiNam >= 18) canh.push('Từ 18 tuổi: công thức Schwartz không áp dụng (người lớn dùng CKD-EPI).');
+  }
+  NB.ebw = tinhCanNangLyTuong(cm, gioi);
+  if (cm != null && cm >= 152.4 && trongKhoang(cm, 'cm') && !gioi) canh.push('Chiều cao từ 152,4 cm: chọn giới để tính cân nặng lý tưởng.');
+  NB.dich = tinhDichDuyTri(kg);
+
+  if (canh.length) h += canh.map(function (c) { return '<p class="canh-bao">' + esc(c) + '</p>'; }).join('');
+  if (NB.da) h += dongKq('Diện tích da', 'Mosteller', vietSo(NB.da, 2), 'm²');
+  if (NB.bmi) h += dongKq('BMI', '', vietSo(NB.bmi, 1), 'kg/m²');
+  if (NB.egfr) h += dongKq('eGFR', 'Schwartz 2009, trẻ 1–18 tuổi', vietSo(NB.egfr, 0), 'mL/phút/1,73 m²');
+  if (NB.ebw) {
+    h += dongKq('Cân nặng lý tưởng (EBW)', 'Traub–Johnson', vietSo(NB.ebw, 1), 'kg');
+    if (NB.kg && NB.kg > NB.ebw * 1.2) {
+      h += dongKq('Cân nặng thực / lý tưởng', 'trên 120%: thừa cân – xem dòng “Béo phì dùng CN” ở từng thuốc', Math.round(NB.kg / NB.ebw * 100) + '%', '') +
+        dongKq('EBW + 0,45 × (TBW − EBW)', 'CN hiệu chỉnh cho ciprofloxacin, levofloxacin', vietSo(NB.ebw + 0.45 * (NB.kg - NB.ebw), 1), 'kg');
+    }
+  }
+  if (NB.dich) h += dongKq('Dịch duy trì', 'Holliday–Segar' + (NB.dich.gioiHan ? ', đã giới hạn mức người lớn' : ''),
+    vietSo(NB.dich.ngay, 0) + ' <small>mL/ngày</small><br>' + vietSo(NB.dich.gio, 0), 'mL/giờ');
+  if (!h) h = '<p class="trong">Nhập cân nặng, chiều cao (và creatinin nếu cần) để tính diện tích da, eGFR, cân nặng lý tưởng, dịch duy trì.</p>';
+  $('kqTinh').innerHTML = h;
+
+  var tom = [];
+  if (NB.kg) tom.push('<b>' + vietSo(NB.kg, NB.kg < 10 ? 2 : 1) + ' kg</b>');
+  if (NB.da) tom.push('da <b>' + vietSo(NB.da, 2) + ' m²</b>');
+  if (NB.egfr) tom.push('eGFR <b>' + vietSo(NB.egfr, 0) + '</b>');
+  if (NB.ebw) tom.push('EBW <b>' + vietSo(NB.ebw, 1) + ' kg</b>');
+  $('nbTom').hidden = !tom.length;
+  $('nbTom').innerHTML = 'Người bệnh: ' + tom.join(' · ') + '<a id="suaNb">sửa</a>';
+  capNhatNhan();
+}
+// nhãn số liệu người bệnh trong các thẻ liều đang hiện
+function capNhatNhan() {
+  var o = document.querySelectorAll('.nb-o');
+  for (var i = 0; i < o.length; i++) {
+    var loai = o[i].getAttribute('data-o'), v = '';
+    if (loai === 'kg' && NB.kg) v = 'người bệnh ' + vietSo(NB.kg, NB.kg < 10 ? 2 : 1) + ' kg' + (NB.da ? ', ' + vietSo(NB.da, 2) + ' m²' : '');
+    if (loai === 'egfr' && NB.egfr) v = 'eGFR người bệnh ' + vietSo(NB.egfr, 0);
+    o[i].textContent = v; o[i].hidden = !v;
+  }
+}
+
+/* ----- sự kiện ----- */
+$('oTim').addEventListener('input', function () { loc.chu = this.value; $('xoaTim').hidden = !this.value; veDanhSach(); });
+$('oTim').addEventListener('keydown', function (e) { if (e.key === 'Escape') { this.value = ''; loc.chu = ''; $('xoaTim').hidden = true; veDanhSach(); } });
+$('xoaTim').addEventListener('click', function () { $('oTim').value = ''; loc.chu = ''; this.hidden = true; veDanhSach(); $('oTim').focus(); });
+$('loc').addEventListener('click', function (e) {
+  var b = e.target.closest('.chip'); if (!b) return;
+  loc.nhom = b.getAttribute('data-nhom');
+  var c = this.querySelectorAll('.chip');
+  for (var i = 0; i < c.length; i++) c[i].setAttribute('aria-pressed', c[i] === b);
+  veDanhSach();
+});
+['nKg', 'nCm', 'nTuoi', 'nScr'].forEach(function (id) { $(id).addEventListener('input', tinhLai); });
+['nTuoiDv', 'nGioi', 'nScrDv'].forEach(function (id) { $(id).addEventListener('change', tinhLai); });
+$('xoaTinh').addEventListener('click', function () {
+  ['nKg', 'nCm', 'nTuoi', 'nScr'].forEach(function (id) { $(id).value = ''; });
+  $('nGioi').value = ''; tinhLai(); $('nKg').focus();
+});
+$('nbTom').addEventListener('click', function (e) {
+  if (e.target.id !== 'suaNb') return;
+  $('hopTinh').open = true; $('hopTinh').scrollIntoView({block: 'start'}); $('nKg').focus();
+});
+
+/* ----- mở trang: #tinh mở máy tính; #chữ khác thì tìm sẵn ----- */
+$('ngayDuLieu').textContent = THUOC_NGAY;
+veLoc();
+function moTheoDuoi(luocDau) {
+  var duoi = decodeURIComponent(location.hash.slice(1));
+  if (duoi === 'tinh') { $('hopTinh').open = true; setTimeout(function () { $('hopTinh').scrollIntoView({block: 'start'}); $('nKg').focus(); }, 0); return; }
+  if (luocDau && window.matchMedia && matchMedia('(max-width: 900px)').matches) $('hopTinh').open = false;
+  if (duoi) { $('oTim').value = loc.chu = duoi; $('xoaTim').hidden = false; }
+  veDanhSach();
+}
+window.addEventListener('hashchange', function () { moTheoDuoi(false); });
+moTheoDuoi(true);
+veDanhSach();
+tinhLai();
+</script>
+</body>
+</html>

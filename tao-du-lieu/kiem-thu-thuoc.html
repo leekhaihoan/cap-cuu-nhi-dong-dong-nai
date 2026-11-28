@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><title>Kiểm thử công cụ pha thuốc</title>
+<style>body{font:15px/1.5 Segoe UI,Arial,sans-serif;margin:20px}.d{color:#0a7a32}.s{color:#c62828;font-weight:700}</style></head>
+<body>
+<h1>Kiểm thử công cụ Pha thuốc &amp; tính chỉ số</h1>
+<p>Mở qua máy chủ thử rồi vào <code>/tao-du-lieu/kiem-thu-thuoc.html</code>. Sau mỗi lần chạy lại <code>tao-thuoc.py</code> hay sửa <code>pha-thuoc/tinh.js</code>, mở lại trang này: mọi dòng phải xanh.</p>
+<ol id="kq"></ol>
+<script src="../du-lieu/thuoc.js"></script>
+<script src="../pha-thuoc/tinh.js"></script>
+<script>
+function ghi(ok, t) { var li = document.createElement('li'); li.className = ok ? 'd' : 's'; li.textContent = (ok ? 'ĐẠT – ' : 'SAI – ') + t; document.getElementById('kq').appendChild(li); }
+function gan(a, b, sai) { return a != null && Math.abs(a - b) <= (sai || 0.01); }
+function bd(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd'); }
+
+// công thức – số đối chiếu tính tay
+ghi(gan(tinhDienTichDa(25, 120), 0.913, 0.001), 'Mosteller 25 kg, 120 cm = 0,913 m² → ' + tinhDienTichDa(25, 120));
+ghi(gan(tinhDienTichDa(3.5, 50), 0.2205, 0.001), 'Mosteller 3,5 kg, 50 cm = 0,221 m²');
+ghi(gan(tinhEGFR(120, 45, 'umol'), 97.36, 0.05), 'Schwartz 120 cm, creatinin 45 µmol/L = 97,4');
+ghi(gan(tinhEGFR(140, 0.6, 'mg'), 96.37, 0.05), 'Schwartz 140 cm, creatinin 0,6 mg/dL = 96,4');
+ghi(tinhEGFR(120, 0.6, 'umol') === null, 'creatinin 0,6 µmol/L (nhầm đơn vị) → không tính');
+ghi(tinhEGFR(120, 4500, 'umol') === null, 'creatinin 4500 µmol/L → không tính');
+ghi(gan(tinhCanNangLyTuong(100), 16.5), 'Traub–Johnson 100 cm = 16,5 kg');
+ghi(gan(tinhCanNangLyTuong(160, 'nam'), 39 + 2.27 * (160 / 2.54 - 60)), 'Traub–Johnson nam 160 cm = 45,8 kg → ' + tinhCanNangLyTuong(160, 'nam'));
+ghi(gan(tinhCanNangLyTuong(160, 'nu'), 42.2 + 2.27 * (160 / 2.54 - 60)), 'Traub–Johnson nữ 160 cm = 49,0 kg');
+ghi(tinhCanNangLyTuong(160, '') === null, 'từ 152,4 cm chưa chọn giới → không tính');
+var d8 = tinhDichDuyTri(8), d15 = tinhDichDuyTri(15), d25 = tinhDichDuyTri(25), d90 = tinhDichDuyTri(90);
+ghi(d8.ngay === 800 && d8.gio === 32, 'Holliday–Segar 8 kg = 800 mL/ngày, 32 mL/giờ');
+ghi(d15.ngay === 1250 && d15.gio === 50, 'Holliday–Segar 15 kg = 1.250 mL/ngày, 50 mL/giờ');
+ghi(d25.ngay === 1600 && d25.gio === 65, 'Holliday–Segar 25 kg = 1.600 mL/ngày, 65 mL/giờ');
+ghi(d90.ngay === 2400 && d90.gio === 100 && d90.gioiHan, 'Holliday–Segar 90 kg → giới hạn 2.400 mL/ngày, 100 mL/giờ');
+ghi(tinhDienTichDa(0, 100) === null && tinhDienTichDa(25, 1.2) === null, 'cân nặng 0 hoặc chiều cao 1,2 (nhập mét) → không tính');
+ghi(docSo('12,5') === 12.5 && docSo('abc') === null && docSo('') === null, 'đọc số có dấu phẩy');
+ghi(vietSo(1600, 0) === '1.600' && vietSo(0.9128, 2) === '0,91' && vietSo(25, 1) === '25' && vietSo(0.9, 2) === '0,9', 'viết số kiểu Việt Nam');
+
+// dữ liệu
+var NHOM = ['Kháng sinh', 'Kháng nấm', 'Kháng vi rút', 'Thuốc khác'];
+ghi(THUOC.length > 50, THUOC.length + ' thuốc');
+ghi(THUOC.every(function (t) { return t.ten && t.hc && t.pha && NHOM.indexOf(t.nhom) >= 0; }), 'thuốc nào cũng có tên, hoạt chất, cách pha, phân loại hợp lệ');
+ghi(THUOC.every(function (t) { return !t.lieu || LIEU[t.lieu]; }), 'mọi liều gắn với thuốc đều có trong bảng liều');
+var dung = {}; THUOC.forEach(function (t) { if (t.lieu) dung[t.lieu] = 1; });
+ghi(Object.keys(LIEU).every(function (k) { return dung[k]; }), 'không có mục liều nào bị thừa (không thuốc nào dùng)');
+function cua(hc) { return THUOC.filter(function (t) { return bd(t.hc).indexOf(hc) >= 0; }); }
+ghi(cua('amphotericin').concat(cua('caspofungin'), cua('fluconazol'), cua('voriconazol'), cua('anidulafungin'))
+  .every(function (t) { return t.nhom === 'Kháng nấm'; }), 'thuốc kháng nấm đều ở nhóm Kháng nấm');
+ghi(cua('ticarcilin').length === 3 && cua('ticarcilin').every(function (t) { return t.lieu === 'ticarcillin-clavulanic'; }), 'Bidicarlin, Ticarlinat, Combikit có liều ticarcillin/clavulanic');
+ghi(cua('ceftazidim 2g')[0].lieu === 'ceftazidime-avibactam' && cua('ceftazidim 1g')[0].lieu === 'ceftazidime', 'Zavicefta lấy liều ceftazidim/avibactam, Ceftazidim 1g lấy liều ceftazidim');
+ghi(!LIEU.cefoperazone, 'không còn mục liều Cefoperazone (không có thuốc trong danh mục)');
+var bac = THUOC.filter(function (t) { return t.ten === 'Bactrim'; })[0];
+ghi(bac && bac.nhom === 'Kháng sinh', 'Bactrim: phân loại Kháng sinh');
+ghi(THUOC.filter(function (t) { return t.ten === 'Inlezone 600mg'; }).length === 1, 'Inlezone chỉ còn một dòng');
+var tt = JSON.stringify(LIEU);
+ghi(!/\bTMC\b/.test(tt) && !/\(TTM[,)]/.test(tt), 'bảng liều đã đổi chữ viết tắt: Tr.TM = truyền, TTM = tiêm TM');
+var gay = (tt.match(/[a-zà-ỹ]\\n./g) || []).filter(function (m) { var c = m.slice(-1); return c !== c.toUpperCase(); });
+ghi(!gay.length, 'bảng liều không còn xuống dòng giữa câu' + (gay.length ? ': ' + gay.join(' | ') : ''));
+ghi(THUOC.every(function (t) { return t.lieu; }), 'thuốc nào cũng có liều trẻ em');
+var bs = Object.keys(LIEU).filter(function (k) { return LIEU[k].bs; });
+ghi(bs.length === 11 && bs.every(function (k) { return LIEU[k].src && LIEU[k].urls && LIEU[k].urls.every(function (u) { return /^https:\/\//.test(u); }); }), bs.length + ' mục liều bổ sung, mục nào cũng có nguồn và đường dẫn https');
+ghi(/FOSFOMED/.test((LIEU['fosfomycin-tiem-truyen'].xem || []).join(' ')), 'fosfomycin nhắc FOSFOMED 2G chống chỉ định trẻ < 12 tuổi');
+ghi(/6g\/ng/.test(LIEU.meropenem.dose.split('VMN')[1]) && LIEU.meropenem.sua, 'meropenem VMN tối đa 6 g/ngày, có ghi đã sửa');
+ghi(/800 mg/.test(LIEU.fluconazole.dose) && !/1000 mg/.test(LIEU.fluconazole.dose), 'fluconazole TKTW theo cân nặng, tối đa 800 mg');
+ghi(!/\d+g\b/.test(LIEU.vancomycin.mon.replace(/\d+\s?mg/g, '')), 'vancomycin: giờ không còn viết "g" (dễ đọc thành gam)');
+</script>
+</body>
+</html>
