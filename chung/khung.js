@@ -1,6 +1,6 @@
 /* Khung chung cho mọi công cụ: đầu trang (logo, tên khoa), chân trang, danh sách công cụ và vài hàm dùng chung.
    Thêm công cụ mới: tạo thư mục <ten-cong-cu>/index.html theo mẫu tra-icd/index.html, rồi thêm một dòng vào CONG_CU. */
-var PHIEN_BAN = '1.1', NGAY_PHIEN_BAN = '28/11/2026';
+var PHIEN_BAN = '1.2', NGAY_PHIEN_BAN = '28/11/2026';
 
 var CONG_CU = [
   {id: 'tra-icd', ten: 'Tra mã ICD-10', duong: 'tra-icd/',
@@ -11,7 +11,10 @@ var CONG_CU = [
     hinh: '<path transform="rotate(45 12 12)" d="M9 1h6v2h-2.2v3H18v2h-3v10h-2v2h-.4v3h-1.2v-3H11v-2H9V8H6V6h5.2V3H9z"/>'},
   {id: 'tinh-chi-so', ten: 'Tính diện tích da, eGFR', duong: 'pha-thuoc/#tinh',
     mo: 'Diện tích da (Mosteller), eGFR Schwartz, BMI, cân nặng lý tưởng, dịch duy trì – từ cân nặng, chiều cao, creatinin.',
-    hinh: '<path fill-rule="evenodd" d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 3v4h10V5zm0 7v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2zm-8 4v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2z"/>'}
+    hinh: '<path fill-rule="evenodd" d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 3v4h10V5zm0 7v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2zm-8 4v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2z"/>'},
+  {id: 'lich-tuan', ten: 'Xếp lịch làm việc tuần', duong: 'lich-tuan/',
+    mo: 'Lịch tuần bác sĩ khoa Khám bệnh – Cấp cứu: tự xếp theo quy tắc phân công, chỉnh từng ô bằng nút bấm, in hoặc tải ảnh.',
+    hinh: '<path fill-rule="evenodd" d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zM5 9v11h14V9zm2 2h3v3H7zm5 0h3v3h-3zm-5 5h3v3H7z"/>'}
 ];
 
 function $(id) { return document.getElementById(id); }
@@ -51,7 +54,7 @@ function bao(html) {
 function hinhCongCu(c, lop) {
   return '<svg class="' + lop + '" viewBox="0 0 24 24" aria-hidden="true">' + c.hinh + '</svg>';
 }
-// <body data-goc="../" data-cong-cu="tra-icd">: data-goc = đường về thư mục gốc
+// <body data-goc="../" data-cong-cu="tra-icd">: data-goc = đường về thư mục gốc; data-chu-cuoi (tùy chọn) thay câu ở chân trang
 function veKhung() {
   var b = document.body, goc = b.getAttribute('data-goc') || '', id = b.getAttribute('data-cong-cu') || '';
   var cc = null;
@@ -64,6 +67,7 @@ function veKhung() {
     (cc ? '<a class="dau-ve" href="' + goc + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Các công cụ</a>' : '');
   var cuoi = $('cuoi');
   if (cuoi) cuoi.innerHTML = (cuoi.innerHTML ? cuoi.innerHTML + ' · ' : '') +
-    'Phiên bản ' + PHIEN_BAN + ' (' + NGAY_PHIEN_BAN + '). Công cụ hỗ trợ tra cứu cho bác sĩ, không thay thế quy định chuyên môn và mã hóa chính thức.';
+    'Phiên bản ' + PHIEN_BAN + ' (' + NGAY_PHIEN_BAN + '). ' +
+    esc(b.getAttribute('data-chu-cuoi') || 'Công cụ hỗ trợ tra cứu cho bác sĩ, không thay thế quy định chuyên môn và mã hóa chính thức.');
 }
 document.addEventListener('DOMContentLoaded', veKhung);

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><title>Kiểm thử xếp lịch tuần</title>
+<style>body{font:15px/1.5 Segoe UI,Arial,sans-serif;margin:20px}.d{color:#0a7a32}.s{color:#c62828;font-weight:700}h2{font-size:17px;margin:18px 0 4px}</style></head>
+<body>
+<h1>Kiểm thử công cụ Xếp lịch làm việc tuần</h1>
+<p>Mở qua máy chủ thử rồi vào <code>/tao-du-lieu/kiem-thu-lich.html</code>. Sau mỗi lần sửa <code>lich-tuan/xep.js</code>, mở lại trang này: mọi dòng phải xanh.
+Phần tự xếp được soát bằng một bộ kiểm riêng viết lại từ 15 quy tắc của bác sĩ, không dùng hàm chấm điểm của bộ xếp lịch. Chạy mất vài giây.</p>
+<ol id="kq"></ol>
+<script src="../lich-tuan/xep.js"></script>
+<script>
+var dem = {dat: 0, sai: 0};
+function ghi(ok, t) { var li = document.createElement('li'); li.className = ok ? 'd' : 's'; li.textContent = (ok ? 'ĐẠT – ' : 'SAI – ') + t; document.getElementById('kq').appendChild(li); dem[ok ? 'dat' : 'sai']++; }
+function muc(t) { var h = document.createElement('h2'); h.textContent = t; document.getElementById('kq').appendChild(h); }
+function ma(t, id, d, s) { var o = t.o[id] && t.o[id][d]; return o ? (s ? o.b : o.a) : ''; }
+
+/* bộ kiểm độc lập: trả về danh sách điều sai so với quy tắc của bác sĩ (tuần đủ 5 ngày, không ghim) */
+var TK1 = ['dinh', 'hoan', 'manh'], TK2 = ['trong', 'thang', 'hue'], TK3 = ['dat', 'huy', 'khoa', 'ha', 'linh'];
+var TU_DONG = ['hoan', 'manh'].concat(TK2, TK3);
+function kiemDocLap(du, khoa, t, tuanTruoc) {
+  var sai = [], ngay = [];
+  for (var d = 0; d < 5; d++) if (!t.le[d]) ngay.push(d);
+  // quy tắc 4: cố định
+  ngay.forEach(function (d) {
+    [['dinh', 'H'], ['thanhhai', 'H'], ['huong', 'TS'], ['hung', 'PKTT']].forEach(function (x) {
+      if (ma(t, x[0], d, 0) !== x[1] || ma(t, x[0], d, 1) !== x[1]) sai.push(x[0] + ' ' + LT.NGAY[d] + ' không phải ' + x[1]);
+    });
+  });
+  // từng buổi: quy tắc 8, 9, 14
+  ngay.forEach(function (d) {
+    [0, 1].forEach(function (s) {
+      var n = {TK1: 0, TK2: 0, TK3: 0, PK: 0};
+      du.cd.bs.forEach(function (b) {
+        var m = ma(t, b.id, d, s);
+        if (n[m] != null) n[m]++;
+        if (m === 'TK1' && TK1.indexOf(b.id) < 0) sai.push(b.id + ' làm TK1');
+        if (m === 'TK2' && (TK2.indexOf(b.id) < 0 && ['manh'].indexOf(b.id) < 0)) sai.push(b.id + ' làm TK2');
+        if (b.id === 'hoan' && m !== 'TK1' && m !== 'X' && m !== 'RT') sai.push('Hoàn làm ' + m);
+      });
+      var noi = (s ? 'chiều ' : 'sáng ') + LT.NGAY[d];
+      if (!n.TK1 || !n.TK2 || !n.TK3) sai.push(noi + ' thiếu TK (' + n.TK1 + '/' + n.TK2 + '/' + n.TK3 + ')');
+      if (s && n.TK3 < 2) sai.push(noi + ' chỉ ' + n.TK3 + ' TK3');
+      if (n.PK < 2) sai.push(noi + ' chỉ ' + n.PK + ' PK');
+      if (d === 0 && !s && n.PK !== 4) sai.push('sáng thứ 2 có ' + n.PK + ' PK');
+      if (s && n.PK !== 3) sai.push(noi + ' có ' + n.PK + ' PK');
+    });
+  });
+  // từng bác sĩ: quy tắc 10–13, 15
+  TU_DONG.forEach(function (id) {
+    var x = 0, pk = 0, sa = 0, ch = 0, rt = 0;
+    ngay.forEach(function (d) {
+      var a = ma(t, id, d, 0), b = ma(t, id, d, 1);
+      if (a === 'RT' || b === 'RT') { rt++; if (a !== b) sai.push(id + ' RT nửa ngày'); }
+      if (a === 'X') x++;
+      if (b === 'X') x++;
+      if (a === 'PK') { pk++; sa++; }
+      if (b === 'PK') { pk++; ch++; }
+      if (a === 'PK' && b === 'PK') sai.push(id + ' PK cả ngày ' + LT.NGAY[d]);
+    });
+    if (x !== 1) sai.push(id + ' có ' + x + ' buổi X');
+    if (rt !== 1) sai.push(id + ' có ' + rt + ' ngày RT');
+    if (id === 'hoan' && pk) sai.push('Hoàn có PK');
+    if (id === 'manh' && (pk < 1 || pk > 2)) sai.push('Mạnh có ' + pk + ' PK');
+    if (id !== 'hoan' && id !== 'manh') {
+      if (pk < 3 || pk > 4) sai.push(id + ' có ' + pk + ' PK');
+      if (pk === 3 && !(sa === 2 && ch === 1)) sai.push(id + ' 3 PK nhưng ' + sa + ' sáng ' + ch + ' chiều');
+      if (pk === 4 && !((sa === 2 && ch === 2) || (sa === 1 && ch === 3))) sai.push(id + ' 4 PK nhưng ' + sa + ' sáng ' + ch + ' chiều');
+    }
+    if (tuanTruoc && (ma(tuanTruoc, id, 0, 0) === 'RT') && ma(t, id, 0, 0) === 'RT') sai.push(id + ' RT thứ 2 hai tuần liền');
+  });
+  if (ma(t, 'manh', 3, 0) !== 'RT') sai.push('Mạnh không RT thứ 5');
+  // quy tắc 6: BS tăng cường
+  ngay.forEach(function (d) {
+    [['tcS', 0], ['tcC', 1]].forEach(function (x) {
+      var id = t[x[0]][d];
+      if (!id) { sai.push('thiếu BS tăng cường ' + x[0] + ' ' + LT.NGAY[d]); return; }
+      if (id === 'dinh' || id === 'hoan') sai.push('BS tăng cường là ' + id);
+      if (!/^TK/.test(ma(t, id, d, x[1]))) sai.push('BS tăng cường ' + id + ' đang ' + ma(t, id, d, x[1]));
+    });
+  });
+  return sai;
+}
+
+muc('Dữ liệu mặc định');
+var cd = LT.macDinh();
+ghi(cd.bs.map(function (b) { return b.ten; }).join(',') === 'BS ĐỊNH,BS HOÀN,BS MẠNH,BS TRỌNG,BS THẮNG,BS HUỆ,BS ĐẠT*,BS HUY*,BS KHOA*,BS HÀ*,BS LINH*,BS HÙNG,BS HƯƠNG,BS THANH/BS HẢI', 'thứ tự 14 hàng bác sĩ như ảnh mẫu');
+function mau(m) { for (var i = 0; i < cd.ma.length; i++) if (cd.ma[i].ma === m) return cd.ma[i].mau; }
+ghi(['TK1', 'TK2', 'TK3', 'X'].every(function (m) { return mau(m) === '#1c2321'; }) && mau('H') === mau('RT') && /^#d/.test(mau('H')) &&
+  mau('PK') === '#1565c0' && mau('PKTT') === '#7b1fa2', 'màu nút: TK1, TK2, TK3, X đen; H, RT đỏ; PK xanh dương; PKTT tím');
+ghi(cd.khoa.join(',') === 'HSTC,PTGMHS,Hô Hấp,Tổng Hợp,Tiêu Hóa,HSSS,Tim Mạch,Nhiệt Đới,Sơ Sinh', '9 khoa của hàng BS trại tăng cường');
+ghi(LT.phanO({a: 'PK', b: 'PK'}).join('/') === 'PK' && LT.phanO({a: 'TK3', b: 'PK'}).join('/') === 'TK3/PK' &&
+  LT.phanO({a: '', b: 'X'}).join('/') === '–/X' && LT.phanO({a: 'TK1', b: 'H', t: 'T'}).join('/') === 'TK1/H/T' && !LT.phanO({a: '', b: ''}).length,
+  'cách hiện ô: một ký hiệu = cả ngày, "sáng/chiều", ghi thêm');
+var du0 = LT.duLieuDau(), m0 = du0.tuan['2026-11-23'];
+ghi(LT.phanO(m0.o.dinh[0]).join('/') === 'TK1/H/T' && m0.le[1] && m0.trua[4] === 'khoa' && /methadone/.test(m0.ghiChu), 'tuần mẫu 23/11 chép đúng ảnh (BS Định thứ 2, lễ thứ 3, trực trưa, ghi chú)');
+var moi = LT.tuanMoi(du0, '2026-11-30');
+ghi(moi.traiS[0].join(',') === 'HSTC,PTGMHS' && moi.traiS[4].join(',') === 'Nhiệt Đới,PTGMHS,HSSS' && moi.traiC[0].join(',') === 'Sơ Sinh,Hô Hấp' && !moi.traiS[1].length,
+  'tuần mới chép BS trại tăng cường sáng, chiều của tuần trước');
+ghi(LT.phanO(moi.o.dinh[2]).join() === 'H' && LT.phanO(moi.o.huong[0]).join() === 'TS' && !moi.trua[0] && !moi.ghiChu, 'tuần mới điền sẵn BS cố định; trực trưa, ghi chú để trống');
+
+muc('Tự xếp tuần 30/11 – 06/12/2026 (5 lần, mỗi lần một phương án)');
+var tc = {};
+for (var l = 0; l < 5; l++) {
+  var du = LT.duLieuDau(), kq = LT.tuXep(du, '2026-11-30'), t = kq.tuan, truoc = du.tuan['2026-11-23'];
+  var sai = kiemDocLap(du, '2026-11-30', t, truoc);
+  var lap = ['manh', 'hue', 'dat', 'ha'].filter(function (id) { return ma(t, id, 0, 0) === 'PK'; });
+  ghi(!sai.length, 'lần ' + (l + 1) + ': đạt 15 quy tắc' + (sai.length ? ' – ' + sai.join('; ') : ''));
+  ghi(!lap.length, 'lần ' + (l + 1) + ': phòng khám sáng thứ 2 không lặp lại người của tuần trước' + (lap.length ? ' – ' + lap.join(', ') : ''));
+  ghi(!LT.kiemTra(du, '2026-11-30', t).loi.length, 'lần ' + (l + 1) + ': phần kiểm tra trên trang không báo gì');
+  ghi(!t.trua.join('') && !t.ghiChu, 'lần ' + (l + 1) + ': không tự điền trực trưa và ghi chú');
+}
+
+muc('Ô tự chọn, ngày lễ, nghỉ phép');
+var du2 = LT.duLieuDau(), t2 = LT.tuanMoi(du2, '2026-11-30'), o2 = LT.oCua(t2, 'thang', 0);
+o2.a = 'TS'; o2.ga = 1; du2.tuan['2026-11-30'] = t2;
+var k2 = LT.tuXep(du2, '2026-11-30');
+ghi(k2.tuan.o.thang[0].a === 'TS' && k2.tuan.o.thang[0].ga === 1, 'ô BS Thắng sáng thứ 2 = TS (tự chọn) vẫn giữ sau khi tự xếp');
+ghi(!LT.kiemTra(du2, '2026-11-30', k2.tuan).loi.filter(function (x) { return x.m === 'loi'; }).length, 'có ô tự chọn vẫn không còn lỗi');
+var du3 = LT.duLieuDau(), t3 = LT.tuanMoi(du3, '2026-11-30'); t3.le[1] = 1; du3.tuan['2026-11-30'] = t3;
+var k3 = LT.tuXep(du3, '2026-11-30');
+ghi(TU_DONG.every(function (id) { var o = k3.tuan.o[id][1]; return !o.a && !o.b; }) && !k3.tuan.tcS[1] && !k3.tuan.tcC[1], 'ngày lễ thứ 3: máy không xếp ai');
+ghi(!LT.kiemTra(du3, '2026-11-30', k3.tuan).loi.filter(function (x) { return x.m === 'loi'; }).length, 'tuần có ngày lễ: không còn lỗi (chỉ lưu ý)');
+ghi(LT.pkTheoNgay([3, 4], 4).join('–') === '2–3' && LT.pkTheoNgay([1, 2], 4).join('–') === '1–2' && LT.pkTheoNgay([3, 4], 5).join('–') === '3–4', 'nghỉ 1 ngày: phòng khám 3–4 buổi thành 2–3');
+var du4 = LT.duLieuDau(), t4 = LT.tuanMoi(du4, '2026-11-30');
+for (var d = 0; d < 5; d++) { var o4 = LT.oCua(t4, 'huy', d); o4.a = o4.b = 'NP'; o4.ga = o4.gb = 1; }
+t4.bo.huy = {pk: [0, 0], x: 0, rt: 0}; du4.tuan['2026-11-30'] = t4;
+var k4 = LT.tuXep(du4, '2026-11-30');
+ghi(k4.tuan.o.huy.slice(0, 5).every(function (o) { return o.a === 'NP'; }) && !LT.kiemTra(du4, '2026-11-30', k4.tuan).loi.filter(function (x) { return x.m === 'loi'; }).length,
+  'BS Huy nghỉ phép cả tuần (chỉnh riêng tuần): vẫn đủ người, không lỗi');
+ghi(k4.tuan.tcS.concat(k4.tuan.tcC).indexOf('huy') < 0, 'người nghỉ phép không bị chọn làm BS tăng cường');
+
+muc('Xếp liên tiếp 8 tuần');
+var du5 = LT.duLieuDau(), khoa = '2026-11-30', loiTuan = [], tcDem = {}, lapPk = 0, lapRt = 0;
+for (var w = 0; w < 8; w++) {
+  var kq5 = LT.tuXep(du5, khoa), tr = du5.tuan[LT.lechTuan(khoa, -1)];
+  du5.tuan[khoa] = kq5.tuan;
+  var s5 = kiemDocLap(du5, khoa, kq5.tuan, tr);
+  if (s5.length) loiTuan.push(khoa + ': ' + s5.join('; '));
+  TU_DONG.forEach(function (id) {
+    if (ma(tr, id, 0, 0) === 'PK' && ma(kq5.tuan, id, 0, 0) === 'PK') lapPk++;
+    if (ma(tr, id, 0, 0) === 'RT' && ma(kq5.tuan, id, 0, 0) === 'RT') lapRt++;
+  });
+  kq5.tuan.tcS.concat(kq5.tuan.tcC).forEach(function (id) { if (id) tcDem[id] = (tcDem[id] || 0) + 1; });
+  khoa = LT.lechTuan(khoa, 1);
+}
+ghi(!loiTuan.length, '8 tuần đều đạt 15 quy tắc' + (loiTuan.length ? ' – ' + loiTuan.join(' | ') : ''));
+ghi(!lapRt, 'không ai ra trực thứ 2 hai tuần liền');
+ghi(lapPk <= 2, 'phòng khám sáng thứ 2 luân phiên (lặp tuần liền: ' + lapPk + ' lần / 8 tuần)');
+var so = ['manh', 'trong', 'thang', 'hue', 'dat', 'huy', 'khoa', 'ha', 'linh'].map(function (id) { return tcDem[id] || 0; });
+ghi(Math.min.apply(null, so) >= 4 && Math.max.apply(null, so) - Math.min.apply(null, so) <= 6 && !tcDem.dinh && !tcDem.hoan,
+  'BS tăng cường chia đều 9 người, không có BS Định, BS Hoàn (số lần: ' + so.join(', ') + ')');
+
+muc('Phần kiểm tra bắt được lỗi');
+var kMau = LT.kiemTra(du0, '2026-11-23', m0).loi.map(function (x) { return x.chu; });
+ghi(kMau.indexOf('Chiều thứ 4: chưa có TK1') >= 0 && kMau.indexOf('Sáng thứ 6: chưa có TK2') >= 0, 'tuần mẫu: báo thiếu TK1 chiều thứ 4, thiếu TK2 sáng thứ 6');
+ghi(kMau.indexOf('BS HÀ*: 0 buổi X (cần 1)') >= 0 && kMau.some(function (c) { return /HOÀN \(TK1\) không xếp TK2/.test(c); }), 'tuần mẫu: báo BS Hà chưa có X, BS Hoàn làm TK2');
+
+var p = document.createElement('p');
+p.innerHTML = '<b>' + dem.dat + ' đạt, ' + dem.sai + ' sai.</b>';
+p.className = dem.sai ? 's' : 'd';
+document.body.insertBefore(p, document.getElementById('kq'));
+</script>
+</body>
+</html>

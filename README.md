@@ -5,6 +5,7 @@ Trang web tĩnh, không cần máy chủ, không lưu thông tin người bệnh
 - Trang các công cụ: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/
 - Tra mã ICD-10: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/tra-icd/
 - Pha thuốc & liều kháng sinh nhi: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/pha-thuoc/ (máy tính chỉ số: `…/pha-thuoc/#tinh`)
+- Xếp lịch làm việc tuần: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/lich-tuan/ (đuôi `#yyyy-mm-dd` mở thẳng tuần chứa ngày đó)
 
 ## Công cụ tra mã ICD-10 (`tra-icd/`)
 
@@ -51,6 +52,14 @@ python -I tao-du-lieu/tao-thuoc.py <bang-pha.xlsx> <bang-lieu.csv> du-lieu/thuoc
 
 Chữ viết tắt thống nhất theo bảng pha của khoa Dược: **TTM = tiêm tĩnh mạch, Tr.TM = truyền tĩnh mạch**. Bảng liều gốc viết TTM = truyền, TMC = tiêm TM chậm; script tự đổi.
 
+## Xếp lịch làm việc tuần (`lich-tuan/`)
+
+- `lich-tuan/xep.js`: dữ liệu mặc định (bác sĩ, nút ký hiệu, khoa, số bác sĩ mỗi buổi), tuần mẫu 23–29/11/2026, bộ xếp lịch và phần kiểm tra quy tắc – không đụng giao diện, chạy được bằng node.
+- `lich-tuan/index.html`: bảng lịch, hộp chọn ô, cài đặt, in, tải ảnh, sao lưu.
+- Mỗi ô `{a: sáng, b: chiều, t: ghi thêm, ga/gb: 1 = người dùng tự chọn}`. Máy chỉ xếp các buổi chưa tự chọn của bác sĩ có mức khám (TK) và không để "cố định".
+- Quy tắc nằm ở hai nơi: cài đặt từng bác sĩ (mức khám, chỉ đúng mức, cố định, số buổi phòng khám, X, ra trực, ngày ra trực cố định, tăng cường) và điểm phạt `W` trong `danhGia()`. Đổi quy tắc thì sửa `danhGia()` rồi chạy `tao-du-lieu/kiem-thu-lich.html` (bộ kiểm trong trang đó viết lại từ quy tắc của bác sĩ, phải sửa theo).
+- Lưu trong `localStorage` khóa `capcuu.lichTuan.v1` = `{cd: cài đặt, tuan: {"yyyy-mm-dd" (thứ 2): tuần}}`.
+
 ## Thêm công cụ mới
 
 1. Tạo thư mục `<ten-cong-cu>/index.html`, chép phần đầu của `tra-icd/index.html` (dùng `../chung/khung.css`, `../chung/khung.js`, `<body data-goc="../" data-cong-cu="<ten-cong-cu>">`, `<header id="dau">`, `<footer id="cuoi">`).
@@ -63,6 +72,7 @@ Chữ viết tắt thống nhất theo bảng pha của khoa Dược: **TTM = ti
 index.html            trang các công cụ
 tra-icd/index.html    công cụ tra mã ICD-10
 pha-thuoc/            công cụ pha thuốc, liều kháng sinh nhi, tính chỉ số (tinh.js)
+lich-tuan/            xếp lịch làm việc tuần (xep.js = tính toán, index.html = giao diện)
 chung/                đầu trang, chân trang, kiểu chữ/màu, logo
 du-lieu/icd10.js      danh mục ICD-10 (tạo tự động)
 du-lieu/thuoc.js      danh mục thuốc tiêm truyền + liều trẻ em (tạo tự động)

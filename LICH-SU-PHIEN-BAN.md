@@ -3,6 +3,31 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 1.2 – 28/11/2026
+
+**Có gì mới:** công cụ **Xếp lịch làm việc tuần** (`lich-tuan/`) cho bác sĩ khoa Khám bệnh – Cấp cứu, trình bày theo mẫu lịch tuần 23–29/11/2026.
+- Mỗi ô bấm chọn việc cho cả ngày, buổi sáng, buổi chiều ("sáng/chiều"; một ký hiệu = cả ngày). Nút có sẵn: TK1, TK2, TK3, X (đen), H, RT (đỏ), PK (xanh dương), PKTT (tím), TS (đỏ, cho BS Hương); thêm nút mới với chữ và màu tự chọn.
+- **Tự xếp lịch** theo 15 quy tắc bác sĩ gửi: BS Định, Thanh/Hải luôn H, BS Hương luôn TS (BS Hùng PKTT theo ảnh mẫu); TK1 chỉ BS Định, Hoàn, Mạnh; TK2 BS Trọng, Thắng, Huệ; mỗi buổi đủ TK1, TK2, TK3, chiều ít nhất 2 TK3; không phòng khám cả ngày; số buổi phòng khám từng người; BS Mạnh ra trực thứ 5; mỗi người 1 buổi X, 1 ngày ra trực; sáng thứ 2 có 4 phòng khám (luân phiên theo tuần), chiều 3, buổi nào cũng ít nhất 2; tránh ra trực thứ 2 hai tuần liền. Bấm lại để có phương án khác; có Hoàn tác.
+- Ô anh/chị tự chọn được giữ nguyên khi tự xếp (dấu chấm vàng). Ngày nghỉ lễ: cả cột hiện "LỄ". Chỉnh riêng một bác sĩ trong tuần (nghỉ phép, trực cuối tuần).
+- BS trại tăng cường sáng/chiều tự chép từ tuần trước, chọn bằng nút khoa (9 khoa, thêm được). BS tăng cường sáng/chiều luân phiên (trừ BS Định, BS Hoàn), chọn người đang khám TK buổi đó. Trực trưa, ghi chú tự điền.
+- Phần **kiểm tra quy tắc** báo chỗ cần sửa / lưu ý sau mỗi lần chỉnh tay; số đếm TK1·TK2·TK3 và phòng khám mỗi buổi, số buổi PK, X, RT mỗi người (chỉ trên màn hình).
+- In A4 ngang một trang; tải ảnh PNG (thư viện html2canvas 1.4.1 tải từ cdnjs khi bấm); sao lưu/khôi phục file. Lịch lưu trong trình duyệt của máy đang dùng.
+- Chân trang mỗi công cụ đổi được câu cuối (`data-chu-cuoi`).
+
+**Cách xếp:** tìm ngẫu nhiên có làm nguội (simulated annealing) trên điểm phạt, quy tắc quan trọng phạt nặng hơn; ~0,2 giây trên máy tính thường. Tuần có ngày lễ: số buổi phòng khám mỗi người tự giảm theo số ngày làm (3–4 → 2–3), quy tắc không đạt được thì hiện "lưu ý".
+
+**Đã thử:**
+- 40 phép thử (`tao-du-lieu/kiem-thu-lich.html`), trong đó có bộ kiểm 15 quy tắc viết độc lập với bộ xếp lịch: 5 phương án tuần 30/11, 8 tuần liên tiếp, tuần có lễ, ô tự chọn, nghỉ phép cả tuần.
+- Trên trang: tự xếp, chỉnh ô, xếp lại giữ ô tự chọn, ngày lễ, BS tăng cường, BS trại, cài đặt (thêm nút, thêm khoa), chỉnh riêng tuần, làm trống + hoàn tác, ghi chú, sao lưu/khôi phục, phím Enter, chuyển tuần; khổ 1366 px và 375 px; bản in PDF (Edge) một trang A4 ngang; ảnh PNG.
+
+**Chưa thử:** máy ở khoa, iPhone/iPad thật, in ra giấy thật. Khoa chưa dùng thử để xem cách xếp có hợp thực tế không.
+
+**Hạn chế:**
+- Lịch chỉ nằm trong trình duyệt của một máy; máy khác muốn xem thì gửi ảnh/PDF, muốn sửa tiếp thì sao lưu ra file rồi khôi phục.
+- Thứ 7, Chủ nhật máy không tự xếp.
+- Ý nghĩa ký hiệu (TK, X, TS…) và những người ngoài luân phiên (BS Hùng, Hương, Thanh/Hải) là theo ảnh mẫu, chỉnh trong Cài đặt.
+- Tuần mẫu 23–29/11 (tên bác sĩ, lịch) nằm trong mã của trang công khai để làm lịch sử ban đầu.
+
 ## 1.1 – 28/11/2026
 
 **Có gì mới:** công cụ **Pha thuốc & liều kháng sinh nhi** (`pha-thuoc/`) và khung **Tính chỉ số người bệnh** (`pha-thuoc/#tinh`, có ô riêng trên trang chủ).
