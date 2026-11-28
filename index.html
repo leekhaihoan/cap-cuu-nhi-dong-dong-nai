@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Khoa Cấp cứu – Bệnh viện Nhi Đồng Đồng Nai – Công cụ hỗ trợ bác sĩ</title>
+<link rel="icon" href="chung/bieu-tuong-64.png">
+<link rel="apple-touch-icon" href="chung/bieu-tuong-180.png">
+<link rel="stylesheet" href="chung/khung.css">
+<script src="chung/khung.js"></script>
+</head>
+<body data-goc="">
+<header id="dau"></header>
+<main class="trang-chu">
+  <h1>Công cụ hỗ trợ bác sĩ</h1>
+  <p>Khoa Cấp cứu – Bệnh viện Nhi Đồng Đồng Nai. Chọn một công cụ để bắt đầu.</p>
+  <div class="ds-cong-cu" id="dsCongCu"></div>
+</main>
+<footer id="cuoi"></footer>
+<script>
+$('dsCongCu').innerHTML = CONG_CU.map(function (c) {
+  return '<a class="the-cc" href="' + c.duong + '">' + hinhCongCu(c, 'hinh') +
+    '<div><b>' + esc(c.ten) + '</b><span>' + esc(c.mo) + '</span></div></a>';
+}).join('') +
+  '<div class="the-cc sap"><svg class="hinh" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>' +
+  '<div><b>Công cụ khác</b><span>Sẽ được bổ sung dần theo nhu cầu của khoa.</span></div></div>';
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><title>Kiểm thử tra ICD</title>
+<style>body{font:15px/1.5 Segoe UI,Arial,sans-serif;margin:20px}.d{color:#0a7a32}.s{color:#c62828;font-weight:700}</style></head>
+<body>
+<h1>Kiểm thử công cụ tra ICD</h1>
+<p>Mở qua máy chủ thử (vd <code>python -m http.server</code> ở thư mục gốc) rồi vào <code>/tao-du-lieu/kiem-thu.html</code>. Sau mỗi lần sửa từ khóa hay cách tìm, mở lại trang này: mọi dòng phải xanh.</p>
+<ol id="kq"></ol>
+<iframe id="f" src="../tra-icd/index.html" style="width:1px;height:1px;border:0"></iframe>
+<script>
+// [chữ gõ, mã phải nằm trong 3 kết quả đầu]
+var TIM = [['viêm phổi', 'J18.9'], ['vp', 'J18.9'], ['sxh', 'A97.0'], ['SXH có dấu hiệu cảnh báo', 'A97.1'], ['tcm', 'B08.4'],
+  ['tay chân miệng', 'B08.4'], ['vtpq', 'J21.9'], ['tiêu chảy cấp', 'A09.0'], ['mất nước', 'E86'], ['sốt co giật', 'R56.0'],
+  ['j18.9', 'J18.9'], ['J21', 'J21.0'], ['amidan', 'J03.9'], ['hen', 'J45.9'], ['ong đốt', 'T63.4'], ['rắn cắn', 'T63.0'],
+  ['phản vệ', 'T78.2'], ['nhiễm trùng huyết', 'A41.9'], ['ngộ độc paracetamol', 'T39.1'], ['vàng da sơ sinh', 'P59.9'],
+  ['lồng ruột', 'K56.1'], ['td sxh n4', 'A97.0'], ['dị vật đường thở', 'T17.9'], ['croup', 'J05.0'], ['kawasaki', 'M30.3'],
+  ['kéo trật khớp khuỷu', 'S53.0'], ['pneumonia', 'J18.9'], ['bronchiolitis', 'J21.0'], ['tiểu đường', 'E10.1'],
+  ['nhiễm khuẩn tiết niệu', 'N39.0'], ['đuối nước', 'T75.1'], ['chó cắn', 'W54'], ['sốt', 'R50.9'], ['thủy đậu', 'B01.9'],
+  ['VPQP', 'J18.0'], ['suy hô hấp', 'J96.00'], ['viêm màng não mủ', 'G00.9'], ['hạ đường huyết', 'E16.2']];
+function ghi(ok, t) { var li = document.createElement('li'); li.className = ok ? 'd' : 's'; li.textContent = (ok ? 'ĐẠT – ' : 'SAI – ') + t; document.getElementById('kq').appendChild(li); }
+document.getElementById('f').onload = function () {
+  var w = this.contentWindow;
+  var cho = setInterval(function () {
+    if (!w.DS || !w.DS.length) return;
+    clearInterval(cho);
+    TIM.forEach(function (t) {
+      var top = w.timMa(t[0]).hits.slice(0, 3).map(function (x) { return x.c; });
+      ghi(top.indexOf(t[1]) >= 0, '“' + t[0] + '” → ' + top.join(', ') + ' (cần ' + t[1] + ')');
+    });
+    var p = w.tachPhan('VP + TCM; mất nước / sốt và/hoặc ho\nhen');
+    ghi(p.join('|') === 'VP|TCM|mất nước|sốt và/hoặc ho|hen', 'tách nhiều bệnh: ' + p.join(' | '));
+    // thứ tự: mã nguyên nhân (W54) không làm bệnh chính, luôn đứng cuối bệnh kèm theo
+    w.CD = []; ['W54', 'S01.0', 'S06.00', 'E86'].forEach(function (c) { w.them(c); });
+    ghi(w.CD.join(',') === 'S01.0,S06.00,E86,W54', 'thứ tự chẩn đoán: ' + w.CD.join(', '));
+    ghi(w.vanBan('ma') === 'S01.0; S06.00; E86; W54' && w.vanBan('kem') === 'S06.00; E86; W54', 'chép mã: ' + w.vanBan('ma') + ' / kèm theo: ' + w.vanBan('kem'));
+    w.them('E86');
+    ghi(w.CD.join(',') === 'S01.0,S06.00,W54', 'bấm lại mã đã chọn thì bỏ: ' + w.CD.join(', '));
+    w.CD = []; w.capNhat();
+  }, 100);
+};
+</script>
+</body>
+</html>

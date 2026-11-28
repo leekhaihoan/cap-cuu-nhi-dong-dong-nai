@@ -1,0 +1,7 @@
+# file nguồn ICD (10,5 MB) và mọi file dữ liệu tải về / xuất ra: không đưa lên mạng
+*.json
+*.csv
+*.xls
+*.xlsx
+# bản sao từng phiên bản giữ trên máy
+phien-ban/

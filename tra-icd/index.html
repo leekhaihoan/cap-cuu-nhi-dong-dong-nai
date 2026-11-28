@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tra mã ICD-10 – Khoa Cấp cứu – Bệnh viện Nhi Đồng Đồng Nai</title>
+<link rel="icon" href="../chung/bieu-tuong-64.png">
+<link rel="apple-touch-icon" href="../chung/bieu-tuong-180.png">
+<link rel="stylesheet" href="../chung/khung.css">
+<style>
+.icd {
+  width: 100%; max-width: 1240px; margin: 0 auto; padding: 20px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px;
+  grid-template-areas: "tim cd" "kq cd"; align-items: start;
+}
+.vung-tim { grid-area: tim; }
+.vung-kq { grid-area: kq; min-width: 0; }
+.vung-cd { grid-area: cd; position: sticky; top: 12px; }
+
+.nhan-tim { display: block; font-size: 22px; font-weight: 700; margin: 0 0 8px; }
+.o-tim { position: relative; }
+.o-tim svg { position: absolute; left: 14px; top: 50%; width: 22px; height: 22px; margin-top: -11px; fill: var(--chu-phu); pointer-events: none; }
+#oTim {
+  width: 100%; height: 54px; padding: 0 48px 0 46px; font-size: 18px;
+  border: 2px solid var(--xanh-vien); border-radius: 12px; background: var(--trang); box-shadow: var(--bong);
+}
+#oTim:focus { outline: none; border-color: var(--xanh); box-shadow: 0 0 0 4px rgba(1, 145, 62, .15); }
+.xoa-tim {
+  position: absolute; right: 8px; top: 50%; margin-top: -18px; width: 36px; height: 36px;
+  border: 0; border-radius: 8px; background: transparent; font-size: 24px; line-height: 1; color: var(--chu-phu);
+}
+.xoa-tim:hover { background: var(--nen); color: var(--chu); }
+.goi-y { margin: 8px 2px 0; font-size: 14px; color: var(--chu-phu); }
+kbd { font: 600 13px/1 Consolas, monospace; padding: 2px 6px; border: 1px solid var(--vien); border-bottom-width: 2px; border-radius: 4px; background: var(--trang); color: var(--chu); }
+
+/* kết quả */
+.kq-dau { display: flex; align-items: baseline; gap: 8px; margin: 4px 2px 8px; font-size: 14px; color: var(--chu-phu); }
+.kq-dau b { color: var(--chu); font-size: 16px; }
+.nhom-kq { margin-bottom: 18px; }
+.nhom-kq .kq-dau { margin-top: 0; }
+.so-phan { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--xanh); color: #fff; font-size: 13px; font-weight: 700; }
+.nhom-kq.xong .so-phan { background: var(--xanh-dam); }
+.ds-kq { background: var(--trang); border: 1px solid var(--vien); border-radius: var(--bo); box-shadow: var(--bong); overflow: hidden; }
+.kq { border-top: 1px solid var(--vien); }
+.kq:first-child { border-top: 0; }
+.kq-hang { display: flex; align-items: stretch; }
+.kq-chon {
+  flex: 1; min-width: 0; display: flex; gap: 12px; align-items: flex-start; text-align: left;
+  padding: 10px 12px; border: 0; background: transparent;
+}
+.kq-chon:hover, .kq.dang-chon .kq-chon { background: var(--xanh-nhat); }
+.kq.dang-chon { box-shadow: inset 4px 0 0 var(--xanh); }
+.ma {
+  flex: none; min-width: 64px; padding: 2px 7px; border-radius: 6px; text-align: center;
+  font: 700 15px/1.5 Consolas, "Courier New", monospace; background: var(--xanh-nhat); color: var(--xanh-dam);
+}
+.kq-ten { flex: 1; min-width: 0; }
+.kq-ten .vi { display: block; font-size: 16px; }
+.kq-ten .en { display: block; font-size: 13px; color: var(--chu-phu); }
+.kq-them { flex: none; align-self: center; font-size: 14px; font-weight: 600; color: var(--xanh-dam); white-space: nowrap; }
+.kq.da-chon .kq-chon { background: #f0f8f2; }
+.kq.da-chon .ma { background: var(--xanh); color: #fff; }
+.kq.da-chon .kq-them { color: var(--chu-phu); font-weight: 400; }
+.kq-hd {
+  flex: none; width: 46px; border: 0; border-left: 1px solid var(--vien); background: transparent;
+  color: var(--chu-phu); font: italic 700 17px Georgia, serif;
+}
+.kq-hd:hover, .kq-hd.mo { background: var(--nen); color: var(--xanh-dam); }
+.the { display: inline-block; margin: 3px 4px 0 0; padding: 0 7px; border-radius: 10px; font-size: 12px; line-height: 20px; background: #eef0ef; color: var(--chu-phu); }
+.the.sao { background: #fff1d6; color: var(--vang); }
+.the.canh { background: var(--do-nhat); color: var(--do); }
+.hd { padding: 10px 14px 12px 88px; background: #fafbfa; border-top: 1px dashed var(--vien); font-size: 14px; }
+.hd p { margin: 0 0 6px; }
+.hd .muc { color: var(--chu-phu); font-weight: 600; }
+.hd a { cursor: pointer; text-decoration: underline; font-weight: 600; }
+.them-kq { width: 100%; padding: 10px; border: 0; border-top: 1px solid var(--vien); background: var(--trang); color: var(--xanh-dam); font-weight: 600; }
+.them-kq:hover { background: var(--xanh-nhat); }
+.khong-thay { padding: 14px; color: var(--chu-phu); }
+
+/* mã hay dùng */
+.hay-dung h2 { font-size: 16px; margin: 4px 2px 10px; }
+.nhom-chip { margin-bottom: 14px; }
+.nhom-chip h3 { margin: 0 2px 6px; font-size: 13px; font-weight: 700; color: var(--chu-phu); text-transform: uppercase; letter-spacing: .03em; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; min-height: 34px;
+  border: 1px solid var(--vien); border-radius: 18px; background: var(--trang); font-size: 14px; text-align: left;
+}
+.chip b { font: 700 13px Consolas, monospace; padding: 1px 6px; border-radius: 10px; background: var(--xanh-nhat); color: var(--xanh-dam); }
+.chip:hover { border-color: var(--xanh); }
+.chip.da-chon { border-color: var(--xanh); background: #f0f8f2; }
+.chip.da-chon b { background: var(--xanh); color: #fff; }
+
+/* chẩn đoán */
+.vung-cd .hop { background: var(--trang); border: 1px solid var(--vien); border-radius: var(--bo); box-shadow: var(--bong); }
+.cd-dau { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--vien); }
+.cd-dau h2 { margin: 0; font-size: 18px; }
+.dem { display: inline-block; min-width: 24px; padding: 0 7px; border-radius: 12px; background: var(--xanh); color: #fff; font-size: 14px; text-align: center; line-height: 24px; vertical-align: 2px; }
+.nut-nho { margin-left: auto; padding: 6px 10px; border: 1px solid var(--vien); border-radius: 7px; background: var(--trang); font-size: 14px; }
+.nut-nho:hover { border-color: var(--do); color: var(--do); }
+.cd-trong { padding: 18px 16px; color: var(--chu-phu); font-size: 15px; }
+.cd-ds { list-style: none; margin: 0; padding: 0; }
+.cd-dong { padding: 10px 14px; border-bottom: 1px solid var(--vien); }
+.cd-nhan { display: flex; align-items: center; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--chu-phu); margin-bottom: 4px; }
+.cd-dong.chinh .cd-nhan { color: var(--xanh-dam); }
+.cd-noi { display: flex; gap: 10px; align-items: flex-start; }
+.cd-noi .ma { border: 0; cursor: copy; }
+.cd-dong.chinh .ma { background: var(--xanh); color: #fff; }
+.cd-ten { flex: 1; min-width: 0; font-size: 15px; }
+.cd-nut { margin-left: auto; display: flex; gap: 2px; }
+.cd-nut button { border: 0; background: transparent; padding: 3px 7px; border-radius: 6px; font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--chu-phu); white-space: nowrap; }
+.cd-nut button:hover { background: var(--nen); color: var(--chu); }
+.cd-nut .bo:hover { color: var(--do); }
+.canh-bao { margin: 10px 14px 0; padding: 8px 10px; border-radius: 8px; font-size: 14px; background: var(--vang-nhat); color: var(--vang); }
+.canh-bao.do { background: var(--do-nhat); color: var(--do); }
+.canh-bao a { cursor: pointer; font-weight: 600; color: inherit; }
+.xem-truoc { margin: 12px 14px 0; padding: 10px 12px; border-radius: 8px; background: var(--nen); font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+.cd-chep { display: grid; gap: 8px; padding: 12px 14px 14px; }
+.cd-chep .nut { width: 100%; }
+
+#thanhDuoi { display: none; }
+
+@media (max-width: 900px) {
+  .icd { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tim" "cd" "kq"; padding: 14px 12px 90px; gap: 14px; }
+  .vung-cd { position: static; }
+  .vung-cd.trong { display: none; }
+  .nhan-tim { font-size: 19px; }
+  #oTim { height: 50px; font-size: 17px; }
+  .goi-y .phim { display: none; }
+  .hd { padding-left: 14px; }
+  .xem-truoc { display: none; }
+  .cd-chep { grid-template-columns: 1fr 1fr; }
+  .cd-chep .nut:first-child { grid-column: 1 / -1; }
+  #thanhDuoi.hien {
+    display: flex; align-items: center; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--trang);
+    border-top: 1px solid var(--vien); box-shadow: 0 -4px 16px rgba(0, 0, 0, .08);
+  }
+  #thanhDuoi .tom { flex: 1; min-width: 0; font: 700 15px Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #thongBao { bottom: 80px; }
+}
+@media (max-width: 420px) {
+  .ma { min-width: 56px; font-size: 14px; }
+  .kq-chon { padding: 10px; gap: 10px; }
+  .kq-them { display: none; }
+}
+@media print {
+  .vung-tim, .vung-kq, .cd-chep, .nut-nho, .cd-nut, #thanhDuoi { display: none !important; }
+  .icd { display: block; }
+}
+</style>
+<script src="../chung/khung.js"></script>
+</head>
+<body data-goc="../" data-cong-cu="tra-icd">
+<header id="dau"></header>
+<main class="icd">
+  <section class="vung-tim">
+    <label class="nhan-tim" for="oTim">Tìm mã ICD-10</label>
+    <div class="o-tim">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
+      <input id="oTim" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
+        placeholder="Tên bệnh, chữ viết tắt hoặc mã – vd: viêm phổi, SXH, TCM, J21">
+      <button id="xoaTim" class="xoa-tim" type="button" aria-label="Xóa ô tìm" hidden>×</button>
+    </div>
+    <p class="goi-y">Nhiều bệnh cùng lúc: ngăn cách bằng dấu <kbd>+</kbd> hoặc <kbd>;</kbd> – vd <i>viêm phổi + tiêu chảy cấp + mất nước</i>.<span class="phim"> Phím <kbd>↑</kbd> <kbd>↓</kbd> để chọn, <kbd>Enter</kbd> để thêm.</span></p>
+  </section>
+  <aside class="vung-cd" id="vungCd"></aside>
+  <section class="vung-kq" id="ketQua"><p class="khong-thay">Đang tải danh mục ICD-10…</p></section>
+</main>
+<div id="thanhDuoi"></div>
+<footer id="cuoi"></footer>
+<script src="../du-lieu/icd10.js"></script>
+<script>
+/* ===== Tra mã ICD-10: tìm theo tên/viết tắt/mã, ghép nhiều chẩn đoán (bệnh chính + bệnh kèm theo), chép sang phần mềm ===== */
+var DS = [], THEO_MA = {}, NHOM = {}, HD = null;
+var CD = [];                    // mã đang chọn; phần tử đầu là bệnh chính
+var CD_CU = null;               // để hoàn tác "Làm mới"
+var mo = {}, moHd = {};         // số kết quả đang hiện của từng phần; mã đang mở hướng dẫn
+var chon = 0, hangKq = [];      // dòng kết quả đang chọn bằng phím
+var KHOA_GAN_DAY = 'capcuu.icd.ganDay', SO_HIEN = 30, SO_HIEN_PHAN = 5;
+var THE = {p: ['canh', 'Không dùng làm bệnh chính'], d: ['canh', 'Hạn chế làm bệnh chính'], s: ['', 'Có mã chi tiết hơn'],
+  f: ['', 'Chỉ dùng cho nữ'], m: ['', 'Chỉ dùng cho nam']};
+
+function chuTim(s) { return ' ' + boDau(s).replace(/\./g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' '; }
+// giữ dấu để phân biệt (trĩ/trí, thận/thần); dấu thanh đặt theo một kiểu (hoá = hóa, tuỵ = tụy)
+function chuDau(s) {
+  s = String(s || '').toLowerCase();
+  if (!s.normalize) return ' ' + s + ' ';
+  s = s.normalize('NFD').replace(/o([ae])([̣̀́̃̉])(?![a-zđ])/g, 'o$2$1')
+    .replace(/([^q])uy([̣̀́̃̉])(?![a-zđ])/g, '$1u$2y');
+  return ' ' + s.replace(/[^a-z0-9đ̀-ͯ]+/g, ' ').trim() + ' ';
+}
+
+function napDuLieu() {
+  ICD10.nhom.split('\n').forEach(function (l) { var i = l.indexOf('|'); NHOM[l.slice(0, i)] = l.slice(i + 1); });
+  var thuTu = {}, n = 0;   // mã hay dùng: số thứ tự trong danh sách (1, 2…) để xếp lên đầu kết quả
+  ICD10.hayDung.forEach(function (g) { g.ma.forEach(function (m) { thuTu[m[0]] = ++n; }); });
+  ICD10.ma.split('\n').forEach(function (l) {
+    var a = l.replace(/^\*/, '').split('|');
+    var x = {c: a[0], n: a[1], en: a[2] || '', kw: a[3] || '', fl: a[4] || '', w: thuTu[a[0]] || 0, i: DS.length, k: a[0].toLowerCase().replace('.', '')};
+    // bỏ cụm "vị trí" (trong "vị trí không xác định") để gõ "tri" không dồn ra hàng loạt mã
+    x.s = chuTim(x.n + ' ' + x.kw + ' ' + x.en).split(' vi tri ').join(' ');
+    x.sn = chuTim(x.n); x.st = chuDau(x.n + ' ' + x.kw);
+    DS.push(x); THEO_MA[x.c] = x;
+  });
+}
+function huongDan(c) {
+  if (!HD) { HD = {}; ICD10.huongDan.split('\n').forEach(function (l) { var i = l.indexOf('|'); HD[l.slice(0, i)] = l.slice(i + 1); }); }
+  return HD[c] || '';
+}
+
+// chữ thường gõ kèm nhưng không phải tên bệnh: "TD" (theo dõi), "nghi", "N3" (ngày bệnh)
+function boChuThua(toks) {
+  var r = toks.filter(function (w, j) {
+    return !(w === 'td' || w === 'nghi' || /^n\d$/.test(w) || (w === 'theo' && toks[j + 1] === 'doi') || (w === 'doi' && toks[j - 1] === 'theo'));
+  });
+  return r.length ? r : toks;
+}
+function timMa(q) {
+  var mo = !/\s$/.test(q);
+  var toks = boChuThua(chuTim(q).trim().split(' ').filter(Boolean)), res = [], best = 0;
+  if (!toks.length) return {hits: [], gan: false};
+  var dw = chuDau(q).trim().split(' ').filter(function (w) { return w && w !== boDau(w) && toks.indexOf(boDau(w)) >= 0; });
+  DS.forEach(function (x) {
+    var m = 0, e = 0, d = 0;
+    toks.forEach(function (tk, j) {
+      if (/^[a-z]\d/.test(tk)) { if (x.k.indexOf(tk) === 0) { m++; e++; } }      // gõ mã: J18, j189
+      else if (x.s.indexOf(' ' + tk + ' ') >= 0) { m++; e++; }                    // đủ chữ
+      else if (x.s.indexOf(' ' + tk) >= 0 && (tk.length > 1 || (mo && j === toks.length - 1))) m++;   // đầu chữ
+    });
+    if (!m || m < best) return;
+    dw.forEach(function (w, j) { if (x.st.indexOf(' ' + w + (mo && j === dw.length - 1 ? '' : ' ')) >= 0) d++; });
+    if (m > best) { best = m; res = []; }
+    res.push({x: x, e: e, d: d});
+  });
+  // không mã nào khớp đủ các chữ: chỉ gợi ý gần đúng khi khớp được ít nhất một nửa
+  if (best < toks.length && best * 2 < toks.length) return {hits: [], gan: false};
+  var maxE = 0, maxD = 0;
+  res.forEach(function (r) { maxE = Math.max(maxE, r.e); maxD = Math.max(maxD, r.d); });
+  if (maxE === toks.length) res = res.filter(function (r) { return r.e === maxE; });
+  if (dw.length && maxD === dw.length) res = res.filter(function (r) { return r.d === maxD; });
+  // xếp: khớp cả cụm trong tên > trong từ khóa > rời rạc; mã hay dùng trước (theo thứ tự trong danh sách hay dùng)
+  var cum = ' ' + toks.join(' ') + (mo ? '' : ' ');
+  function hang(r) {
+    var x = r.x;
+    return (x.sn.indexOf(cum) >= 0 ? 0 : x.s.indexOf(cum) >= 0 ? 2 : 6) + (x.w ? 0 : 3) + (x.sn.indexOf(' ' + toks[0]) === 0 ? 0 : 1);
+  }
+  res.sort(function (a, b) { return b.e - a.e || b.d - a.d || hang(a) - hang(b) || (a.x.w || 1e6) - (b.x.w || 1e6) || a.x.i - b.x.i; });
+  return {hits: res.map(function (r) { return r.x; }), gan: best < toks.length};
+}
+
+// tách ô tìm thành nhiều chẩn đoán: dấu ; + xuống dòng, và dấu / (trừ "và/hoặc")
+function tachPhan(q) {
+  return q.split(/\s*[;+\n]\s*|\s*\/(?!\s*ho[aặ]c)\s*/i).map(function (s) { return s.trim(); }).filter(function (s) {
+    var t = chuTim(s).trim();
+    return t.length >= 2 || /^[a-z]\d/.test(t);
+  });
+}
+
+/* ---------- vẽ kết quả ---------- */
+function theCua(x) {
+  var h = '';
+  x.fl.split('').forEach(function (f) { if (THE[f]) h += '<span class="the ' + THE[f][0] + '">' + THE[f][1] + '</span>'; });
+  return h;
+}
+function dinhDangHd(t) {
+  return esc(t).replace(/^[-+]\s+/, '')
+    .replace(/\s*(^|\s)-\s(?=[^:]{2,30}:)/g, '<br>')                // "- Loại trừ:" sang dòng mới
+    .replace(/\s\+{1,4}\s/g, function (m) { return '<br>' + new Array(m.trim().length + 1).join('&emsp;') + '• '; })
+    .replace(/^<br>/, '')
+    .replace(/\b([A-Z]\d\d(\.\d{1,2})?)(?=[-.\s,;)*†]|$)/g, '<a data-act="timMa" data-ma="$1">$1</a>')
+    .replace(/(Bao gồm|Loại trừ|Lưu ý|Ghi chú):/g, '<span class="muc">$1:</span>');
+}
+function veHd(x) {
+  var g = x.c.slice(0, 3), r = '';
+  if (g !== x.c && NHOM[g]) r += '<p><span class="muc">Nhóm ' + g + ':</span> ' + esc(NHOM[g]) + '</p>';
+  if (g !== x.c && huongDan(g)) r += '<p>' + dinhDangHd(huongDan(g)) + '</p>';
+  if (huongDan(x.c)) r += '<p>' + dinhDangHd(huongDan(x.c)) + '</p>';
+  if (x.fl.indexOf('s') >= 0) r += '<p>Mã này có mã chi tiết hơn: <a data-act="timMa" data-ma="' + x.c + '">xem các mã ' + x.c + '…</a></p>';
+  return r || '<p>Danh mục không có ghi chú thêm cho mã này.</p>';
+}
+function veDong(x) {
+  var da = CD.indexOf(x.c) >= 0;
+  return '<div class="kq' + (da ? ' da-chon' : '') + '" data-ma="' + x.c + '"><div class="kq-hang">' +
+    '<button type="button" class="kq-chon" data-act="them" data-ma="' + x.c + '">' +
+      '<span class="ma">' + x.c + '</span>' +
+      '<span class="kq-ten"><span class="vi">' + esc(x.n) + '</span>' + (x.en ? '<span class="en">' + esc(x.en) + '</span>' : '') + theCua(x) + '</span>' +
+      '<span class="kq-them">' + (da ? '✓ Đã thêm' : '+ Thêm') + '</span></button>' +
+    '<button type="button" class="kq-hd' + (moHd[x.c] ? ' mo' : '') + '" data-act="hd" data-ma="' + x.c + '" title="Nhóm bệnh, bao gồm / loại trừ" aria-label="Ghi chú mã ' + x.c + '">i</button>' +
+    '</div>' + (moHd[x.c] ? '<div class="hd">' + veHd(x) + '</div>' : '') + '</div>';
+}
+function veKetQua() {
+  var q = $('oTim').value, phan = tachPhan(q);
+  $('xoaTim').hidden = !q;
+  if (!phan.length) { veMacDinh(); return; }
+  var nhieu = phan.length > 1, h = '';
+  phan.forEach(function (p, i) {
+    var r = timMa(p), n = mo[i] || (nhieu ? SO_HIEN_PHAN : SO_HIEN), xs = r.hits.slice(0, n);
+    var daChon = r.hits.filter(function (x) { return CD.indexOf(x.c) >= 0; }).map(function (x) { return x.c; });
+    h += '<div class="nhom-kq' + (daChon.length ? ' xong' : '') + '">' +
+      '<div class="kq-dau">' + (nhieu ? '<span class="so-phan">' + (daChon.length ? '✓' : i + 1) + '</span><b>' + esc(p) + '</b>' : '') +
+      '<span>' + (r.hits.length ? r.hits.length + ' mã' + (r.gan ? ' gần đúng (không mã nào khớp đủ các chữ)' : '') : '') +
+      (daChon.length ? ' · đã chọn ' + daChon.join(', ') : '') + '</span></div>';
+    if (!xs.length) h += '<div class="ds-kq"><p class="khong-thay">Không thấy mã phù hợp với “' + esc(p) + '”. Thử gõ tên khác, bỏ bớt chữ, hoặc gõ mã (vd J18).</p></div>';
+    else h += '<div class="ds-kq">' + xs.map(veDong).join('') +
+      (r.hits.length > n ? '<button type="button" class="them-kq" data-act="xemThem" data-phan="' + i + '">Xem thêm ' + Math.min(nhieu ? 10 : SO_HIEN, r.hits.length - n) + ' mã (còn ' + (r.hits.length - n) + ')</button>' : '') + '</div>';
+    h += '</div>';
+  });
+  $('ketQua').innerHTML = h;
+  hangKq = Array.prototype.slice.call(document.querySelectorAll('#ketQua .kq'));
+  danhDau();
+}
+function veMacDinh() {
+  var gan = ganDay(), h = '<div class="hay-dung">';
+  function chip(c, ten) {
+    return '<button type="button" class="chip' + (CD.indexOf(c) >= 0 ? ' da-chon' : '') + '" data-act="them" data-ma="' + c + '" title="' + esc(THEO_MA[c] ? THEO_MA[c].n : '') + '"><b>' + c + '</b>' + esc(ten) + '</button>';
+  }
+  if (gan.length) h += '<div class="nhom-chip"><h3>Dùng gần đây trên máy này</h3><div class="chips">' +
+    gan.map(function (c) { var x = THEO_MA[c]; return x ? chip(c, x.n.length > 48 ? x.n.slice(0, 46) + '…' : x.n) : ''; }).join('') + '</div></div>';
+  h += '<h2>Mã hay dùng tại Cấp cứu Nhi</h2>';
+  ICD10.hayDung.forEach(function (g) {
+    h += '<div class="nhom-chip"><h3>' + esc(g.ten) + '</h3><div class="chips">' + g.ma.map(function (m) { return chip(m[0], m[1]); }).join('') + '</div></div>';
+  });
+  $('ketQua').innerHTML = h + '</div>';
+  hangKq = []; chon = 0;
+}
+function danhDau(cuon) {
+  hangKq.forEach(function (el, i) { el.classList.toggle('dang-chon', i === chon); });
+  if (cuon && hangKq[chon] && hangKq[chon].scrollIntoView) hangKq[chon].scrollIntoView({block: 'nearest'});
+}
+
+/* ---------- chẩn đoán đã chọn ---------- */
+function vanBan(kieu) {
+  var xs = CD.map(function (c) { return THEO_MA[c]; });
+  function ten(x) { return x.n + ' (' + x.c + ')'; }
+  if (kieu === 'ma') return CD.join('; ');
+  if (kieu === 'kem') return CD.slice(1).join('; ');
+  if (kieu === 'tenChinh') return xs.length ? ten(xs[0]) : '';
+  return (xs.length ? 'Bệnh chính: ' + ten(xs[0]) : '') +
+    (xs.length > 1 ? '\nBệnh kèm theo: ' + xs.slice(1).map(ten).join('; ') : '');
+}
+function canhBao() {
+  var h = '', x0 = THEO_MA[CD[0]];
+  if (x0 && x0.fl.indexOf('p') >= 0) h += '<div class="canh-bao do">Mã <b>' + x0.c + '</b> không dùng làm bệnh chính (mã nguyên nhân hoặc mã bổ sung theo quy tắc WHO). Hãy đặt bệnh khác làm bệnh chính.</div>';
+  else if (x0 && x0.fl.indexOf('d') >= 0) h += '<div class="canh-bao">Mã <b>' + x0.c + '</b> hạn chế dùng làm bệnh chính khi đã biết bệnh cụ thể hơn.</div>';
+  var chiTiet = CD.filter(function (c) { return THEO_MA[c].fl.indexOf('s') >= 0; });
+  if (chiTiet.length) h += '<div class="canh-bao">' + chiTiet.map(function (c) { return '<b>' + c + '</b>'; }).join(', ') +
+    ' có mã chi tiết hơn – nên chọn mã chi tiết: ' + chiTiet.map(function (c) { return '<a data-act="timMa" data-ma="' + c + '">xem ' + c + '…</a>'; }).join(' ') + '</div>';
+  var chan = CD.some(function (c) { return /^(S|T[0-8])/.test(c); }), nguyen = CD.some(function (c) { return /^[VWXY]/.test(c); });
+  if (chan && !nguyen) h += '<div class="canh-bao">Chấn thương, ngộ độc: nên thêm mã nguyên nhân bên ngoài làm bệnh kèm theo, vd <a data-act="timMa" data-ma="W19">W19 té ngã</a>, <a data-act="timMa" data-ma="W54">W54 chó cắn</a>, <a data-act="timMa" data-ma="V89.2">V89.2 tai nạn giao thông</a>.</div>';
+  return h;
+}
+function veChanDoan() {
+  var v = $('vungCd');
+  v.className = 'vung-cd' + (CD.length ? '' : ' trong');
+  var h = '<div class="hop"><div class="cd-dau"><h2>Chẩn đoán <span class="dem">' + CD.length + '</span></h2>' +
+    (CD.length ? '<button type="button" class="nut-nho" data-act="lamMoi">Làm mới</button>' : '') + '</div>';
+  if (!CD.length) h += '<p class="cd-trong">Chưa có chẩn đoán. Tìm rồi bấm vào mã để thêm – mã thêm đầu tiên là <b>bệnh chính</b>, các mã sau là <b>bệnh kèm theo</b>.</p>';
+  else {
+    h += '<ol class="cd-ds">' + CD.map(function (c, i) {
+      var x = THEO_MA[c];
+      return '<li class="cd-dong' + (i ? '' : ' chinh') + '"><div class="cd-nhan">' + (i ? 'Bệnh kèm theo' : 'Bệnh chính') +
+        '<span class="cd-nut">' + (i ? '<button type="button" data-act="lenChinh" data-ma="' + c + '">↑ Làm bệnh chính</button>' : '') +
+        '<button type="button" class="bo" data-act="bo" data-ma="' + c + '" aria-label="Bỏ mã ' + c + '">× Bỏ</button></span></div>' +
+        '<div class="cd-noi"><button type="button" class="ma" data-act="chep" data-kieu="mot" data-ma="' + c + '" title="Bấm để chép mã ' + c + '">' + c + '</button>' +
+        '<span class="cd-ten">' + esc(x.n) + '</span></div></li>';
+    }).join('') + '</ol>' + canhBao() +
+      '<div class="xem-truoc">' + esc(vanBan('du')) + '</div>' +
+      '<div class="cd-chep"><button type="button" class="nut chinh" data-act="chep" data-kieu="ma">' + iconChep + 'Chép mã ICD (' + CD.length + ')</button>' +
+      (CD.length > 1 ? '<button type="button" class="nut" data-act="chep" data-kieu="kem">Chép mã bệnh kèm theo</button>' : '') +
+      '<button type="button" class="nut" data-act="chep" data-kieu="du">Chép chẩn đoán (tên + mã)</button></div>';
+  }
+  v.innerHTML = h + '</div>';
+  var t = $('thanhDuoi');
+  t.className = CD.length ? 'hien' : '';
+  t.innerHTML = CD.length ? '<span class="tom">' + esc(vanBan('ma')) + '</span><button type="button" class="nut chinh" data-act="chep" data-kieu="ma">Chép mã</button>' +
+    '<button type="button" class="nut" data-act="xemCd">Xem</button>' : '';
+}
+var iconChep = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h11v13h-2V5H8zM5 7h10v14H5zm2 2v10h6V9z"/></svg>';
+
+function ganDay() { try { return JSON.parse(localStorage.getItem(KHOA_GAN_DAY)) || []; } catch (e) { return []; } }
+function ghiGanDay(c) {
+  var a = ganDay().filter(function (x) { return x !== c; });
+  a.unshift(c);
+  try { localStorage.setItem(KHOA_GAN_DAY, JSON.stringify(a.slice(0, 12))); } catch (e) {}
+}
+
+function capNhat() { veChanDoan(); if (tachPhan($('oTim').value).length) veKetQua(); else veMacDinh(); }
+function them(c, banPhim) {
+  var x = THEO_MA[c];
+  if (!x) return;
+  var i = CD.indexOf(c);
+  if (i >= 0) { CD.splice(i, 1); bao('Đã bỏ <b>' + c + '</b>'); capNhat(); return; }
+  // bệnh chính đang là mã không được làm bệnh chính (vd W54 chó cắn) thì mã mới lên làm bệnh chính
+  // mã nguyên nhân bên ngoài (V–Y) luôn đứng cuối danh sách bệnh kèm theo
+  if (CD.length && THEO_MA[CD[0]].fl.indexOf('p') >= 0 && x.fl.indexOf('p') < 0) CD.unshift(c);
+  else {
+    var j = 1;
+    while (j < CD.length && (/^[V-Y]/.test(c) || !/^[V-Y]/.test(CD[j]))) j++;
+    CD.splice(j, 0, c);
+  }
+  ghiGanDay(c);
+  bao('Đã thêm <b>' + c + '</b> – ' + (CD[0] === c ? 'bệnh chính' : 'bệnh kèm theo') + ' (' + CD.length + ' chẩn đoán)');
+  capNhat();
+  if (banPhim) {
+    var o = $('oTim');
+    if (tachPhan(o.value).length > 1) {
+      // nhiều bệnh: chuyển sang phần kế tiếp chưa chọn mã
+      var nhom = document.querySelectorAll('#ketQua .nhom-kq');
+      for (var j = 0; j < nhom.length; j++) if (!nhom[j].classList.contains('xong') && nhom[j].querySelector('.kq')) { chon = hangKq.indexOf(nhom[j].querySelector('.kq')); break; }
+      danhDau(true);
+    } else { o.focus(); o.select(); }
+  }
+}
+
+/* ---------- sự kiện ---------- */
+var henTim = 0;
+$('oTim').addEventListener('input', function () {
+  clearTimeout(henTim);
+  henTim = setTimeout(function () { mo = {}; chon = 0; veKetQua(); }, 90);
+});
+$('oTim').addEventListener('keydown', function (e) {
+  var k = e.key, n = hangKq.length;
+  if (k === 'ArrowDown' || k === 'Down') { if (n) { chon = (chon + 1) % n; danhDau(true); } e.preventDefault(); }
+  else if (k === 'ArrowUp' || k === 'Up') { if (n) { chon = (chon + n - 1) % n; danhDau(true); } e.preventDefault(); }
+  else if (k === 'Enter') { clearTimeout(henTim); if (!n) veKetQua(); if (hangKq[chon]) them(hangKq[chon].getAttribute('data-ma'), true); e.preventDefault(); }
+  else if (k === 'Escape' || k === 'Esc') { if (this.value) { this.value = ''; veKetQua(); } else this.blur(); e.preventDefault(); }
+});
+$('xoaTim').addEventListener('click', function () { $('oTim').value = ''; veKetQua(); $('oTim').focus(); });
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('[data-act]') : null;
+  if (!b) return;
+  var act = b.getAttribute('data-act'), c = b.getAttribute('data-ma');
+  if (act === 'them') them(c);
+  else if (act === 'bo') { CD.splice(CD.indexOf(c), 1); capNhat(); }
+  else if (act === 'lenChinh') { CD.splice(CD.indexOf(c), 1); CD.unshift(c); capNhat(); bao('<b>' + c + '</b> là bệnh chính'); }
+  else if (act === 'hd') { moHd[c] = !moHd[c]; veKetQua(); }
+  else if (act === 'xemThem') { var i = +b.getAttribute('data-phan'), nhieu = tachPhan($('oTim').value).length > 1; mo[i] = (mo[i] || (nhieu ? SO_HIEN_PHAN : SO_HIEN)) + (nhieu ? 10 : SO_HIEN); veKetQua(); }
+  else if (act === 'timMa') { $('oTim').value = c; mo = {}; chon = 0; veKetQua(); $('oTim').focus(); window.scrollTo(0, 0); }
+  else if (act === 'lamMoi') { CD_CU = CD.slice(); CD = []; capNhat(); bao('Đã xóa các chẩn đoán. <button type="button" class="nut-nho" data-act="hoanTac">Hoàn tác</button>'); }
+  else if (act === 'hoanTac') { if (CD_CU) { CD = CD_CU; CD_CU = null; capNhat(); bao('Đã lấy lại các chẩn đoán'); } }
+  else if (act === 'xemCd') $('vungCd').scrollIntoView({behavior: 'smooth', block: 'start'});
+  else if (act === 'chep') {
+    var k = b.getAttribute('data-kieu'), t = k === 'mot' ? c : vanBan(k);
+    chep(t, function (ok) { bao(ok ? 'Đã chép: <b>' + esc(t.length > 80 ? t.slice(0, 78) + '…' : t) + '</b>' : 'Máy không cho chép tự động – hãy bôi đen rồi chép tay.'); });
+  }
+});
+
+setTimeout(function () {
+  napDuLieu();
+  veChanDoan();
+  var q = (location.hash || '').replace(/^#/, '');
+  if (q) { try { $('oTim').value = decodeURIComponent(q); } catch (e) {} }
+  veKetQua();
+  if (!('ontouchstart' in window)) $('oTim').focus();
+}, 0);
+$('cuoi').innerHTML = esc(ICD10.nguon) + ' (bản ' + esc(ICD10.phienBan) + ').';
+</script>
+</body>
+</html>
