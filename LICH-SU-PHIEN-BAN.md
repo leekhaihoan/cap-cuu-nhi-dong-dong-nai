@@ -3,6 +3,27 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 1.3 – đang làm (chưa phát hành, chờ dự án Supabase)
+
+**Có gì mới ở Xếp lịch làm việc tuần:**
+- **Nối Supabase:** lịch mọi tuần lưu trên máy chủ; lùi về tuần nào cũng xem lại được; khi tự xếp, máy đọc 8 tuần trước từ máy chủ để luân phiên. Hai người cùng sửa một tuần thì người lưu sau được báo tải lại, không ghi đè nhau.
+- **Tài khoản, ba vai trò:** quản trị (BS Hoàn), xếp lịch (BS Khoa), chỉ xem (các bác sĩ còn lại). Người chỉ xem không thấy nút sửa, máy chủ cũng chặn ghi.
+  - Quản trị viên tạo tài khoản hàng loạt từ danh sách bác sĩ trên lịch; mật khẩu ban đầu ngẫu nhiên, chỉ hiện một lần, bắt đổi ở lần đăng nhập đầu.
+  - Quản trị viên đổi được vai trò, khóa, đặt lại mật khẩu, xóa tài khoản.
+- **Bác sĩ theo thời gian:** ngày vào khoa, ngày rời khoa, việc cố định có thời hạn (vd H đến hết ngày học cuối). Tuần cũ vẫn giữ đúng người của tuần đó.
+- **Điều kiện thêm:** cho từng bác sĩ (không xếp / hạn chế / ưu tiên / luôn xếp một việc vào thứ, buổi nào) và cho cả khoa (ít nhất / nhiều nhất bao nhiêu bác sĩ làm một việc trong một buổi).
+
+**Đã thử:**
+- 46 phép thử (`tao-du-lieu/kiem-thu-lich.html`), thêm 6 phép cho bác sĩ mới, học xong, rời khoa, điều kiện thêm.
+- Với máy chủ giả lập tự viết (không nằm trong kho):
+  - đăng nhập, lần đầu tự đưa dữ liệu lên, tự xếp và lưu;
+  - tạo 14 tài khoản, bắt đổi mật khẩu lần đầu;
+  - quyền xem và quyền xếp lịch; người xem cố ghi thẳng lên máy chủ thì bị từ chối;
+  - hai máy cùng sửa một tuần, phiên hết hạn giữa chừng, người xem thấy thay đổi mới;
+  - khóa, đặt lại mật khẩu, xóa tài khoản.
+
+**Chưa làm:** cài lên dự án Supabase thật (chạy SQL, tạo Edge Function, tài khoản quản trị đầu tiên, điền `MAY_CHU`); thử phân quyền trên cơ sở dữ liệu thật.
+
 ## 1.2 – 28/11/2026
 
 **Có gì mới:** công cụ **Xếp lịch làm việc tuần** (`lich-tuan/`) cho bác sĩ khoa Khám bệnh – Cấp cứu, trình bày theo mẫu lịch tuần 23–29/11/2026.

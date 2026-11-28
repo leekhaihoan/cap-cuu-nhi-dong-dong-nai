@@ -58,7 +58,18 @@ Chữ viết tắt thống nhất theo bảng pha của khoa Dược: **TTM = ti
 - `lich-tuan/index.html`: bảng lịch, hộp chọn ô, cài đặt, in, tải ảnh, sao lưu.
 - Mỗi ô `{a: sáng, b: chiều, t: ghi thêm, ga/gb: 1 = người dùng tự chọn}`. Máy chỉ xếp các buổi chưa tự chọn của bác sĩ có mức khám (TK) và không để "cố định".
 - Quy tắc nằm ở hai nơi: cài đặt từng bác sĩ (mức khám, chỉ đúng mức, cố định, số buổi phòng khám, X, ra trực, ngày ra trực cố định, tăng cường) và điểm phạt `W` trong `danhGia()`. Đổi quy tắc thì sửa `danhGia()` rồi chạy `tao-du-lieu/kiem-thu-lich.html` (bộ kiểm trong trang đó viết lại từ quy tắc của bác sĩ, phải sửa theo).
-- Lưu trong `localStorage` khóa `capcuu.lichTuan.v1` = `{cd: cài đặt, tuan: {"yyyy-mm-dd" (thứ 2): tuần}}`.
+- Bản một máy (khi `MAY_CHU` trong `may-chu.js` để trống): lưu trong `localStorage` khóa `capcuu.lichTuan.v1` = `{cd: cài đặt, tuan: {"yyyy-mm-dd" (thứ 2): tuần}}`.
+- Bác sĩ theo thời gian: `tu` (vào khoa), `den` (rời khoa), `coDinhTu`/`coDinhDen` (việc cố định có thời hạn, vd đi học H). Tuần nào chỉ hiện bác sĩ có mặt tuần đó (`bsTrongTuan`); ngày đi học/rời khoa thì máy không xếp; ít ngày làm thì số buổi phòng khám, X, RT tự giảm.
+- Điều kiện thêm (Cài đặt): `cd.dk` cho từng bác sĩ (không xếp / hạn chế / ưu tiên / luôn xếp một việc vào thứ, buổi, có thể giới hạn từ ngày – đến ngày) và `cd.dkBuoi` (ít nhất / nhiều nhất bao nhiêu bác sĩ làm một việc trong một buổi). Bộ xếp và phần kiểm tra đều dùng.
+
+### Nối Supabase (dùng chung, có tài khoản)
+
+- `lich-tuan/supabase/thiet-lap.sql`: bảng `nhan_su` (vai trò `admin` quản trị, `xep` xếp lịch, `xem` chỉ xem), `cai_dat` (một dòng), `lich_tuan` (mỗi tuần một dòng), RLS, trigger tăng `phien_ban`.
+- `lich-tuan/supabase/tai-khoan/index.ts`: Edge Function `tai-khoan` (tạo, sửa vai trò, khóa, xóa tài khoản, đặt lại mật khẩu – chỉ quản trị viên; ai cũng tự đổi mật khẩu). Triển khai với **Verify JWT tắt** (hàm tự xác thực).
+- `lich-tuan/may-chu.js`: `MAY_CHU = {url, key}` – địa chỉ dự án và khóa **công khai** `sb_publishable_…`. Điền vào thì trang bắt đăng nhập, đọc/ghi lịch trên máy chủ: mỗi tuần lưu kèm `phien_ban=eq.N`, máy nào lưu sau sẽ được báo tải lại thay vì ghi đè; 30 giây dò thay đổi một lần.
+- Đăng nhập bằng mã (vd `khoa`) → địa chỉ nội bộ `khoa@lichcapcuu.invalid` (không gửi thư). Mật khẩu ban đầu do trang tạo ngẫu nhiên trên máy quản trị viên, chỉ hiện một lần, bắt đổi ở lần đăng nhập đầu.
+- Cài đặt lần đầu: chạy `thiet-lap.sql` trong SQL Editor → tạo Edge Function `tai-khoan` → tạo tài khoản quản trị (Authentication → Users → Add user, `hoan@lichcapcuu.invalid`, Auto Confirm) rồi chạy lệnh `insert` ở cuối `thiet-lap.sql` → điền `MAY_CHU` → quản trị viên đăng nhập (lần đầu trang tự đưa cài đặt mặc định và tuần mẫu 23/11 lên) → mục **Tài khoản** tạo cho các bác sĩ.
+- Thử trên máy: đặt `localStorage['capcuu.lichTuan.mayChuThu'] = '{"url":"http://127.0.0.1:8772","key":"…"}'` để trỏ trang sang máy chủ giả lập (không nằm trong kho).
 
 ## Thêm công cụ mới
 
@@ -72,7 +83,7 @@ Chữ viết tắt thống nhất theo bảng pha của khoa Dược: **TTM = ti
 index.html            trang các công cụ
 tra-icd/index.html    công cụ tra mã ICD-10
 pha-thuoc/            công cụ pha thuốc, liều kháng sinh nhi, tính chỉ số (tinh.js)
-lich-tuan/            xếp lịch làm việc tuần (xep.js = tính toán, index.html = giao diện)
+lich-tuan/            xếp lịch làm việc tuần (xep.js = tính toán, index.html = giao diện, may-chu.js = nối Supabase, supabase/ = SQL + Edge Function)
 chung/                đầu trang, chân trang, kiểu chữ/màu, logo
 du-lieu/icd10.js      danh mục ICD-10 (tạo tự động)
 du-lieu/thuoc.js      danh mục thuốc tiêm truyền + liều trẻ em (tạo tự động)

@@ -150,6 +150,36 @@ var so = ['manh', 'trong', 'thang', 'hue', 'dat', 'huy', 'khoa', 'ha', 'linh'].m
 ghi(Math.min.apply(null, so) >= 4 && Math.max.apply(null, so) - Math.min.apply(null, so) <= 6 && !tcDem.dinh && !tcDem.hoan,
   'BS tăng cường chia đều 9 người, không có BS Định, BS Hoàn (số lần: ' + so.join(', ') + ')');
 
+muc('Bác sĩ mới, đi học xong, rời khoa, điều kiện thêm');
+var du6 = LT.duLieuDau(), cd6 = du6.cd;
+LT.bsTheoId(cd6, 'dinh').coDinhDen = '2026-12-06';                 // BS Định đi học (H) đến hết 06/12
+cd6.bs.push({id: 'moi', stt: '13', ten: 'BS MỚI', ngan: 'Mới', muc: 3, dungMuc: false, coDinh: '', pk: [3, 4], x: 1, rt: 1, rtThu: -1, tc: true, tu: '2026-12-07'});
+LT.bsTheoId(cd6, 'linh').den = '2026-12-02';                       // BS Linh rời khoa sau thứ 4 02/12
+cd6.dk = [{bs: 'dat', kieu: 'khong', ma: 'PK', ngay: 4, buoi: 1}, {bs: 'huy', kieu: 'luon', ma: 'X', ngay: 2, buoi: 1},
+  {bs: '', kieu: 'khong', ma: 'X', ngay: 0, buoi: 0}];
+cd6.dkBuoi = [{ma: 'PK', ngay: 2, buoi: 0, it: null, nhieu: 2}];
+function coTrong(ds, id) { return ds.some(function (b) { return b.id === id; }); }
+['2026-11-30', '2026-12-07'].forEach(function (k) { var kq6 = LT.tuXep(du6, k); du6.tuan[k] = kq6.tuan; });
+var a6 = du6.tuan['2026-11-30'], b6 = du6.tuan['2026-12-07'];
+ghi([0, 1, 2, 3, 4].every(function (d) { return ma(a6, 'dinh', d, 0) === 'H'; }) &&
+  [0, 1].every(function (s) { return [0, 1, 2, 3, 4].some(function (d) { return ma(b6, 'dinh', d, s) === 'TK1'; }); }) &&
+  [0, 1, 2, 3, 4].reduce(function (n, d) { return n + (ma(b6, 'dinh', d, 0) === 'X') + (ma(b6, 'dinh', d, 1) === 'X'); }, 0) === 1,
+  'BS Định: tuần còn đi học là H; tuần học xong máy tự xếp TK1, có 1 buổi X');
+ghi(!coTrong(LT.bsTrongTuan(cd6, '2026-11-30'), 'moi') && coTrong(LT.bsTrongTuan(cd6, '2026-12-07'), 'moi') &&
+  [0, 1, 2, 3, 4].reduce(function (n, d) { return n + (ma(b6, 'moi', d, 0) === 'PK') + (ma(b6, 'moi', d, 1) === 'PK'); }, 0) >= 3,
+  'BS mới: không có trong tuần trước ngày vào khoa; tuần vào khoa được xếp đủ phòng khám');
+ghi(ma(a6, 'linh', 3, 0) === '' && ma(a6, 'linh', 4, 1) === '' && ma(a6, 'linh', 0, 0) !== '' && !coTrong(LT.bsTrongTuan(cd6, '2026-12-07'), 'linh') &&
+  [3, 4].every(function (d) { return a6.tcS[d] !== 'linh' && a6.tcC[d] !== 'linh'; }),
+  'BS rời khoa giữa tuần: các ngày sau để trống, không làm tăng cường; tuần sau không còn hàng');
+ghi([a6, b6].every(function (t) {
+  return t.o.dat[4].b !== 'PK' && t.o.huy[2].b === 'X' && cd6.bs.every(function (b) { return ma(t, b.id, 0, 0) !== 'X'; }) &&
+    cd6.bs.filter(function (b) { return ma(t, b.id, 2, 0) === 'PK'; }).length <= 2;
+}), 'điều kiện thêm đều đạt: Đạt không PK chiều T6, Huy luôn X chiều T4, không ai X sáng T2, sáng T4 tối đa 2 PK');
+ghi(['2026-11-30', '2026-12-07'].every(function (k) { return !LT.kiemTra(du6, k, du6.tuan[k]).loi.filter(function (x) { return x.m === 'loi'; }).length; }),
+  'hai tuần có bác sĩ thay đổi và điều kiện thêm: không còn lỗi');
+var o6 = LT.oCua(b6, 'dat', 4); o6.b = 'PK'; o6.gb = 1;
+ghi(LT.kiemTra(du6, '2026-12-07', b6).loi.some(function (x) { return /điều kiện thêm: không xếp/.test(x.chu) && x.m === 'loi'; }), 'chỉnh tay trái điều kiện "không xếp" thì phần kiểm tra báo lỗi');
+
 muc('Phần kiểm tra bắt được lỗi');
 var kMau = LT.kiemTra(du0, '2026-11-23', m0).loi.map(function (x) { return x.chu; });
 ghi(kMau.indexOf('Chiều thứ 4: chưa có TK1') >= 0 && kMau.indexOf('Sáng thứ 6: chưa có TK2') >= 0, 'tuần mẫu: báo thiếu TK1 chiều thứ 4, thiếu TK2 sáng thứ 6');

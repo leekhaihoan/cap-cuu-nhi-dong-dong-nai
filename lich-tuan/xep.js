@@ -28,6 +28,10 @@ var LT = (function () {
       khoa: ['HSTC', 'PTGMHS', 'Hô Hấp', 'Tổng Hợp', 'Tiêu Hóa', 'HSSS', 'Tim Mạch', 'Nhiệt Đới', 'Sơ Sinh'],
       // số BS phòng khám (PK) mỗi buổi, số TK3 tối thiểu buổi chiều
       qt: {pkSangT2: 4, pkChieu: 3, pkToiThieu: 2, tk3Chieu: 2},
+      // điều kiện thêm do người dùng đặt trong Cài đặt:
+      // dk: từng bác sĩ {bs: id ('' = mọi BS có mức khám), kieu: khong|tranh|uutien|luon, ma, ngay: -1|0..4, buoi: 0 sáng|1 chiều|2 cả ngày, tu, den}
+      // dkBuoi: số bác sĩ làm một việc trong một buổi {ma, ngay, buoi, it, nhieu}
+      dk: [], dkBuoi: [],
       bs: [
         bs('dinh', '1', 'BS ĐỊNH', 'Định', 1, {coDinh: 'H', tc: false}),
         bs('hoan', '2', 'BS HOÀN', 'Hoàn', 1, {dungMuc: true, pk: [0, 0], tc: false}),
@@ -93,6 +97,21 @@ var LT = (function () {
     for (var i = 0; i < cd.bs.length; i++) if (cd.bs[i].id === id) return cd.bs[i];
     return null;
   }
+  /* ---------- bác sĩ theo thời gian: vào khoa (tu), rời khoa (den), việc cố định có thời hạn (coDinhTu, coDinhDen) ----------
+     Ngày dạng yyyy-mm-dd; để trống = không giới hạn. Tuần cũ vẫn hiện đúng người của tuần đó. */
+  function ngayCuaTuan(khoa, d) { return ngayISO(congNgay(tuISO(khoa), d)); }
+  function trongKhoang(iso, tu, den) { return (!tu || iso >= tu) && (!den || iso <= den); }
+  function bsTrongTuan(cd, khoa) {
+    var cuoi = ngayCuaTuan(khoa, 6);
+    return cd.bs.filter(function (b) { return (!b.tu || b.tu <= cuoi) && (!b.den || b.den >= khoa); });
+  }
+  function coMat(b, iso) { return trongKhoang(iso, b.tu, b.den); }
+  function coDinhNgay(b, iso) { return b.coDinh && trongKhoang(iso, b.coDinhTu, b.coDinhDen) ? b.coDinh : ''; }
+  // "chiều thứ 6", "thứ 4", "các buổi sáng", "cả tuần"
+  function moTaDk(ngay, buoi) {
+    var n = ngay >= 0 ? NGAY[ngay].toLowerCase() : '', b = buoi === 0 || buoi === 1 ? BUOI[buoi].toLowerCase() : '';
+    return n ? (b ? b + ' ' : '') + n : b ? 'các buổi ' + b : 'cả tuần';
+  }
 
   /* ---------- tuần ---------- */
   function mang(n, v) { var a = []; for (var i = 0; i < n; i++) a.push(typeof v === 'function' ? v() : v); return a; }
@@ -103,9 +122,11 @@ var LT = (function () {
   // tuần chưa có: điền bác sĩ cố định, chép BS trại tăng cường của tuần trước (theo từng thứ)
   function tuanMoi(du, khoa) {
     var t = tuanTrong(), cd = du.cd;
-    cd.bs.forEach(function (b) {
-      if (!b.coDinh) return;
-      for (var d = 0; d < 5; d++) { var o = oCua(t, b.id, d); o.a = o.b = b.coDinh; }
+    bsTrongTuan(cd, khoa).forEach(function (b) {
+      for (var d = 0; d < 5; d++) {
+        var iso = ngayCuaTuan(khoa, d), m = coMat(b, iso) && coDinhNgay(b, iso);
+        if (m) { var o = oCua(t, b.id, d); o.a = o.b = m; }
+      }
     });
     ['traiS', 'traiC'].forEach(function (h) {
       for (var d = 0; d < 7; d++) {
@@ -188,31 +209,62 @@ var LT = (function () {
   function soNgayLam(tuan) { var n = 0; for (var d = 0; d < 5; d++) if (!tuan.le[d]) n++; return n; }
 
   // dangCo = true: lấy đúng các ô đang có (để kiểm tra); false: bỏ trống các buổi máy được xếp (để xếp mới)
+  // điều kiện riêng từng bác sĩ áp vào tuần: luon['p:k'] = mã phải xếp; ds = [{p, ks (các buổi), loai, ma, kieu, ngay, buoi}]
+  function dieuKien(cd, khoa, ngay, ds) {
+    var kq = {luon: {}, ds: []};
+    (cd.dk || []).forEach(function (x) {
+      if (!x.ma || !x.kieu) return;
+      ds.forEach(function (b, p) {
+        if (x.bs ? x.bs !== b.id : !(+b.muc > 0)) return;
+        var ks = [];
+        ngay.forEach(function (d, i) {
+          var iso = ngayCuaTuan(khoa, d);
+          if ((x.ngay >= 0 && +x.ngay !== d) || !trongKhoang(iso, x.tu, x.den) || !coMat(b, iso) || coDinhNgay(b, iso)) return;
+          [0, 1].forEach(function (s) { if (!(x.buoi === 0 || x.buoi === 1) || +x.buoi === s) ks.push(2 * i + s); });
+        });
+        if (!ks.length) return;
+        if (x.kieu === 'luon' && x.bs) ks.forEach(function (k) { kq.luon[p + ':' + k] = x.ma; });
+        kq.ds.push({p: p, ks: ks, loai: loaiCua(cd, x.ma), ma: x.ma, kieu: x.kieu, ngay: x.ngay, buoi: x.buoi});
+      });
+    });
+    return kq;
+  }
+
+  // dangCo = true: lấy đúng các ô đang có (để kiểm tra); false: bỏ trống các buổi máy được xếp (để xếp mới)
   function taoBaiToan(du, khoa, tuan, dangCo) {
-    var cd = du.cd, ngay = [], dsBs = [], g = [], co = [];
+    var cd = du.cd, ngay = [], dsBs = [], g = [], co = [], lab = [], ds = bsTrongTuan(cd, khoa);
     for (var d = 0; d < 5; d++) if (!tuan.le[d]) ngay.push(d);
-    cd.bs.forEach(function (b) {
-      var bo = tuan.bo[b.id] || {}, pk = bo.pk || pkTheoNgay(b.pk, ngay.length);
-      var x = {id: b.id, ten: b.ten, muc: +b.muc || 0, dungMuc: !!b.dungMuc, tuDong: !b.coDinh && b.muc > 0,
-        pk: pk, x: bo.x != null ? bo.x : b.x, rt: bo.rt != null ? bo.rt : b.rt, rtThu: b.rtThu};
-      var hg = [], hc = [];
+    var dk = dieuKien(cd, khoa, ngay, ds);
+    ds.forEach(function (b, p) {
+      var bo = tuan.bo[b.id] || {}, muc = +b.muc || 0, hg = [], hc = [], hl = [], nTu = 0;
       ngay.forEach(function (d) {
-        var o = (tuan.o[b.id] && tuan.o[b.id][d]) || oRong();
+        var iso = ngayCuaTuan(khoa, d), o = (tuan.o[b.id] && tuan.o[b.id][d]) || oRong();
+        var vang = !coMat(b, iso), cdn = vang ? '' : coDinhNgay(b, iso), tuDongNgay = !vang && !cdn && muc > 0;
+        if (tuDongNgay) nTu++;
         [0, 1].forEach(function (s) {
-          var ma = s ? o.b : o.a, ghim = s ? o.gb : o.ga;
-          if (dangCo || ghim) { hg.push(loaiCua(cd, ma)); hc.push(x.tuDong ? !!ghim : true); }
-          else if (!x.tuDong) { hg.push(loaiCua(cd, b.coDinh || ma)); hc.push(true); }
-          else { hg.push(''); hc.push(false); }
+          var ma = s ? o.b : o.a, ghim = s ? o.gb : o.ga, luon = tuDongNgay && dk.luon[p + ':' + hg.length];
+          if (dangCo || ghim) { hg.push(loaiCua(cd, ma)); hl.push(ma); hc.push(tuDongNgay ? !!ghim : true); }
+          else if (vang) { hg.push(''); hl.push(''); hc.push(true); }                                    // chưa vào / đã rời khoa
+          else if (!tuDongNgay) { hg.push(loaiCua(cd, cdn || ma)); hl.push(cdn || ma); hc.push(true); }   // việc cố định
+          else if (luon) { hg.push(loaiCua(cd, luon)); hl.push(luon); hc.push(true); }                 // điều kiện "luôn xếp"
+          else { hg.push(''); hl.push(''); hc.push(false); }
         });
       });
-      dsBs.push(x); g.push(hg); co.push(hc);
+      // BS chỉ có vài ngày được xếp (vào khoa giữa tuần, hết đi học giữa tuần, tuần có lễ): giảm số buổi theo số ngày
+      var x = {id: b.id, ten: b.ten, muc: muc, dungMuc: !!b.dungMuc, tuDong: nTu > 0,
+        pk: bo.pk || pkTheoNgay(b.pk, nTu), x: bo.x != null ? bo.x : (nTu ? b.x : 0),
+        rt: bo.rt != null ? bo.rt : (nTu >= 3 ? b.rt : 0), rtThu: b.rtThu};
+      dsBs.push(x); g.push(hg); co.push(hc); lab.push(hl);
     });
-    return {ngay: ngay, bs: dsBs, g: g, co: co, qt: cd.qt, ls: lichSu(du, khoa)};
+    var dkBuoi = (cd.dkBuoi || []).filter(function (r) { return r.ma && (r.it != null || r.nhieu != null); })
+      .map(function (r) { return {loai: loaiCua(cd, r.ma), ma: r.ma, ngay: r.ngay, buoi: r.buoi, it: r.it, nhieu: r.nhieu}; });
+    return {ngay: ngay, bs: dsBs, g: g, co: co, lab: lab, qt: cd.qt, ls: lichSu(du, khoa), dk: dk, dkBuoi: dkBuoi, khoa: khoa};
   }
 
   /* ---------- chấm điểm: càng thấp càng tốt; truyền mảng loi để lấy lời giải thích ---------- */
   var W = {phu: 1000, muc: 3000, pk2: 3000, x: 400, rt: 300, rtThu: 400, pkMin: 500, pkT2: 150, pkC: 150, pkCDu: 40,
-    pkBs: 120, mau: 50, tk3C: 100, duoi: 4, rtNgay: 30, rtT2: 150, pkT2ls: [0, 150, 40, 10]};
+    pkBs: 120, mau: 50, tk3C: 100, duoi: 4, rtNgay: 30, rtT2: 150, pkT2ls: [0, 150, 40, 10],
+    dkKhong: 800, dkTranh: 60, dkUuTien: 60, dkBuoi: 300};
 
   function danhGia(bt, g, loi) {
     var qt = bt.qt, nN = bt.ngay.length, K = nN * 2, P = bt.bs.length, c = 0, k, p, i;
@@ -282,6 +334,33 @@ var LT = (function () {
         if (loi) ghi('luu', b.ten + ': ' + npkB + ' buổi phòng khám nên là ' + (npkB === 3 ? '2 sáng + 1 chiều' : '2 sáng + 2 chiều hoặc 1 sáng + 3 chiều') + ' (đang ' + sa + ' sáng + ' + ch + ' chiều)', {bs: b.id});
       }
     }
+    // điều kiện số bác sĩ mỗi buổi (Cài đặt → Điều kiện thêm)
+    (bt.dkBuoi || []).forEach(function (r) {
+      for (var k2 = 0; k2 < K; k2++) {
+        var s2 = k2 & 1, d2 = bt.ngay[k2 >> 1];
+        if ((r.ngay >= 0 && +r.ngay !== d2) || ((r.buoi === 0 || r.buoi === 1) && +r.buoi !== s2)) continue;
+        var n = 0;
+        for (var p2 = 0; p2 < P; p2++) if (r.loai === 'K' ? bt.lab[p2][k2] === r.ma : g[p2][k2] === r.loai) n++;
+        var noi2 = BUOI[s2] + ' ' + NGAY[d2].toLowerCase();
+        if (r.it != null && n < r.it) { c += W.dkBuoi * (r.it - n); if (loi) ghi('loi', noi2 + ': ' + n + ' ' + r.ma + ' (điều kiện thêm: ít nhất ' + r.it + ')', {d: d2, s: s2}); }
+        if (r.nhieu != null && n > r.nhieu) { c += W.dkBuoi * (n - r.nhieu); if (loi) ghi('loi', noi2 + ': ' + n + ' ' + r.ma + ' (điều kiện thêm: nhiều nhất ' + r.nhieu + ')', {d: d2, s: s2}); }
+      }
+    });
+    // điều kiện riêng từng bác sĩ
+    (bt.dk ? bt.dk.ds : []).forEach(function (r) {
+      var b = bt.bs[r.p], n = 0, mt = moTaDk(r.ngay, r.buoi);
+      r.ks.forEach(function (k2) { if (r.loai === 'K' ? bt.lab[r.p][k2] === r.ma : g[r.p][k2] === r.loai) n++; });
+      if ((r.kieu === 'khong' || r.kieu === 'tranh') && n) {
+        c += (r.kieu === 'khong' ? W.dkKhong : W.dkTranh) * n;
+        if (loi) ghi(r.kieu === 'khong' ? 'loi' : 'luu', b.ten + ': ' + r.ma + ' ' + mt + ' (điều kiện thêm: ' + (r.kieu === 'khong' ? 'không xếp' : 'hạn chế') + ')', {bs: b.id});
+      } else if (r.kieu === 'uutien' && !n) {
+        c += W.dkUuTien;
+        if (loi) ghi('luu', b.ten + ': chưa có ' + r.ma + ' ' + mt + ' (điều kiện thêm: ưu tiên)', {bs: b.id});
+      } else if (r.kieu === 'luon' && n < r.ks.length) {
+        c += W.dkKhong * (r.ks.length - n);
+        if (loi) ghi('loi', b.ten + ': chưa xếp ' + r.ma + ' ' + mt + ' (điều kiện thêm: luôn xếp)', {bs: b.id});
+      }
+    });
     if (nN) {
       var tb = tongRT / nN;
       for (i = 0; i < nN; i++) {
@@ -434,11 +513,11 @@ var LT = (function () {
         o[d] = '';
         if (d > 4 || tuan.le[d]) return;
         var muc = {}, soMuc = {TK1: 0, TK2: 0, TK3: 0};
-        cd.bs.forEach(function (b) {
+        bsTrongTuan(cd, khoa).forEach(function (b) {
           var c = tuan.o[b.id] && tuan.o[b.id][d], l = c ? loaiCua(cd, s ? c.b : c.a) : '';
           if (/^TK/.test(l)) { muc[b.id] = l; soMuc[l]++; }
         });
-        var ung = cd.bs.filter(function (b) { return b.tc && muc[b.id]; });
+        var ung = bsTrongTuan(cd, khoa).filter(function (b) { return b.tc && muc[b.id]; });
         // người duy nhất làm TK1 của buổi đó để sau cùng
         function mot(b) { return muc[b.id] === 'TK1' && soMuc.TK1 < 2 ? 1 : 0; }
         ung.sort(function (x, y) { return (mot(x) - mot(y)) || (dem[x.id] - dem[y.id]) || (tong[x.id] - tong[y.id]) || (lan[x.id] - lan[y.id]) || (Math.random() - 0.5); });
@@ -450,13 +529,16 @@ var LT = (function () {
   // tự xếp cả tuần: giữ các buổi người dùng đã chọn; trả về tuần mới (không sửa tuần cũ) và điểm
   function tuXep(du, khoa, tuyChon) {
     var cd = du.cd, tuan = sao(layTuan(du, khoa)), bt = taoBaiToan(du, khoa, tuan, false), kq = giai(bt, tuyChon);
-    cd.bs.forEach(function (b, p) {
+    bsTrongTuan(cd, khoa).forEach(function (b, p) {
       for (var d = 0; d < 5; d++) {
-        var o = oCua(tuan, b.id, d), i = bt.ngay.indexOf(d);
+        var o = oCua(tuan, b.id, d), i = bt.ngay.indexOf(d), iso = ngayCuaTuan(khoa, d);
         [0, 1].forEach(function (s) {
           if (s ? o.gb : o.ga) return;
           var v = '';
-          if (i >= 0) v = b.coDinh || (b.muc > 0 ? maTheoLoai(cd, kq.g[p][2 * i + s]) : (s ? o.b : o.a));
+          if (i >= 0 && coMat(b, iso)) {
+            var k = 2 * i + s;
+            v = coDinhNgay(b, iso) || bt.dk.luon[p + ':' + k] || (b.muc > 0 ? maTheoLoai(cd, kq.g[p][k]) : (s ? o.b : o.a));
+          }
           if (s) o.b = v; else o.a = v;
         });
       }
@@ -509,7 +591,8 @@ var LT = (function () {
     NGAY: NGAY, BUOI: BUOI, macDinh: macDinh, duLieuDau: duLieuDau, tuanMau: tuanMau, tuanMoi: tuanMoi, layTuan: layTuan,
     ngayISO: ngayISO, tuISO: tuISO, congNgay: congNgay, thuHai: thuHai, khoaTuan: khoaTuan, lechTuan: lechTuan,
     ddmm: ddmm, ddmmyyyy: ddmmyyyy, oRong: oRong, phanO: phanO, docO: docO, oCua: oCua, loaiCua: loaiCua,
-    maTheoLoai: maTheoLoai, bsTheoId: bsTheoId, pkTheoNgay: pkTheoNgay, soNgayLam: soNgayLam, lichSu: lichSu, taoBaiToan: taoBaiToan, danhGia: danhGia, giai: giai,
+    maTheoLoai: maTheoLoai, bsTheoId: bsTheoId, bsTrongTuan: bsTrongTuan, coDinhNgay: coDinhNgay, coMat: coMat,
+    ngayCuaTuan: ngayCuaTuan, moTaDk: moTaDk, pkTheoNgay: pkTheoNgay, soNgayLam: soNgayLam, lichSu: lichSu, taoBaiToan: taoBaiToan, danhGia: danhGia, giai: giai,
     tuXep: tuXep, xepTangCuong: xepTangCuong, kiemTra: kiemTra, demBuoi: demBuoi, demBs: demBs, sao: sao
   };
 })();
