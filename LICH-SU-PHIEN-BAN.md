@@ -3,6 +3,12 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 1.4.1 – 30/11/2026
+
+**Có gì mới:** đầu mọi trang ghi tác giả "BSCKI. Lê Khải Hoàn" và email liên hệ leekhaihoan@gmail.com (theo yêu cầu). Trên máy tính, dòng này nằm bên phải hàng đầu trang; trên điện thoại, nó xuống một dòng ngay dưới tên khoa. Sửa ở `TAC_GIA`, `EMAIL_TAC_GIA` trong `chung/khung.js`.
+
+**Đã thử:** khổ 1366, 490 và 375 px; không tràn ngang.
+
 ## 1.4 – 30/11/2026
 
 **Có gì mới:** công cụ **Khám sức khỏe dịch vụ** (`kham-suc-khoe/`).

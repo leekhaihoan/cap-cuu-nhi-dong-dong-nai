@@ -1,6 +1,6 @@
 /* Khung chung cho mọi công cụ: đầu trang (logo, tên khoa), chân trang, danh sách công cụ và vài hàm dùng chung.
    Thêm công cụ mới: tạo thư mục <ten-cong-cu>/index.html theo mẫu tra-icd/index.html, rồi thêm một dòng vào CONG_CU. */
-var PHIEN_BAN = '1.4', NGAY_PHIEN_BAN = '30/11/2026';
+var PHIEN_BAN = '1.4.1', NGAY_PHIEN_BAN = '30/11/2026';
 
 var CONG_CU = [
   {id: 'tra-icd', ten: 'Tra mã ICD-10', duong: 'tra-icd/',
@@ -54,6 +54,8 @@ function bao(html) {
   clearTimeout(_hen); _hen = setTimeout(function () { b.className = ''; }, 2600);
 }
 
+var TAC_GIA = 'BSCKI. Lê Khải Hoàn', EMAIL_TAC_GIA = 'leekhaihoan@gmail.com';   // hiện ở đầu mọi trang
+
 function hinhCongCu(c, lop) {
   return '<svg class="' + lop + '" viewBox="0 0 24 24" aria-hidden="true">' + c.hinh + '</svg>';
 }
@@ -67,6 +69,8 @@ function veKhung() {
     '<a class="dau-logo" href="' + goc + '" title="Về trang các công cụ">' +
       '<img src="' + goc + 'chung/logo-bv.png" alt="Bệnh viện Nhi Đồng Đồng Nai" width="600" height="142"></a>' +
     '<div class="dau-khoa"><b>Khoa Cấp cứu</b><span>' + (cc ? esc(cc.ten) : 'Công cụ hỗ trợ bác sĩ') + '</span></div>' +
+    '<div class="dau-tac-gia"><span>Tác giả: <b>' + esc(TAC_GIA) + '</b></span>' +
+      '<span>Liên hệ: <a href="mailto:' + esc(EMAIL_TAC_GIA) + '">' + esc(EMAIL_TAC_GIA) + '</a></span></div>' +
     (cc ? '<a class="dau-ve" href="' + goc + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Các công cụ</a>' : '');
   var cuoi = $('cuoi');
   if (cuoi) cuoi.innerHTML = (cuoi.innerHTML ? cuoi.innerHTML + ' · ' : '') +

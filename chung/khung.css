@@ -32,6 +32,9 @@ a { color: var(--xanh-dam); }
   padding: 8px 12px; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 600;
 }
 .dau-ve:hover { background: var(--xanh-nhat); }
+.dau-tac-gia { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; font-size: 13.5px; line-height: 1.35; color: var(--chu-phu); text-align: right; }
+.dau-tac-gia b { color: var(--chu); }
+.dau-tac-gia + .dau-ve { margin-left: 6px; }
 .dau-ve svg { width: 16px; height: 16px; fill: currentColor; }
 
 #cuoi { margin-top: auto; padding: 18px 20px 24px; font-size: 13px; color: var(--chu-phu); text-align: center; }
@@ -80,6 +83,10 @@ a { color: var(--xanh-dam); }
   .dau-khoa b { font-size: 14px; }
   .dau-khoa span { font-size: 12.5px; }
   .dau-ve { padding: 8px; font-size: 0; }
+  #dau { flex-wrap: wrap; row-gap: 4px; }
+  .dau-khoa { flex: 1 1 0; }
+  .dau-tac-gia + .dau-ve { margin-left: auto; }
+  .dau-tac-gia { order: 3; width: 100%; margin: 0; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 0 10px; font-size: 12px; text-align: left; }
   .dau-ve svg { width: 20px; height: 20px; }
   .trang-chu { padding: 20px 14px; }
   .trang-chu h1 { font-size: 22px; }
