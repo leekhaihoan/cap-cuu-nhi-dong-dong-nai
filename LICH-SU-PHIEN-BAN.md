@@ -18,6 +18,12 @@ Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục
   - Mỗi tài khoản có thêm quyền "Khám sức khỏe": không, xem, hoặc nhập. Quản trị viên chọn ở mục Tài khoản (trang Lịch tuần); quản trị viên luôn được nhập.
 
 **Máy chủ:** `kham-suc-khoe/supabase/thiet-lap.sql` (cột `nhan_su.ksk`, bảng `kham_suc_khoe`, RLS, hàm đếm `ksk_thong_ke`). Edge Function `tai-khoan` thêm quyền `ksk` khi tạo, sửa và liệt kê tài khoản.
+- Đã cài lên dự án thật ngày 30/11/2026: chạy SQL, triển khai lại `tai-khoan` (mã khớp file, Verify JWT vẫn tắt).
+- Phân quyền thử trên cơ sở dữ liệu thật bằng `kham-suc-khoe/supabase/thu-phan-quyen.sql` (tự hủy), đúng hết:
+  - người được nhập: thêm, sửa được, trùng số phiếu bị chặn;
+  - người chỉ xem: không sửa, xóa, thêm được;
+  - người không có quyền, chưa đăng nhập hoặc bị khóa: không đọc được gì;
+  - quản trị viên xóa được; không ai tự cấp quyền được.
 
 **Đã thử:**
 - 16 phép thử tách trường và đọc Excel (`tao-du-lieu/kiem-thu-ksk.html`, chữ mẫu tên giả).
