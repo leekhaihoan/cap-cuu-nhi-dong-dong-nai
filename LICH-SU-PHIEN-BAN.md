@@ -3,6 +3,19 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 1.5 – 30/11/2026
+
+**Có gì mới (Khám sức khỏe dịch vụ):**
+
+- Mỗi dòng của danh sách có nút **Sửa** và **Xóa** ở cuối dòng (trước đây phải bấm vào dòng mới mở được hộp sửa, nút xóa nằm trong hộp). Trên điện thoại, cột nút được ghim bên phải nên không bị khuất khi bảng cuộn ngang. Bản in không có cột này.
+- Quyền xóa theo yêu cầu: chỉ **quản trị viên** và người có vai trò **Xếp lịch** (`xep`, chọn ở cột Lịch tuần của mục Tài khoản) được xóa, miễn là có quyền Xem hoặc Nhập ở cột Khám sức khỏe. Người chỉ có quyền Nhập thì thêm và sửa được, không xóa được.
+- Máy chủ từ chối xóa thì trang báo rõ (trước đây trang báo "Đã xóa" dù máy chủ không xóa dòng nào).
+- Mục Tài khoản (trang Lịch tuần) có dòng giải thích các quyền này.
+
+**Máy chủ:** thay chính sách `xoa ksk` trong `kham-suc-khoe/supabase/thiet-lap.sql` (dùng `private.vai_tro()` của lịch tuần). Đã chạy trên dự án thật ngày 30/11/2026; `kham-suc-khoe/supabase/thu-phan-quyen.sql` (tự hủy) cho kết quả đúng: người nhập không xếp lịch xóa 0 dòng, người xếp lịch chỉ xem xóa được, người xếp lịch không có quyền mục này xóa 0 dòng, quản trị viên xóa được.
+
+**Đã thử:** máy chủ giả lập với 4 tài khoản (quản trị; xếp lịch + xem; nhập; xếp lịch + nhập): nút hiện đúng theo quyền, sửa, xóa từ nút trên dòng và trong hộp, bị từ chối thì báo lỗi; khổ 1280 và 375 px; 16/16 phép thử tách phiếu.
+
 ## 1.4.1 – 30/11/2026
 
 **Có gì mới:** đầu mọi trang ghi tác giả "BSCKI. Lê Khải Hoàn" và email liên hệ leekhaihoan@gmail.com (theo yêu cầu). Trên máy tính, dòng này nằm bên phải hàng đầu trang; trên điện thoại, nó xuống một dòng ngay dưới tên khoa. Sửa ở `TAC_GIA`, `EMAIL_TAC_GIA` trong `chung/khung.js`.

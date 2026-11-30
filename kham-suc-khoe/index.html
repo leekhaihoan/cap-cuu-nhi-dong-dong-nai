@@ -32,6 +32,11 @@
 .bang th { background: #eef5f0; font-size: 13.5px; text-transform: uppercase; letter-spacing: .02em; color: var(--chu-phu); white-space: nowrap; }
 .bang td.so { width: 44px; text-align: center; color: var(--chu-phu); }
 .bang td.ngay { white-space: nowrap; }
+.bang .thao-tac { width: 1%; white-space: nowrap; text-align: right; position: sticky; right: 0; background: var(--trang); box-shadow: -6px 0 6px -6px rgba(0, 0, 0, .25); }
+.bang th.thao-tac { background: #eef5f0; }
+.thao-tac .lien { padding: 6px 6px; margin: -6px 0; }   /* vùng bấm rộng hơn chữ, không làm dòng cao thêm */
+.thao-tac .lien + .lien { margin-left: 6px; }
+.lien.xoa { color: var(--do); }
 .co-sua .bang tbody tr { cursor: pointer; }
 .co-sua .bang tbody tr:hover td { background: #f1f8f3; }
 .trong-ds { padding: 28px 16px; text-align: center; color: var(--chu-phu); }
@@ -100,7 +105,7 @@
 @media print {
   @page { size: A4 portrait; margin: 12mm 10mm; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .thanh-nguoi, .thanh, .ds-dau, .vung-tk, .nen-hop { display: none !important; }
+  .thanh-nguoi, .thanh, .ds-dau, .vung-tk, .nen-hop, .thao-tac { display: none !important; }
   .ks { max-width: none; padding: 0; }
   .bo-cuc { display: block; }
   .hop-trang { border: 0; box-shadow: none; }
@@ -180,6 +185,8 @@ var nam, thang, ds = [], thongKe = {}, hopKhoa = false, hopBam = null;
 (function () { var d = new Date(); nam = d.getFullYear(); thang = d.getMonth() + 1; })();
 function hai(n) { return (n < 10 ? '0' : '') + n; }
 function quyen() { return (MC.phien() || {}).ksk || ''; }
+// xóa: quản trị viên và người xếp lịch (máy chủ kiểm lại bằng RLS)
+function duocXoa() { return !!quyen() && (MC.vaiTro() === 'admin' || MC.vaiTro() === 'xep'); }
 function api(m, p, b, them) { return MC.api(m, p, b, them); }
 function dauThang(y, t) { return y + '-' + hai(t) + '-01'; }
 function sauThang(y, t) { return t === 12 ? (y + 1) + '-01-01' : y + '-' + hai(t + 1) + '-01'; }
@@ -231,7 +238,7 @@ function batDau() {
     document.body.classList.toggle('chi-xem', quyen() !== 'nhap');
     document.body.classList.toggle('co-sua', quyen() === 'nhap');
     $('tenNguoi').textContent = p.ten || p.ma || '';
-    $('vaiTro').textContent = quyen() === 'nhap' ? 'được nhập' : 'chỉ xem';
+    $('vaiTro').textContent = (quyen() === 'nhap' ? 'được nhập' : 'chỉ xem') + (duocXoa() ? ', được xóa' : '');
     return taiTatCa(true);
   }).then(function () {
     $('dangTai').hidden = true; $('ungDung').hidden = false;
@@ -286,13 +293,16 @@ function taiTatCa(caNam) {
 function ve() {
   $('tenThang').textContent = 'Tháng ' + thang + '/' + nam;
   $('inTen').textContent = 'DANH SÁCH KHÁM SỨC KHOẺ DỊCH VỤ THÁNG ' + thang + ' NĂM ' + nam;
+  var coNut = quyen() === 'nhap' || duocXoa();
   var tim = KSK.khongDau($('oTim').value.trim()), hien = ds.filter(function (x) { return !tim || KSK.khongDau(x.ho_ten).indexOf(tim) >= 0; });
   $('demDs').textContent = (tim ? hien.length + '/' : '') + ds.length + ' ca';
   $('vungDs').innerHTML = !ds.length ? '<p class="trong-ds">Tháng này chưa có ai.' + (quyen() === 'nhap' ? ' Bấm <b>Chụp / chọn ảnh phiếu thu</b> để thêm.' : '') + '</p>'
-    : '<table class="bang"><thead><tr><th>STT</th><th>Họ và tên</th><th>Ngày sinh</th><th>Địa chỉ</th><th>Ngày khám</th><th>Ghi chú</th></tr></thead><tbody>' +
+    : '<table class="bang"><thead><tr><th>STT</th><th>Họ và tên</th><th>Ngày sinh</th><th>Địa chỉ</th><th>Ngày khám</th><th>Ghi chú</th>' + (coNut ? '<th class="thao-tac"></th>' : '') + '</tr></thead><tbody>' +
       hien.map(function (x) {
         return '<tr data-id="' + esc(x.id) + '"' + (quyen() === 'nhap' ? ' tabindex="0" title="Bấm để sửa"' : '') + '><td class="so">' + (ds.indexOf(x) + 1) + '</td><td>' + esc(x.ho_ten) + '</td><td class="ngay">' + esc(x.ngay_sinh) +
-          '</td><td>' + esc(x.dia_chi) + '</td><td class="ngay">' + esc(KSK.vnTuIso(x.ngay_kham)) + '</td><td>' + esc(x.ghi_chu) + '</td></tr>';
+          '</td><td>' + esc(x.dia_chi) + '</td><td class="ngay">' + esc(KSK.vnTuIso(x.ngay_kham)) + '</td><td>' + esc(x.ghi_chu) + '</td>' +
+          (coNut ? '<td class="thao-tac">' + (quyen() === 'nhap' ? '<button type="button" class="lien" data-sua>Sửa</button>' : '') +
+            (duocXoa() ? '<button type="button" class="lien xoa" data-xoa>Xóa</button>' : '') + '</td>' : '') + '</tr>';
       }).join('') + '</tbody></table>';
   var tong = 0, h = '<h2>Số ca năm ' + nam + '</h2><table><tbody>';
   for (var t = 1; t <= 12; t++) {
@@ -308,12 +318,14 @@ $('vungTk').addEventListener('click', function (e) { var tr = e.target.closest('
 $('oTim').addEventListener('input', ve);
 function moDong(e) {
   var tr = e.target.closest && e.target.closest('tr[data-id]');
-  if (!tr || quyen() !== 'nhap') return;
+  if (!tr) return;
   var x = ds.filter(function (r) { return r.id === tr.getAttribute('data-id'); })[0];
-  if (x) moPhieu({du: x, id: x.id});
+  if (!x) return;
+  if (e.target.closest('[data-xoa]')) { if (duocXoa()) xoaNguoi({du: x, id: x.id}); return; }
+  if (quyen() === 'nhap') moPhieu({du: x, id: x.id});
 }
 $('vungDs').addEventListener('click', moDong);
-$('vungDs').addEventListener('keydown', function (e) { if (e.key === 'Enter') moDong(e); });
+$('vungDs').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('tr')) moDong(e); });
 
 /* ---------- xem lại một người trước khi lưu (từ ảnh, thêm tay, sửa) ---------- */
 // ctx = {du: {ho_ten, ngay_sinh, dia_chi, ngay_kham (yyyy-mm-dd), ghi_chu, so_phieu}, id (đang sửa), anh (địa chỉ ảnh), canh: [], thu: 'Ảnh 1/3', xong: fn}
@@ -329,7 +341,7 @@ function moPhieu(ctx) {
     o('pGhiChu', 'Ghi chú', x.ghi_chu, ' autocomplete="off"') +
     o('pSoPhieu', 'Số phiếu thu <small>(để máy báo khi một phiếu bị nhập hai lần; không hiện trên danh sách)</small>', x.so_phieu, ' inputmode="numeric" autocomplete="off"') +
     '<p class="loi-dn" id="pLoi" role="alert"></p></div></div>';
-  var cuoi = (sua ? '<button type="button" class="lien trai" id="pXoa">Xóa người này</button>' : '') +
+  var cuoi = (sua && duocXoa() ? '<button type="button" class="lien trai" id="pXoa">Xóa người này</button>' : '') +
     (ctx.xong ? '<button type="button" class="nut" id="pBo">Bỏ ảnh này</button>' : '<button type="button" class="nut" data-dong>Hủy</button>') +
     '<button type="button" class="nut chinh" id="pLuu">' + (ctx.xong ? 'Lưu, sang ảnh sau' : 'Lưu') + '</button>';
   moHop((sua ? 'Sửa' : 'Thêm người khám') + (ctx.thu ? ' – ' + ctx.thu : ''), than, cuoi, function (el) {
@@ -372,9 +384,15 @@ function luuNguoi(ctx, nut) {
 }
 function xoaNguoi(ctx) {
   if (!confirm('Xóa ' + ctx.du.ho_ten + ' khỏi danh sách?')) return;
-  api('DELETE', '/rest/v1/kham_suc_khoe?id=eq.' + encodeURIComponent(ctx.id) + '&select=id', null, {Prefer: 'return=representation'}).then(function () {
-    bao('Đã xóa.'); dongHop(); return taiTatCa(true);
-  }).catch(function (e) { if (e.dangNhap) return hetPhien(); $('pLoi').textContent = 'Chưa xóa được: ' + e.message; });
+  api('DELETE', '/rest/v1/kham_suc_khoe?id=eq.' + encodeURIComponent(ctx.id) + '&select=id', null, {Prefer: 'return=representation'}).then(function (r) {
+    // RLS không báo lỗi mà chỉ xóa 0 dòng
+    if (!r || !r.length) throw new Error('máy chủ không cho xóa (chỉ quản trị viên và người xếp lịch được xóa) hoặc người này đã bị xóa trước đó.');
+    bao('Đã xóa ' + esc(ctx.du.ho_ten) + '.'); if (!$('nenHop').hidden) dongHop(); return taiTatCa(true);
+  }).catch(function (e) {
+    if (e.dangNhap) return hetPhien();
+    var loi = 'Chưa xóa được: ' + (e.mang ? 'không kết nối được máy chủ.' : e.message);
+    if ($('pLoi') && !$('nenHop').hidden) $('pLoi').textContent = loi; else bao(esc(loi));
+  });
 }
 $('nutThem').addEventListener('click', function () {
   var homNay = new Date();

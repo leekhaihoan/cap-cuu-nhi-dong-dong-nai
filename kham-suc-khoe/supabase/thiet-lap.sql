@@ -1,7 +1,8 @@
 -- Danh sách khám sức khỏe dịch vụ – Khoa Khám bệnh Cấp cứu, Bệnh viện Nhi Đồng Đồng Nai
 -- Chạy trong SQL Editor của dự án lich-tuan-cap-cuu SAU lich-tuan/supabase/thiet-lap.sql (dùng chung bảng nhan_su). Chạy lại được.
 --
--- Quyền riêng cho mục này: nhan_su.ksk = '' (không), 'xem', 'nhap'. Quản trị viên (vai_tro admin) luôn được nhập.
+-- Quyền riêng cho mục này: nhan_su.ksk = '' (không), 'xem', 'nhap' (thêm, sửa). Quản trị viên (vai_tro admin) luôn được nhập.
+-- Xóa (từ bản 1.5): chỉ quản trị viên và người xếp lịch (vai_tro 'xep') có quyền vào mục này (xem hoặc nhập).
 -- Chỉ lưu 4 trường + ghi chú + số phiếu (chống nhập trùng); ảnh phiếu không bao giờ gửi lên máy chủ.
 
 alter table public.nhan_su add column if not exists ksk text not null default '' check (ksk in ('', 'xem', 'nhap'));
@@ -59,7 +60,7 @@ create policy "sua ksk" on public.kham_suc_khoe for update to authenticated
   using ((select private.quyen_ksk()) = 'nhap') with check ((select private.quyen_ksk()) = 'nhap');
 drop policy if exists "xoa ksk" on public.kham_suc_khoe;
 create policy "xoa ksk" on public.kham_suc_khoe for delete to authenticated
-  using ((select private.quyen_ksk()) = 'nhap');
+  using ((select private.vai_tro()) in ('admin', 'xep') and (select private.quyen_ksk()) in ('xem', 'nhap'));
 
 -- số ca từng tháng của một năm (bảng thống kê); chạy với quyền người gọi nên RLS vẫn áp dụng
 create or replace function public.ksk_thong_ke(p_nam integer) returns table (thang integer, so_ca bigint)

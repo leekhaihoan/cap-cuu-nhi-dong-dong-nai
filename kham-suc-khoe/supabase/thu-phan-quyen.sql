@@ -3,7 +3,7 @@
 do $$
 declare
   a uuid := gen_random_uuid(); n uuid := gen_random_uuid(); x uuid := gen_random_uuid(); k uuid := gen_random_uuid();
-  kq text := ''; c int; id1 uuid;
+  kq text := ''; c int; id1 uuid; id2 uuid;
 begin
   insert into auth.users (id, email, aud, role) values
     (a, 'thu-a@thu.invalid', 'authenticated', 'authenticated'), (n, 'thu-n@thu.invalid', 'authenticated', 'authenticated'),
@@ -20,14 +20,17 @@ begin
   exception when unique_violation then kq := kq || ' | trung so phieu: bi chan'; end;
   update public.kham_suc_khoe set ghi_chu = 'sua' where id = id1; get diagnostics c = row_count; kq := kq || ' | nhap sua: ' || c;
   select count(*) into c from public.ksk_thong_ke(2026); kq := kq || ' | thong ke: ' || c || ' thang';
+  insert into public.kham_suc_khoe (ho_ten, ngay_kham, so_phieu) values ('Thu Bon', '2026-11-03', '990002') returning id into id2;
+  -- từ bản 1.5: người nhập không xếp lịch thì không được xóa
+  delete from public.kham_suc_khoe where id = id1; get diagnostics c = row_count; kq := kq || ' | nhap (khong xep) xoa: ' || c;
   reset role;
 
-  -- chỉ xem
+  -- chỉ xem nhưng là người xếp lịch: được xóa
   perform set_config('request.jwt.claims', json_build_object('sub', x, 'role', 'authenticated')::text, true);
   set local role authenticated;
   select count(*) into c from public.kham_suc_khoe; kq := kq || ' | xem doc: ' || c;
   update public.kham_suc_khoe set ghi_chu = 'x'; get diagnostics c = row_count; kq := kq || ', xem sua: ' || c;
-  delete from public.kham_suc_khoe; get diagnostics c = row_count; kq := kq || ', xem xoa: ' || c;
+  delete from public.kham_suc_khoe where id = id1; get diagnostics c = row_count; kq := kq || ', xep+xem xoa: ' || c;
   begin insert into public.kham_suc_khoe (ho_ten, ngay_kham) values ('X', '2026-11-04'); kq := kq || ', xem them: DUOC (SAI)';
   exception when others then kq := kq || ', xem them: bi chan'; end;
   reset role;
@@ -37,6 +40,7 @@ begin
   set local role authenticated;
   select count(*) into c from public.kham_suc_khoe; kq := kq || ' | khong quyen doc: ' || c;
   select count(*) into c from public.ksk_thong_ke(2026); kq := kq || ', thong ke: ' || c;
+  delete from public.kham_suc_khoe where id = id2; get diagnostics c = row_count; kq := kq || ', xoa: ' || c;
   reset role;
 
   -- chưa đăng nhập
@@ -51,7 +55,7 @@ begin
   -- quản trị viên (ksk để trống vẫn được nhập), người bị khóa
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  delete from public.kham_suc_khoe where id = id1; get diagnostics c = row_count; kq := kq || ' | admin xoa: ' || c;
+  delete from public.kham_suc_khoe where id = id2; get diagnostics c = row_count; kq := kq || ' | admin xoa: ' || c;
   reset role;
   insert into public.kham_suc_khoe (ho_ten, ngay_kham) values ('Thu Ba', '2026-11-05');
   update public.nhan_su set hoat_dong = false where user_id = n;

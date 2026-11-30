@@ -1235,7 +1235,8 @@ function veTaiKhoan() {
         return '<tr><td>' + esc(r.ho_ten) + '</td><td>' + esc(r.ma) + '</td><td>' + (r.mk ? '<span class="mk-moi">' + esc(r.mk) + '</span>' : '<span class="trang-thai loi">' + esc(r.loi) + '</span>') + '</td></tr>';
       }).join('') + '</table><div class="hang-nut"><button type="button" class="nut" id="chepTk">Chép danh sách</button><button type="button" class="lien" id="anKq">Ẩn</button></div></div>');
   }
-  h.push('<section class="cd-muc"><h3>Danh sách tài khoản</h3>');
+  h.push('<section class="cd-muc"><h3>Danh sách tài khoản</h3><p class="nhac">Khám sức khỏe: <b>Xem</b> = chỉ xem; <b>Nhập</b> = thêm và sửa. ' +
+    'Xóa người khỏi danh sách khám sức khỏe: chỉ quản trị viên và người <b>Xếp lịch</b> (cần quyền Xem hoặc Nhập ở cột Khám sức khỏe).</p>');
   if (!tkDs) h.push('<p class="nhac">Đang tải…</p>');
   else {
     h.push('<div class="cuon-nho"><table class="bang-cd" style="min-width:900px"><thead><tr><th>Họ tên</th><th>Mã đăng nhập</th><th>Lịch tuần</th><th>Khám sức khỏe</th><th>Đăng nhập lần cuối</th><th></th></tr></thead><tbody>');
