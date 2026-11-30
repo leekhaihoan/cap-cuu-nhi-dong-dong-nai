@@ -1238,12 +1238,15 @@ function veTaiKhoan() {
   h.push('<section class="cd-muc"><h3>Danh sách tài khoản</h3>');
   if (!tkDs) h.push('<p class="nhac">Đang tải…</p>');
   else {
-    h.push('<div class="cuon-nho"><table class="bang-cd" style="min-width:780px"><thead><tr><th>Họ tên</th><th>Mã đăng nhập</th><th>Vai trò</th><th>Đăng nhập lần cuối</th><th></th></tr></thead><tbody>');
+    h.push('<div class="cuon-nho"><table class="bang-cd" style="min-width:900px"><thead><tr><th>Họ tên</th><th>Mã đăng nhập</th><th>Lịch tuần</th><th>Khám sức khỏe</th><th>Đăng nhập lần cuối</th><th></th></tr></thead><tbody>');
     tkDs.forEach(function (r) {
       var qt = r.vai_tro === 'admin';
       h.push('<tr data-uid="' + esc(r.user_id) + '"><td' + (r.hoat_dong ? '' : ' class="tk-khoa"') + '>' + esc(r.ho_ten) + '</td><td>' + esc(r.ma_dang_nhap) + '</td><td>' +
         (qt ? 'Quản trị' : '<select data-vai aria-label="Vai trò của ' + esc(r.ho_ten) + '">' + ['xep', 'xem'].map(function (v) {
           return '<option value="' + v + '"' + (r.vai_tro === v ? ' selected' : '') + '>' + (v === 'xep' ? 'Xếp lịch' : 'Chỉ xem') + '</option>';
+        }).join('') + '</select>') + '</td><td>' +
+        (qt ? 'Nhập' : '<select data-ksk aria-label="Quyền khám sức khỏe của ' + esc(r.ho_ten) + '">' + [['', 'Không'], ['xem', 'Xem'], ['nhap', 'Nhập']].map(function (v) {
+          return '<option value="' + v[0] + '"' + ((r.ksk || '') === v[0] ? ' selected' : '') + '>' + v[1] + '</option>';
         }).join('') + '</select>') + '</td><td>' + (r.dang_nhap_cuoi ? ngayGio(r.dang_nhap_cuoi) : 'chưa đăng nhập') +
         (r.phai_doi_mk && !qt ? '<br><small>chưa đổi mật khẩu ban đầu</small>' : '') + (r.hoat_dong ? '' : '<br><small>đã khóa</small>') + '</td><td>' +
         (qt ? '' : '<button type="button" class="lien" data-tk="mk">Đặt lại mật khẩu</button> · <button type="button" class="lien" data-tk="khoa">' + (r.hoat_dong ? 'Khóa' : 'Mở khóa') +
@@ -1251,7 +1254,7 @@ function veTaiKhoan() {
     });
     h.push('</tbody></table></div>');
   }
-  h.push('</section><section class="cd-muc"><h3>Tạo tài khoản</h3><p class="nhac">Mỗi dòng một người: <b>Họ tên | mã đăng nhập | vai trò</b> (xep = xếp lịch, xem = chỉ xem). ' +
+  h.push('</section><section class="cd-muc"><h3>Tạo tài khoản</h3><p class="nhac">Mỗi dòng một người: <b>Họ tên | mã đăng nhập | vai trò | khám sức khỏe</b> (vai trò ở lịch tuần: xep = xếp lịch, xem = chỉ xem; khám sức khỏe: nhap, xem hoặc bỏ trống = không vào được). ' +
     'Danh sách lấy sẵn các bác sĩ trên lịch chưa có tài khoản; sửa hoặc xóa dòng nếu cần. Mật khẩu ban đầu do máy tạo ngẫu nhiên trên máy này, chỉ hiện một lần.</p>' +
     '<textarea id="dsTaoTk" spellcheck="false" aria-label="Danh sách tài khoản cần tạo">' + esc(tkNhap != null ? tkNhap : tkDs ? goiYTaiKhoan() : '') + '</textarea>' +
     '<div class="hang-nut"><button type="button" class="nut chinh" id="taoTk"' + (tkDs ? '' : ' disabled') + '>Tạo các tài khoản này</button></div></section>');
@@ -1284,6 +1287,11 @@ function bamTaiKhoan(el) {
 }
 function doiTaiKhoan(el) {
   var r = dongTk(el);
+  if (r && el.hasAttribute('data-ksk')) {
+    MC.ham('sua', {user_id: r.user_id, ksk: el.value}).then(function () {
+      bao('Khám sức khỏe – ' + esc(r.ho_ten) + ': ' + ({'': 'không vào được', xem: 'chỉ xem', nhap: 'được nhập'})[el.value] + '.'); taiDsTk();
+    }, function (e) { if (e.dangNhap) return hetPhien(); bao(esc(e.message)); taiDsTk(); });
+  }
   if (r && el.hasAttribute('data-vai')) {
     MC.ham('sua', {user_id: r.user_id, vai_tro: el.value}).then(function () {
       bao('Đã đổi vai trò của ' + esc(r.ho_ten) + ' thành ' + (el.value === 'xep' ? 'xếp lịch' : 'chỉ xem') + '.'); taiDsTk();
@@ -1296,8 +1304,9 @@ function taoTaiKhoan(nut) {
   dong.forEach(function (s, i) {
     var p = s.split('|').map(function (x) { return x.trim(); }), vai = boDau(p[2] || 'xem').replace(/\s+/g, ''), ma = (p[1] || '').toLowerCase();
     vai = /^xep/.test(vai) ? 'xep' : /xem$/.test(vai) ? 'xem' : '';
-    if (!p[0] || !/^[a-z0-9._-]{2,40}$/.test(ma) || !vai) { if (!sai) sai = 'Dòng ' + (i + 1) + ' chưa đúng mẫu "Họ tên | mã | xep/xem": ' + s; }
-    else ds.push({ho_ten: p[0], ma_dang_nhap: ma, vai_tro: vai});
+    var ksk = boDau(p[3] || '').replace(/\s+/g, ''), kskOk = !ksk || /^(nhap|xem|khong)$/.test(ksk);
+    if (!p[0] || !/^[a-z0-9._-]{2,40}$/.test(ma) || !vai || !kskOk) { if (!sai) sai = 'Dòng ' + (i + 1) + ' chưa đúng mẫu "Họ tên | mã | xep/xem | nhap/xem": ' + s; }
+    else ds.push({ho_ten: p[0], ma_dang_nhap: ma, vai_tro: vai, ksk: ksk === 'khong' ? '' : ksk});
   });
   if (sai) { bao(esc(sai)); return; }
   if (!ds.length || !confirm('Tạo ' + ds.length + ' tài khoản?')) return;
@@ -1306,7 +1315,7 @@ function taoTaiKhoan(nut) {
   ds.reduce(function (p, x) {
     return p.then(function () {
       var mk = taoMatKhau();
-      return MC.ham('tao', {ho_ten: x.ho_ten, ma_dang_nhap: x.ma_dang_nhap, vai_tro: x.vai_tro, password: mk}).then(
+      return MC.ham('tao', {ho_ten: x.ho_ten, ma_dang_nhap: x.ma_dang_nhap, vai_tro: x.vai_tro, ksk: x.ksk, password: mk}).then(
         function () { kq.push({ho_ten: x.ho_ten, ma: x.ma_dang_nhap, mk: mk}); },
         function (e) { kq.push({ho_ten: x.ho_ten, ma: x.ma_dang_nhap, loi: e.message}); });
     });

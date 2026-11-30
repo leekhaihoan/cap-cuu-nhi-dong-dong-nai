@@ -1,0 +1,104 @@
+/* Khám sức khỏe dịch vụ – phần tính toán, không đụng giao diện (chạy được bằng node để thử):
+   tách họ tên, ngày sinh, địa chỉ, ngày khám, số phiếu từ chữ đọc được trên ảnh phiếu thu; đọc ngày; đọc file Excel danh sách cũ. */
+var KSK = (function () {
+  'use strict';
+
+  function hai(n) { return (n < 10 ? '0' : '') + n; }
+  // mỗi ký tự → chữ thường không dấu, GIỮ NGUYÊN độ dài để vị trí tìm thấy trên bản không dấu dùng lại được trên bản gốc
+  function khongDau(s) {
+    return s.split('').map(function (c) {
+      var b = c.normalize ? c.normalize('NFD').charAt(0) : c;
+      return (b === 'đ' || b === 'Đ' ? 'd' : b).toLowerCase();
+    }).join('');
+  }
+  function sach(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+
+  // "4/12/2017", "04-12-2017", "4.12.2017" → "04/12/2017"; sai thì ''
+  function chuanNgay(s) {
+    var m = String(s || '').match(/(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})/);
+    if (!m) return '';
+    var d = +m[1], t = +m[2], y = +m[3];
+    if (t < 1 || t > 12 || y < 1900 || y > 2100 || d < 1 || new Date(Date.UTC(y, t - 1, d)).getUTCDate() !== d) return '';   // ngày có thật (không có 31/02)
+    return hai(d) + '/' + hai(t) + '/' + y;
+  }
+  function isoTuVN(s) { var v = chuanNgay(s); return v ? v.slice(6) + '-' + v.slice(3, 5) + '-' + v.slice(0, 2) : ''; }
+  function vnTuIso(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+
+  // chữ đọc được trên phiếu thu khám chữa bệnh (viện phí) → các trường; trường nào không thấy để '' và ghi vào thieu
+  function tachPhieu(chu) {
+    var t = String(chu || '').normalize ? String(chu || '').normalize('NFC') : String(chu || ''), b = khongDau(t);
+    var kq = {ho_ten: '', ngay_sinh: '', dia_chi: '', ngay_kham: '', so_phieu: '', laKsk: /kham\s*suc\s*khoe/.test(b), thieu: []};
+    function sau(re) { var m = re.exec(b); return m ? m.index + m[0].length : -1; }
+    function cuoiDong(i) { var j = b.indexOf('\n', i); return j < 0 ? b.length : j; }
+
+    // họ tên: sau "Họ và tên người bệnh:", dừng ở "Mã" + số, "Ngày sinh" hoặc hết dòng
+    var i = sau(/ho\s*va\s*ten(\s*nguoi\s*benh)?\s*[:;.]?\s*/);
+    if (i >= 0) {
+      var het = cuoiDong(i), dung = /\s(ma\s*[:;s.]?\s*\d|ngay\s*sinh|phai\s*:)/.exec(b.slice(i, het));
+      kq.ho_ten = sach(t.slice(i, dung ? i + dung.index : het).replace(/[^A-Za-zÀ-ỹĐđ\s]/g, ' '));
+    }
+    // ngày sinh: ngay sau chữ "Ngày sinh"
+    i = sau(/ngay\s*sinh\s*[:;.]?\s*/);
+    if (i >= 0) kq.ngay_sinh = chuanNgay(t.slice(i, i + 16));
+    // địa chỉ: phần còn lại của dòng "Địa chỉ:"
+    i = sau(/dia\s*chi\s*[:;.]?\s*/);
+    if (i >= 0) {
+      kq.dia_chi = sach(t.slice(i, cuoiDong(i)))
+        .replace(/\s*[;,]\s*(?=[;,])/g, '').replace(/\s*[;,]\s*/g, ', ').replace(/^[\s,.;:]+|[\s,.;:]+$/g, '');
+    }
+    // ngày khám = ngày in trên phiếu: "Ngày 30 tháng 11 năm 2026"
+    var m = /ngay\s*(\d{1,2})\s*thang\s*(\d{1,2})\s*nam\s*(\d{4})/.exec(b);
+    if (m && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12) kq.ngay_kham = m[3] + '-' + hai(+m[2]) + '-' + hai(+m[1]);
+    m = /so\s*phieu\s*[:;.]?\s*(\d{3,20})/.exec(b);
+    if (m) kq.so_phieu = m[1];
+
+    if (!kq.ho_ten) kq.thieu.push('họ tên');
+    if (!kq.ngay_sinh) kq.thieu.push('ngày sinh');
+    if (!kq.dia_chi) kq.thieu.push('địa chỉ');
+    if (!kq.ngay_kham) kq.thieu.push('ngày khám');
+    return kq;
+  }
+
+  // ô ngày trong Excel: số (ngày kiểu Excel) hoặc chữ "d/m/yyyy" → "dd/mm/yyyy"
+  function ngayExcel(v) {
+    if (typeof v === 'number' && v > 1000 && v < 80000) {
+      var d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000);
+      return hai(d.getUTCDate()) + '/' + hai(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();
+    }
+    if (v instanceof Date && !isNaN(v)) return hai(v.getDate()) + '/' + hai(v.getMonth() + 1) + '/' + v.getFullYear();
+    return chuanNgay(v);
+  }
+  // các dòng của file Excel danh sách đang dùng (mảng các mảng) → [{ho_ten, ngay_sinh, dia_chi, ngay_kham (iso), ghi_chu}]
+  // Tìm dòng tiêu đề có "Họ và tên", nhận cột theo chữ tiêu đề nên đổi thứ tự cột vẫn đọc được.
+  function tachExcel(dong) {
+    var kq = {ds: [], boQua: 0, loi: ''}, h = -1, cot = {};
+    for (var r = 0; r < dong.length && h < 0; r++) {
+      (dong[r] || []).forEach(function (o, c) { if (/ho\s*(va\s*)?ten/.test(khongDau(sach(o)))) { h = r; cot.ten = c; } });
+    }
+    if (h < 0) { kq.loi = 'Không thấy dòng tiêu đề có "Họ và tên".'; return kq; }
+    (dong[h] || []).forEach(function (o, c) {
+      var x = khongDau(sach(o));
+      if (/sinh/.test(x)) cot.sinh = c;
+      else if (/dia\s*chi/.test(x)) cot.dc = c;
+      else if (/ngay\s*kham/.test(x)) cot.kham = c;
+      else if (/ghi\s*chu/.test(x)) cot.gc = c;
+    });
+    if (cot.kham == null) { kq.loi = 'Không thấy cột "Ngày khám".'; return kq; }
+    for (r = h + 1; r < dong.length; r++) {
+      var d = dong[r] || [], ten = sach(d[cot.ten]);
+      if (!ten || /^\d+$/.test(ten)) continue;   // dòng trống, dòng số thứ tự cột
+      var kham = isoTuVN(ngayExcel(d[cot.kham]));
+      if (!kham) { kq.boQua++; continue; }
+      kq.ds.push({ho_ten: ten, ngay_sinh: cot.sinh == null ? '' : ngayExcel(d[cot.sinh]) || sach(d[cot.sinh]),
+        dia_chi: cot.dc == null ? '' : sach(d[cot.dc]), ngay_kham: kham, ghi_chu: cot.gc == null ? '' : sach(d[cot.gc])});
+    }
+    return kq;
+  }
+
+  // khóa so trùng: họ tên không dấu + ngày sinh + ngày khám
+  function khoaTrung(x) { return khongDau(sach(x.ho_ten)) + '|' + chuanNgay(x.ngay_sinh) + '|' + x.ngay_kham; }
+
+  return {khongDau: khongDau, chuanNgay: chuanNgay, isoTuVN: isoTuVN, vnTuIso: vnTuIso, tachPhieu: tachPhieu,
+    ngayExcel: ngayExcel, tachExcel: tachExcel, khoaTrung: khoaTrung};
+})();
+if (typeof module !== 'undefined') module.exports = KSK;

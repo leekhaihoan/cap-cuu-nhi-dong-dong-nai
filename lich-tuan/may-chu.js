@@ -74,11 +74,12 @@ var MC = (function () {
   }
   // thông tin của người đang đăng nhập; lỗi nếu chưa được cấp quyền hoặc đã bị khóa
   function toi() {
-    return api('GET', '/rest/v1/nhan_su?select=ho_ten,ma_dang_nhap,vai_tro,hoat_dong,phai_doi_mk&user_id=eq.' + encodeURIComponent(phien.uid)).then(function (r) {
+    return api('GET', '/rest/v1/nhan_su?select=ho_ten,ma_dang_nhap,vai_tro,ksk,hoat_dong,phai_doi_mk&user_id=eq.' + encodeURIComponent(phien.uid)).then(function (r) {
       var e;
       if (!r || !r.length) { e = new Error('Tài khoản này chưa được cấp quyền xem lịch. Xin báo quản trị viên.'); e.tuChoi = true; throw e; }
       if (r[0].hoat_dong === false) { e = new Error('Tài khoản này đã bị khóa. Xin báo quản trị viên.'); e.tuChoi = true; throw e; }
       phien.ten = r[0].ho_ten; phien.vaiTro = r[0].vai_tro; phien.ma = r[0].ma_dang_nhap; phien.phaiDoi = !!r[0].phai_doi_mk;
+      phien.ksk = r[0].vai_tro === 'admin' ? 'nhap' : (r[0].ksk || '');   // quyền ở công cụ Khám sức khỏe
       ghiPhien();
       return phien;
     });
@@ -221,6 +222,7 @@ var MC = (function () {
     bat: !!cfg, DOMAIN: DOMAIN,
     phien: function () { return phien; },
     vaiTro: function () { return phien && phien.vaiTro; },
+    api: api,   // công cụ khác (Khám sức khỏe) dùng chung đăng nhập và cách gọi máy chủ
     dangNhap: dangNhap, toi: toi, dangXuat: dangXuat, ham: ham,
     gan: gan, taiCaiDat: taiCaiDat, khoiTao: khoiTao, damBaoTuan: damBaoTuan, taiHet: taiHet, luu: luu, dayNgay: function () { hen(0); },
     conChuaLuu: function () { return dangDay || canDay().length > 0; }, kiemMoi: kiemMoi

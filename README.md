@@ -6,6 +6,7 @@ Trang web tĩnh, không cần máy chủ, không lưu thông tin người bệnh
 - Tra mã ICD-10: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/tra-icd/
 - Pha thuốc & liều kháng sinh nhi: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/pha-thuoc/ (máy tính chỉ số: `…/pha-thuoc/#tinh`)
 - Xếp lịch làm việc tuần: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/lich-tuan/ (đuôi `#yyyy-mm-dd` mở thẳng tuần chứa ngày đó)
+- Khám sức khỏe dịch vụ: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/kham-suc-khoe/
 
 ## Công cụ tra mã ICD-10 (`tra-icd/`)
 
@@ -72,6 +73,14 @@ Chữ viết tắt thống nhất theo bảng pha của khoa Dược: **TTM = ti
 - Cài đặt lần đầu: chạy `thiet-lap.sql` trong SQL Editor → tạo Edge Function `tai-khoan` → tạo tài khoản quản trị (Authentication → Users → Add user, `hoan@lichcapcuu.invalid`, Auto Confirm) rồi chạy lệnh `insert` ở cuối `thiet-lap.sql` → điền `MAY_CHU` → quản trị viên đăng nhập (lần đầu trang tự đưa cài đặt mặc định và tuần mẫu 23/11 lên) → mục **Tài khoản** tạo cho các bác sĩ.
 - Thử trên máy: đặt `localStorage['capcuu.lichTuan.mayChuThu'] = '{"url":"http://127.0.0.1:8772","key":"…"}'` để trỏ trang sang máy chủ giả lập (không nằm trong kho).
 
+## Khám sức khỏe dịch vụ (`kham-suc-khoe/`)
+
+- `kham-suc-khoe/tach.js`: tách họ tên, ngày sinh, địa chỉ, ngày khám, số phiếu từ chữ đọc được trên phiếu thu (dò theo chữ "Họ và tên người bệnh", "Ngày sinh", "Địa chỉ", "Ngày … tháng … năm …", "Số phiếu" trên bản không dấu); đọc file Excel danh sách cũ; so trùng. Chạy được bằng node. Kiểm thử: `tao-du-lieu/kiem-thu-ksk.html`.
+- `kham-suc-khoe/index.html`: đọc chữ bằng Tesseract.js 5.1.1 (tiếng Việt) ngay trong trình duyệt, ảnh không gửi đi; danh sách theo tháng, bảng số ca, Excel (SheetJS 0.20.3), in.
+- Dùng chung `lich-tuan/may-chu.js` (đăng nhập, phiên, `MC.api`) nên một lần đăng nhập dùng được cả hai công cụ.
+- Máy chủ: chạy `kham-suc-khoe/supabase/thiet-lap.sql` sau `lich-tuan/supabase/thiet-lap.sql`; thử phân quyền bằng `kham-suc-khoe/supabase/thu-phan-quyen.sql` (tự hủy). Quyền theo `nhan_su.ksk` ('' / 'xem' / 'nhap'), quản trị viên chọn ở mục Tài khoản của trang Lịch tuần.
+- Thông tin người bệnh (tên, ngày sinh, địa chỉ của trẻ) chỉ nằm trên Supabase sau đăng nhập; không đưa ảnh phiếu hay danh sách thật vào kho.
+
 ## Thêm công cụ mới
 
 1. Tạo thư mục `<ten-cong-cu>/index.html`, chép phần đầu của `tra-icd/index.html` (dùng `../chung/khung.css`, `../chung/khung.js`, `<body data-goc="../" data-cong-cu="<ten-cong-cu>">`, `<header id="dau">`, `<footer id="cuoi">`).
@@ -84,6 +93,7 @@ Chữ viết tắt thống nhất theo bảng pha của khoa Dược: **TTM = ti
 index.html            trang các công cụ
 tra-icd/index.html    công cụ tra mã ICD-10
 pha-thuoc/            công cụ pha thuốc, liều kháng sinh nhi, tính chỉ số (tinh.js)
+kham-suc-khoe/        khám sức khỏe dịch vụ (tach.js = tách trường, index.html = giao diện, supabase/ = SQL)
 lich-tuan/            xếp lịch làm việc tuần (xep.js = tính toán, index.html = giao diện, may-chu.js = nối Supabase, supabase/ = SQL + Edge Function)
 chung/                đầu trang, chân trang, kiểu chữ/màu, logo
 du-lieu/icd10.js      danh mục ICD-10 (tạo tự động)

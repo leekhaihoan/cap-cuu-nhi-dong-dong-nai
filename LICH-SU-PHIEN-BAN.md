@@ -3,6 +3,39 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 1.4 – 30/11/2026
+
+**Có gì mới:** công cụ **Khám sức khỏe dịch vụ** (`kham-suc-khoe/`).
+- Chụp hoặc chọn ảnh phiếu thu (nhiều ảnh một lần). Máy đọc chữ ngay trên máy đang dùng bằng Tesseract.js 5.1.1 (tải từ jsDelivr khi bấm lần đầu, kèm bộ chữ tiếng Việt). Ảnh không gửi đi đâu, không lưu lại.
+- Máy điền sẵn họ tên, ngày sinh, địa chỉ, ngày khám (ngày in trên phiếu) và số phiếu. Người nhập so với ảnh, sửa rồi mới lưu.
+  - Phiếu không có chữ "khám sức khỏe" thì máy báo.
+  - Nhập trùng thì máy báo: cùng số phiếu thì máy chủ chặn; cùng tên, ngày sinh, ngày khám thì máy hỏi lại.
+- Danh sách theo tháng (STT, họ và tên, ngày sinh, địa chỉ, ngày khám, ghi chú): thêm tay, sửa, xóa, tìm tên.
+- Bảng số ca từng tháng trong năm; bấm vào tháng để xem danh sách tháng đó.
+- Xuất Excel đúng mẫu "DANH SÁCH KHÁM SỨC KHOẺ DỊCH VỤ THÁNG … NĂM …" (SheetJS 0.20.3, tải khi bấm), in A4.
+- Nhập danh sách cũ từ file Excel: nhận cột theo chữ tiêu đề, đọc ô ngày dạng chữ hoặc dạng số của Excel, bỏ người đã có.
+- Lưu trên Supabase dự án `lich-tuan-cap-cuu`, dùng chung tài khoản và phiên đăng nhập với Lịch làm việc tuần.
+  - Mỗi tài khoản có thêm quyền "Khám sức khỏe": không, xem, hoặc nhập. Quản trị viên chọn ở mục Tài khoản (trang Lịch tuần); quản trị viên luôn được nhập.
+
+**Máy chủ:** `kham-suc-khoe/supabase/thiet-lap.sql` (cột `nhan_su.ksk`, bảng `kham_suc_khoe`, RLS, hàm đếm `ksk_thong_ke`). Edge Function `tai-khoan` thêm quyền `ksk` khi tạo, sửa và liệt kê tài khoản.
+
+**Đã thử:**
+- 16 phép thử tách trường và đọc Excel (`tao-du-lieu/kiem-thu-ksk.html`, chữ mẫu tên giả).
+- Đọc ảnh phiếu thu thật bác sĩ gửi (chỉ trên máy, không đưa vào kho): đúng cả họ tên, ngày sinh, địa chỉ, ngày khám, số phiếu.
+- Với máy chủ giả lập:
+  - lưu; quét lại cùng phiếu thì bị báo trùng;
+  - nhập Excel (kể cả nhập lại cùng file); xuất Excel; thêm tay, sửa, xóa, tìm tên;
+  - bảng số ca; chọn tháng;
+  - quyền nhập, xem, không quyền (người xem cố ghi thẳng lên máy chủ bị chặn), bắt đổi mật khẩu lần đầu.
+- Khổ máy tính và khổ hẹp.
+
+**Chưa thử:** ảnh chụp nghiêng, mờ, thiếu sáng; điện thoại thật; in ra giấy.
+
+**Hạn chế:**
+- Máy đọc chữ có thể sai dấu, sai số, nên luôn phải so với ảnh trước khi lưu.
+- Ảnh chụp màn hình Excel đọc rất kém, nên danh sách cũ phải nhập bằng chính file Excel.
+- Lần đầu đọc ảnh cần mạng để tải bộ chữ (vài MB).
+
 ## 1.3 – 28/11/2026
 
 **Có gì mới ở Xếp lịch làm việc tuần:**

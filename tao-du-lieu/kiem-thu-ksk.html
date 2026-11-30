@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><title>Kiểm thử khám sức khỏe</title>
+<style>body{font:15px/1.5 Segoe UI,Arial,sans-serif;margin:20px}.d{color:#0a7a32}.s{color:#c62828;font-weight:700}</style></head>
+<body>
+<h1>Kiểm thử công cụ Khám sức khỏe dịch vụ</h1>
+<p>Mở qua máy chủ thử rồi vào <code>/tao-du-lieu/kiem-thu-ksk.html</code>. Sau mỗi lần sửa <code>kham-suc-khoe/tach.js</code>, mở lại trang này: mọi dòng phải xanh.
+Chữ mẫu dưới đây giống chữ máy đọc được từ ảnh phiếu thu thật (lẫn ký tự rác, "Mã" dính chữ), nhưng tên và số là giả.</p>
+<ol id="kq"></ol>
+<script src="../kham-suc-khoe/tach.js"></script>
+<script>
+var dem = {dat: 0, sai: 0};
+function ghi(ok, t) { var li = document.createElement('li'); li.className = ok ? 'd' : 's'; li.textContent = (ok ? 'ĐẠT – ' : 'SAI – ') + t; document.getElementById('kq').appendChild(li); dem[ok ? 'dat' : 'sai']++; }
+
+var phieu = "51A L | <5 HH HỢP\n: lê = BMI=§\nÁM CHỮA BỆNH Số phiếu: 12345\nNHÀ h (Viện ph) .\n-¬ Ngày 30 tháng 11 năm 2026 n\n“c&) Ỳ i\n" +
+  "Họ và tên người bệnh: Nguyễn Thị Mai Anh Mãs99000001 Ngày sinh: 04/12/2017\nĐịa chỉ: 36/1; , Thống Nhất, Thành Phố Đồng Nai\n" +
+  "Nội dung: Giấy khám sức khỏe và khám sức khỏe định kỳ cho người từ đủ 06 tt\nđến dưới 18 tuổi: 160000.00;. Khám sức khỏe toàn diện lao động\n";
+var a = KSK.tachPhieu(phieu);
+ghi(a.ho_ten === 'Nguyễn Thị Mai Anh', 'họ tên dừng trước "Mã" dính chữ: ' + a.ho_ten);
+ghi(a.ngay_sinh === '04/12/2017', 'ngày sinh: ' + a.ngay_sinh);
+ghi(a.dia_chi === '36/1, Thống Nhất, Thành Phố Đồng Nai', 'địa chỉ bỏ dấu "; ," thừa: ' + a.dia_chi);
+ghi(a.ngay_kham === '2026-11-30', 'ngày khám lấy từ "Ngày 30 tháng 11 năm 2026": ' + a.ngay_kham);
+ghi(a.so_phieu === '12345' && a.laKsk && !a.thieu.length, 'số phiếu, nhận ra phiếu khám sức khỏe, không thiếu trường');
+
+var b = KSK.tachPhieu('Ho va ten nguoi benh: Tran Van Binh   Ma: 99000002 Ngay sinh : 1-2-2019\nDia chi: To 5, Long Thanh\nNgay 2 thang 1 nam 2027\nkham suc khoe');
+ghi(b.ho_ten === 'Tran Van Binh' && b.ngay_sinh === '01/02/2019' && b.dia_chi === 'To 5, Long Thanh' && b.ngay_kham === '2027-01-02', 'chữ đọc mất dấu, ngày có gạch ngang vẫn tách đúng');
+var c = KSK.tachPhieu('Phiếu thu tiền thuốc\nHọ và tên: Lê C');
+ghi(!c.laKsk && c.thieu.indexOf('ngày sinh') >= 0 && c.thieu.indexOf('ngày khám') >= 0, 'phiếu không phải khám sức khỏe: báo, ghi các trường còn thiếu');
+ghi(KSK.tachPhieu('').thieu.length === 4, 'ảnh không đọc được chữ nào: thiếu cả 4 trường');
+
+ghi(KSK.chuanNgay('4/5/2022') === '04/05/2022' && KSK.chuanNgay('31/02/2016') === '' && KSK.chuanNgay('29/02/2024') === '29/02/2024' && KSK.chuanNgay('13/13/2020') === '', 'ngày: thêm số 0, chặn 31/02 và tháng 13, nhận 29/02 năm nhuận');
+ghi(KSK.isoTuVN('2/11/2026') === '2026-11-02' && KSK.vnTuIso('2026-11-02') === '02/11/2026', 'đổi qua lại ngày/tháng/năm và năm-tháng-ngày');
+ghi(KSK.ngayExcel(46327) === '01/11/2026' && KSK.ngayExcel('1/12/2020') === '01/12/2020', 'ô ngày Excel dạng số và dạng chữ');
+
+var x = KSK.tachExcel([['BỆNH VIỆN NHI ĐỒNG ĐỒNG NAI'], ['KHOA KHÁM BỆNH CẤP CỨU'], [], ['DANH SÁCH KHÁM SỨC KHOẺ DỊCH VỤ THÁNG 11 NĂM 2026'], [],
+  ['STT', 'HỌ VÀ TÊN', 'NGÀY THÁNG\nNĂM SINH', 'ĐỊA CHỈ', 'NGÀY KHÁM', 'GHI CHÚ'],
+  [1, 'Nguyễn Văn An', '27/01/2019', 'KP4C Trảng Dài, TP Đồng Nai', '2/11/2026', ''],
+  [2, 'Trần Thị Bình', 43700, 'Tổ 3', 46327, 'có ghi chú'], ['', '', '', '', '', ''], [3, 'Lê C', '1/1/2020', '', 'chưa khám', '']]);
+ghi(!x.loi && x.ds.length === 2 && x.boQua === 1, 'file Excel theo mẫu khoa: 2 người, bỏ 1 dòng thiếu ngày khám, bỏ dòng trống');
+ghi(x.ds[1].ngay_sinh === '23/08/2019' && x.ds[1].ngay_kham === '2026-11-01' && x.ds[1].ghi_chu === 'có ghi chú', 'đọc ngày Excel dạng số, giữ ghi chú');
+var y = KSK.tachExcel([['Ghi chú', 'Ngày khám', 'Họ tên', 'Địa chỉ', 'Ngày sinh'], ['', '5/11/2026', 'Đỗ Văn Em', 'KP6', '3/3/2015']]);
+ghi(y.ds.length === 1 && y.ds[0].ho_ten === 'Đỗ Văn Em' && y.ds[0].ngay_sinh === '03/03/2015' && y.ds[0].ngay_kham === '2026-11-05', 'đổi thứ tự cột vẫn đọc đúng');
+ghi(!!KSK.tachExcel([['a', 'b'], [1, 2]]).loi, 'file không có cột "Họ và tên": báo lỗi');
+ghi(KSK.khoaTrung({ho_ten: 'Nguyễn  Văn An', ngay_sinh: '27/1/2019', ngay_kham: '2026-11-02'}) === KSK.khoaTrung({ho_ten: 'nguyen van an', ngay_sinh: '27/01/2019', ngay_kham: '2026-11-02'}),
+  'so trùng không phân biệt dấu, khoảng trắng, số 0 đầu ngày');
+
+var p = document.createElement('p');
+p.innerHTML = '<b>' + dem.dat + ' đạt, ' + dem.sai + ' sai.</b>';
+p.className = dem.sai ? 's' : 'd';
+document.body.insertBefore(p, document.getElementById('kq'));
+</script>
+</body>
+</html>
