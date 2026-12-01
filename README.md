@@ -36,7 +36,7 @@ Sau đó mở `tao-du-lieu/kiem-thu.html` qua máy chủ thử (vd `python -m ht
 
 - Tìm theo tên thuốc hoặc hoạt chất (có dấu hoặc không), lọc theo nhóm (kháng sinh, kháng nấm, kháng vi rút, thuốc khác). Đuôi `#chữ gõ` thì tìm sẵn.
 - Mỗi thuốc: liều trẻ em (liều thường dùng, chỉnh theo eGFR, lọc máu liên tục, theo dõi nồng độ, lưu ý), hướng dẫn pha – cách dùng, bảo quản sau pha, ghi chú.
-- Khung **Tính chỉ số người bệnh** (`pha-thuoc/#tinh` mở thẳng): diện tích da (Mosteller), BMI, eGFR Schwartz 2009, cân nặng lý tưởng (Traub–Johnson), cân nặng hiệu chỉnh khi thừa cân, dịch duy trì (Holliday–Segar). Không lưu số liệu. Công thức ở `pha-thuoc/tinh.js`.
+- Khung **Tính chỉ số người bệnh** (`pha-thuoc/#tinh` mở thẳng; từ bản 1.6 không còn ô riêng ở trang chủ): diện tích da (Mosteller), BMI, eGFR Schwartz 2009, cân nặng lý tưởng (Traub–Johnson), cân nặng hiệu chỉnh khi thừa cân, dịch duy trì (Holliday–Segar), tình trạng dinh dưỡng theo z-score BMI/tuổi của WHO (2006 đến 5 tuổi, 2007 từ 5–19 tuổi), cân nặng hiệu chỉnh theo BMI 50th (BMI trung vị WHO × chiều cao²). Không lưu số liệu. Công thức ở `pha-thuoc/tinh.js`; bảng WHO ở `du-lieu/who-bmi.js`, tạo bằng `python -I tao-du-lieu/tao-who-bmi.py <thư mục 6 file Excel WHO> du-lieu/who-bmi.js` (link tải ở đầu script).
 - Kiểm thử: `tao-du-lieu/kiem-thu-thuoc.html` (công thức + dữ liệu).
 
 ### Dữ liệu thuốc
@@ -98,6 +98,7 @@ lich-tuan/            xếp lịch làm việc tuần (xep.js = tính toán, ind
 chung/                đầu trang, chân trang, kiểu chữ/màu, logo
 du-lieu/icd10.js      danh mục ICD-10 (tạo tự động)
 du-lieu/thuoc.js      danh mục thuốc tiêm truyền + liều trẻ em (tạo tự động)
+du-lieu/who-bmi.js    bảng BMI theo tuổi của WHO 0–19 tuổi (tạo tự động)
 tao-du-lieu/          script tạo dữ liệu, trang kiểm thử
 ```
 

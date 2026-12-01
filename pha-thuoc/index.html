@@ -99,6 +99,9 @@
 .kq-tinh .ten-kq small { display: block; font-size: 12.5px; color: var(--chu-phu); }
 .kq-tinh .so { font-size: 17px; font-weight: 700; text-align: right; white-space: nowrap; }
 .kq-tinh .so small { font-weight: 400; font-size: 13px; color: var(--chu-phu); }
+.kq-tinh .so.bt { color: var(--xanh-dam); }
+.kq-tinh .so.du { color: var(--vang); }
+.kq-tinh .so.sdd, .kq-tinh .so.bp { color: var(--do); }
 .kq-tinh .canh-bao { margin: 0 0 6px; padding: 6px 9px; border-radius: 7px; background: var(--vang-nhat); color: #5f3e00; font-size: 13.5px; }
 .kq-tinh .trong { padding: 6px 0 2px; font-size: 14px; color: var(--chu-phu); }
 .tinh-cuoi { display: flex; align-items: center; gap: 8px; padding: 10px 14px 12px; }
@@ -188,12 +191,14 @@
         <p><b>Pha – bảo quản – ghi chú:</b> theo bảng của khoa Dược mà trang “Pha &amp; bảo quản thuốc tiêm truyền” (caoquocviet7.github.io/Huong-dan-su-dung-thuoc) đọc, dữ liệu nhập đến <span id="ngayDuLieu"></span>; đã sửa lỗi phân loại, lỗi đánh máy, bỏ dòng trùng.</p>
         <p><b>Liều trẻ em:</b> bảng liều kháng sinh nhi kèm theo (Nelson 2022, Micromedex, UpToDate, Stanford 2023, Dược thư QG 2023, Harriet Lane 23rd); mục ghi <span class="the canh">bổ sung – chưa duyệt</span> do trợ lý tra thêm, nguồn ghi ở từng mục, khoa chưa duyệt.</p>
         <p><b>Tính chỉ số:</b> diện tích da Mosteller; eGFR Schwartz cải tiến 2009 (0,413 × chiều cao / creatinin, trẻ 1–18 tuổi); cân nặng lý tưởng Traub–Johnson; dịch duy trì Holliday–Segar.</p>
+        <p><b>Tình trạng dinh dưỡng:</b> z-score BMI theo tuổi, giới – đến 5 tuổi theo chuẩn tăng trưởng WHO 2006 (dư cân &gt; +2, béo phì &gt; +3; từ +1 là nguy cơ dư cân), 5–19 tuổi theo tham chiếu WHO 2007 (dư cân &gt; +1, béo phì &gt; +2); suy dinh dưỡng (gầy còm) &lt; −2, nặng &lt; −3. Chưa đánh giá thấp còi (chiều cao theo tuổi). <b>Cân nặng hiệu chỉnh theo BMI 50th</b> = BMI trung vị (M) của WHO theo tuổi, giới × chiều cao (m)². Bảng L, M, S lấy từ file Excel của WHO, theo từng tháng tuổi; tuổi nhập càng sát (vd 3,5 năm hoặc 42 tháng) thì kết quả càng đúng.</p>
       </div>
     </details>
   </section>
 </main>
 <footer id="cuoi"></footer>
 <script src="../du-lieu/thuoc.js"></script>
+<script src="../du-lieu/who-bmi.js"></script>
 <script src="tinh.js"></script>
 <script>
 /* ===== Pha thuốc tiêm truyền: tìm thuốc, xem cách pha – bảo quản – liều trẻ em; tính chỉ số người bệnh ===== */
@@ -257,14 +262,15 @@ function veLoc() {
 }
 
 /* ----- tính chỉ số ----- */
-function dongKq(ten, chuThich, so, donVi) {
+function dongKq(ten, chuThich, so, donVi, lop) {
   return '<div class="dong-kq"><div class="ten-kq">' + ten + (chuThich ? '<small>' + chuThich + '</small>' : '') + '</div>' +
-    '<div class="so">' + so + (donVi ? ' <small>' + donVi + '</small>' : '') + '</div></div>';
+    '<div class="so' + (lop ? ' ' + lop : '') + '">' + so + (donVi ? ' <small>' + donVi + '</small>' : '') + '</div></div>';
 }
 function tinhLai() {
   var kg = docSo($('nKg').value), cm = docSo($('nCm').value), tuoi = docSo($('nTuoi').value), scr = docSo($('nScr').value);
   var gioi = $('nGioi').value, tuoiNam = tuoi == null ? null : ($('nTuoiDv').value === 'thang' ? tuoi / 12 : tuoi);
-  var canh = [], h = '';
+  var thang = tuoiNam == null || tuoiNam < 0 ? null : Math.round(tuoiNam * 12 * 10) / 10;
+  var canh = [], nhacDD = '', h = '';
   NB = {kg: trongKhoang(kg, 'kg') ? kg : null};
   if (kg != null && !NB.kg) canh.push('Cân nặng ' + $('nKg').value + ' kg không hợp lý – kiểm tra lại.');
   if (cm != null && !trongKhoang(cm, 'cm')) canh.push('Chiều cao ' + $('nCm').value + ' cm không hợp lý – kiểm tra lại (đơn vị cm).');
@@ -279,10 +285,25 @@ function tinhLai() {
   NB.ebw = tinhCanNangLyTuong(cm, gioi);
   if (cm != null && cm >= 152.4 && trongKhoang(cm, 'cm') && !gioi) canh.push('Chiều cao từ 152,4 cm: chọn giới để tính cân nặng lý tưởng.');
   NB.dich = tinhDichDuyTri(kg);
+  // dinh dưỡng theo BMI/tuổi và cân nặng theo BMI 50th (WHO, 0–19 tuổi)
+  NB.bmi50 = canNangBMI50(cm, thang, gioi);
+  var z = NB.bmi ? zBMI(NB.bmi, thang, gioi) : null;
+  NB.dd = phanLoaiDinhDuong(z, thang);
+  if (NB.dd) NB.dd.z = z;
+  if (trongKhoang(cm, 'cm')) {
+    if (thang == null || !gioi) nhacDD = 'Nhập tuổi và chọn giới để đánh giá tình trạng dinh dưỡng và tính cân nặng theo BMI 50th.';
+    else if (thang > 228) nhacDD = 'Từ 19 tuổi: ngoài bảng WHO trẻ em – đánh giá theo BMI người lớn.';
+  }
 
   if (canh.length) h += canh.map(function (c) { return '<p class="canh-bao">' + esc(c) + '</p>'; }).join('');
   if (NB.da) h += dongKq('Diện tích da', 'Mosteller', vietSo(NB.da, 2), 'm²');
   if (NB.bmi) h += dongKq('BMI', '', vietSo(NB.bmi, 1), 'kg/m²');
+  if (NB.dd) h += dongKq('Tình trạng dinh dưỡng', 'BMI theo tuổi, ' + (thang <= 60 ? 'chuẩn WHO 2006' : 'tham chiếu WHO 2007') +
+    ' · z = ' + (NB.dd.z > 0 ? '+' : NB.dd.z < 0 ? '−' : '') + vietSo(Math.abs(NB.dd.z), 1) + ' · tuổi tính ' + vietSo(thang, 1) + ' tháng' +
+    (thang < 24 ? ' (đo chiều dài nằm)' : ''), NB.dd.ten + (NB.dd.nguyCo ? '<br><small>nguy cơ dư cân</small>' : ''), '', NB.dd.muc);
+  if (NB.bmi50) h += dongKq('Cân nặng hiệu chỉnh theo BMI 50th', 'BMI trung vị WHO theo tuổi, giới (' + vietSo(lmsBMI(thang, gioi)[1], 1) +
+    ' kg/m²) × chiều cao²', vietSo(NB.bmi50, 1), 'kg');
+  if (nhacDD) h += '<p class="trong">' + esc(nhacDD) + '</p>';
   if (NB.egfr) h += dongKq('eGFR', 'Schwartz 2009, trẻ 1–18 tuổi', vietSo(NB.egfr, 0), 'mL/phút/1,73 m²');
   if (NB.ebw) {
     h += dongKq('Cân nặng lý tưởng (EBW)', 'Traub–Johnson', vietSo(NB.ebw, 1), 'kg');
@@ -293,7 +314,7 @@ function tinhLai() {
   }
   if (NB.dich) h += dongKq('Dịch duy trì', 'Holliday–Segar' + (NB.dich.gioiHan ? ', đã giới hạn mức người lớn' : ''),
     vietSo(NB.dich.ngay, 0) + ' <small>mL/ngày</small><br>' + vietSo(NB.dich.gio, 0), 'mL/giờ');
-  if (!h) h = '<p class="trong">Nhập cân nặng, chiều cao (và creatinin nếu cần) để tính diện tích da, eGFR, cân nặng lý tưởng, dịch duy trì.</p>';
+  if (!h) h = '<p class="trong">Nhập cân nặng, chiều cao (và creatinin nếu cần) để tính diện tích da, eGFR, cân nặng lý tưởng, dịch duy trì; thêm tuổi, giới để đánh giá dinh dưỡng.</p>';
   $('kqTinh').innerHTML = h;
 
   var tom = [];
@@ -301,6 +322,8 @@ function tinhLai() {
   if (NB.da) tom.push('da <b>' + vietSo(NB.da, 2) + ' m²</b>');
   if (NB.egfr) tom.push('eGFR <b>' + vietSo(NB.egfr, 0) + '</b>');
   if (NB.ebw) tom.push('EBW <b>' + vietSo(NB.ebw, 1) + ' kg</b>');
+  if (NB.bmi50) tom.push('CN BMI 50th <b>' + vietSo(NB.bmi50, 1) + ' kg</b>');
+  if (NB.dd && NB.dd.muc !== 'bt') tom.push('<b>' + NB.dd.ten + '</b>');
   $('nbTom').hidden = !tom.length;
   $('nbTom').innerHTML = 'Người bệnh: ' + tom.join(' · ') + '<a id="suaNb">sửa</a>';
   capNhatNhan();

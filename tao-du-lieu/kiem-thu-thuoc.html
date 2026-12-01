@@ -7,6 +7,7 @@
 <p>Mở qua máy chủ thử rồi vào <code>/tao-du-lieu/kiem-thu-thuoc.html</code>. Sau mỗi lần chạy lại <code>tao-thuoc.py</code> hay sửa <code>pha-thuoc/tinh.js</code>, mở lại trang này: mọi dòng phải xanh.</p>
 <ol id="kq"></ol>
 <script src="../du-lieu/thuoc.js"></script>
+<script src="../du-lieu/who-bmi.js"></script>
 <script src="../pha-thuoc/tinh.js"></script>
 <script>
 function ghi(ok, t) { var li = document.createElement('li'); li.className = ok ? 'd' : 's'; li.textContent = (ok ? 'ĐẠT – ' : 'SAI – ') + t; document.getElementById('kq').appendChild(li); }
@@ -32,6 +33,22 @@ ghi(d90.ngay === 2400 && d90.gio === 100 && d90.gioiHan, 'Holliday–Segar 90 kg
 ghi(tinhDienTichDa(0, 100) === null && tinhDienTichDa(25, 1.2) === null, 'cân nặng 0 hoặc chiều cao 1,2 (nhập mét) → không tính');
 ghi(docSo('12,5') === 12.5 && docSo('abc') === null && docSo('') === null, 'đọc số có dấu phẩy');
 ghi(vietSo(1600, 0) === '1.600' && vietSo(0.9128, 2) === '0,91' && vietSo(25, 1) === '25' && vietSo(0.9, 2) === '0,9', 'viết số kiểu Việt Nam');
+
+// dinh dưỡng theo BMI/tuổi WHO – số đối chiếu chép từ file Excel của WHO
+function pl(bmi, thang, gioi) { var x = phanLoaiDinhDuong(zBMI(bmi, thang, gioi), thang); return x ? x.ten + (x.nguyCo ? '+nc' : '') : null; }
+ghi(WHO_BMI.nam.length === 229 && WHO_BMI.nu.length === 229, 'bảng WHO đủ 0–228 tháng cho nam và nữ');
+ghi(gan(lmsBMI(0, 'nu')[1], 13.3363, 1e-6) && gan(lmsBMI(228, 'nu')[1], 21.4269, 1e-6), 'BMI trung vị nữ 0 tháng 13,3363; 228 tháng 21,4269');
+ghi(gan(canNangBMI50(140, 120, 'nam'), 16.4433 * 1.96, 0.001), 'CN theo BMI 50th: nam 10 tuổi, 140 cm = 16,4433 × 1,4² = 32,2 kg → ' + canNangBMI50(140, 120, 'nam'));
+ghi(gan(canNangBMI50(100, 36, 'nam'), 15.5988, 0.001), 'CN theo BMI 50th: nam 3 tuổi, 100 cm = 15,6 kg');
+ghi(gan(zBMI(16.4433, 120, 'nam'), 0, 0.001) && gan(zBMI(21.4, 120, 'nam'), 2, 0.005), 'z: nam 120 tháng BMI 16,44 = 0; BMI 21,4 (cột SD2 của WHO) = +2');
+ghi(gan(zBMI(30.746, 120, 'nam'), 4, 0.005) && gan(zBMI(11.815, 120, 'nam'), -4, 0.005), 'z ngoài ±3 tính như WHO: cột SD4 = +4, SD4neg = −4');
+ghi(gan(zBMI(11.879, 96, 'nu'), -3, 0.005) && gan(zBMI(10.874, 96, 'nu'), -4, 0.005), 'z nữ 96 tháng: SD3neg = −3, SD4neg = −4');
+ghi(pl(16.4, 120, 'nam') === 'Bình thường' && pl(20, 120, 'nam') === 'Dư cân' && pl(23, 120, 'nam') === 'Béo phì', '5–19 tuổi: BMI 16,4 bình thường; 20 dư cân (> +1); 23 béo phì (> +2)');
+ghi(pl(13, 120, 'nam') === 'Suy dinh dưỡng' && pl(12, 120, 'nam') === 'Suy dinh dưỡng nặng', '5–19 tuổi: BMI 13 suy dinh dưỡng (< −2); 12 suy dinh dưỡng nặng (< −3)');
+ghi(pl(17.5, 36, 'nam') === 'Bình thường+nc' && pl(19, 36, 'nam') === 'Dư cân' && pl(21, 36, 'nam') === 'Béo phì', 'dưới 5 tuổi: BMI 17,5 bình thường – nguy cơ dư cân; 19 dư cân (> +2); 21 béo phì (> +3)');
+ghi(pl(17.5, 60, 'nam') === 'Bình thường+nc' && pl(17.5, 61, 'nam') === 'Dư cân', 'đổi ngưỡng ở 60/61 tháng: cùng z +1,55, 60 tháng bình thường – nguy cơ, 61 tháng dư cân');
+ghi(lmsBMI(229, 'nam') === null && lmsBMI(null, 'nam') === null && canNangBMI50(140, 120, '') === null && zBMI(null, 120, 'nam') === null,
+  'quá 19 tuổi, thiếu tuổi, thiếu giới → không tính');
 
 // dữ liệu
 var NHOM = ['Kháng sinh', 'Kháng nấm', 'Kháng vi rút', 'Thuốc khác'];

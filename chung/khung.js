@@ -1,17 +1,14 @@
 /* Khung chung cho mọi công cụ: đầu trang (logo, tên khoa), chân trang, danh sách công cụ và vài hàm dùng chung.
    Thêm công cụ mới: tạo thư mục <ten-cong-cu>/index.html theo mẫu tra-icd/index.html, rồi thêm một dòng vào CONG_CU. */
-var PHIEN_BAN = '1.5', NGAY_PHIEN_BAN = '30/11/2026';
+var PHIEN_BAN = '1.6', NGAY_PHIEN_BAN = '01/12/2026';
 
 var CONG_CU = [
   {id: 'tra-icd', ten: 'Tra mã ICD-10', duong: 'tra-icd/',
     mo: 'Tìm mã bệnh theo tên, chữ viết tắt hoặc mã; ghép bệnh chính và bệnh kèm theo, chép nhanh sang phần mềm bệnh viện.',
     hinh: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>'},
   {id: 'pha-thuoc', ten: 'Pha thuốc & liều kháng sinh nhi', duong: 'pha-thuoc/',
-    mo: 'Cách pha, bảo quản sau pha, ghi chú của thuốc tiêm truyền; liều trẻ em, chỉnh liều theo eGFR và khi lọc máu.',
+    mo: 'Cách pha, bảo quản sau pha, ghi chú của thuốc tiêm truyền; liều trẻ em, chỉnh liều theo eGFR và khi lọc máu. Tính diện tích da, eGFR, tình trạng dinh dưỡng, cân nặng theo BMI 50th.',
     hinh: '<path transform="rotate(45 12 12)" d="M9 1h6v2h-2.2v3H18v2h-3v10h-2v2h-.4v3h-1.2v-3H11v-2H9V8H6V6h5.2V3H9z"/>'},
-  {id: 'tinh-chi-so', ten: 'Tính diện tích da, eGFR', duong: 'pha-thuoc/#tinh',
-    mo: 'Diện tích da (Mosteller), eGFR Schwartz, BMI, cân nặng lý tưởng, dịch duy trì – từ cân nặng, chiều cao, creatinin.',
-    hinh: '<path fill-rule="evenodd" d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 3v4h10V5zm0 7v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2zm-8 4v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2z"/>'},
   {id: 'lich-tuan', ten: 'Xếp lịch làm việc tuần', duong: 'lich-tuan/',
     mo: 'Lịch tuần bác sĩ khoa Khám bệnh – Cấp cứu: tự xếp theo quy tắc phân công, chỉnh từng ô bằng nút bấm, in hoặc tải ảnh.',
     hinh: '<path fill-rule="evenodd" d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zM5 9v11h14V9zm2 2h3v3H7zm5 0h3v3h-3zm-5 5h3v3H7z"/>'},

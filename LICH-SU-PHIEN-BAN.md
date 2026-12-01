@@ -3,6 +3,20 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 1.6 – 01/12/2026
+
+**Có gì mới (Pha thuốc & liều kháng sinh nhi → khung Tính chỉ số người bệnh):**
+
+- Bỏ ô riêng "Tính diện tích da, eGFR" ở trang các công cụ, vì khung tính đã nằm sẵn trong công cụ Pha thuốc (link cũ `pha-thuoc/#tinh` vẫn mở thẳng khung tính). Mô tả ô Pha thuốc ghi thêm phần tính chỉ số.
+- **Tình trạng dinh dưỡng** theo z-score BMI theo tuổi, giới của WHO: Suy dinh dưỡng nặng (< −3), Suy dinh dưỡng (< −2), Bình thường, Dư cân, Béo phì. Đến 5 tuổi (60 tháng) theo chuẩn tăng trưởng WHO 2006: dư cân > +2, béo phì > +3, từ +1 ghi "nguy cơ dư cân"; 5–19 tuổi theo tham chiếu WHO 2007: dư cân > +1, béo phì > +2. Hiện z và số tháng tuổi đã dùng. Ngoài ±3 SD tính z theo cách của WHO. Từ 19 tuổi: nhắc dùng BMI người lớn.
+- **Cân nặng hiệu chỉnh theo BMI 50th** = BMI trung vị (M) của WHO theo tuổi, giới × chiều cao (m)²; chỉ cần chiều cao, tuổi, giới.
+- Dòng tóm tắt người bệnh trên danh sách thuốc có thêm CN BMI 50th và tình trạng dinh dưỡng (khi không bình thường).
+- Bảng WHO (`du-lieu/who-bmi.js`, L-M-S từng tháng tuổi 0–228) tạo bằng `tao-du-lieu/tao-who-bmi.py` từ 6 file Excel của WHO (0–2, 2–5 tuổi chuẩn 2006; 5–19 tuổi tham chiếu 2007); script đối chiếu các cột SD của WHO với số tính lại, lệch thì dừng.
+
+**Hạn chế:** chỉ đánh giá theo BMI/tuổi (gầy còm, dư cân, béo phì), chưa đánh giá thấp còi (chiều cao/tuổi) hay nhẹ cân (cân nặng/tuổi). Tuổi nhập bằng năm tròn (vd "3") được tính là đúng 36 tháng – nhập lẻ (3,5 năm hoặc 42 tháng) thì sát hơn.
+
+**Đã thử:** 47/47 phép thử trong `tao-du-lieu/kiem-thu-thuoc.html` (12 phép mới, số đối chiếu chép từ bảng WHO: trung vị, cột SD2, SD3neg, SD4/SD4neg, ngưỡng từng nhóm tuổi, đổi ngưỡng 60/61 tháng); trang thật: trẻ 10 tuổi dư cân, trẻ 30 tháng bình thường / béo phì / suy dinh dưỡng nặng, thiếu giới, thiếu tuổi, trên 19 tuổi; khổ 1280 và 375 px.
+
 ## 1.5 – 30/11/2026
 
 **Có gì mới (Khám sức khỏe dịch vụ):**

@@ -32,6 +32,42 @@ function tinhCanNangLyTuong(cm, gioi) {
   return (gioi === 'nam' ? 39 : 42.2) + 2.27 * (cm / 2.54 - 60);
 }
 
+// BMI theo tuổi WHO (du-lieu/who-bmi.js): [L, M, S] lúc `thang` tháng tuổi, nội suy giữa hai tháng; ngoài 0–228 tháng thì null
+function lmsBMI(thang, gioi) {
+  if (typeof WHO_BMI === 'undefined' || !WHO_BMI[gioi] || typeof thang !== 'number' || !(thang >= 0 && thang <= 228)) return null;
+  var b = WHO_BMI[gioi], i = Math.min(Math.floor(thang), 227), t = thang - i;
+  return [0, 1, 2].map(function (k) { return b[i][k] + (b[i + 1][k] - b[i][k]) * t; });
+}
+
+// z-score BMI theo tuổi, cách tính của WHO: ngoài ±3 SD kéo dài thẳng theo khoảng SD2–SD3
+function zBMI(bmi, thang, gioi) {
+  var p = lmsBMI(thang, gioi);
+  if (!p || !(bmi > 0)) return null;
+  var L = p[0], M = p[1], S = p[2], z = (Math.pow(bmi / M, L) - 1) / (L * S);
+  function sd(k) { return M * Math.pow(1 + L * S * k, 1 / L); }
+  if (z > 3) z = 3 + (bmi - sd(3)) / (sd(3) - sd(2));
+  if (z < -3) z = -3 + (bmi - sd(-3)) / (sd(-2) - sd(-3));
+  return z;
+}
+
+// Ngưỡng WHO: đến 60 tháng (chuẩn 2006) dư cân > +2, béo phì > +3 (từ +1 là nguy cơ dư cân);
+// 61–228 tháng (tham chiếu 2007) dư cân > +1, béo phì > +2. Suy dinh dưỡng (gầy còm) < −2, nặng < −3.
+function phanLoaiDinhDuong(z, thang) {
+  if (z == null) return null;
+  var du = thang <= 60 ? 2 : 1;
+  if (z < -3) return {ten: 'Suy dinh dưỡng nặng', muc: 'sdd'};
+  if (z < -2) return {ten: 'Suy dinh dưỡng', muc: 'sdd'};
+  if (z <= du) return {ten: 'Bình thường', muc: 'bt', nguyCo: du === 2 && z > 1};
+  if (z <= du + 1) return {ten: 'Dư cân', muc: 'du'};
+  return {ten: 'Béo phì', muc: 'bp'};
+}
+
+// Cân nặng hiệu chỉnh theo BMI 50th: BMI trung vị WHO theo tuổi, giới × chiều cao (m)²
+function canNangBMI50(cm, thang, gioi) {
+  var p = trongKhoang(cm, 'cm') ? lmsBMI(thang, gioi) : null;
+  return p ? p[1] * Math.pow(cm / 100, 2) : null;
+}
+
 // Dịch duy trì Holliday–Segar: 100/50/20 mL/kg/ngày và 4/2/1 mL/kg/giờ; giới hạn 2.400 mL/ngày, 100 mL/giờ
 function tinhDichDuyTri(kg) {
   if (!trongKhoang(kg, 'kg')) return null;
