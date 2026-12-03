@@ -75,11 +75,11 @@ Chữ viết tắt thống nhất theo bảng pha của khoa Dược: **TTM = ti
 
 ## Khám sức khỏe dịch vụ (`kham-suc-khoe/`)
 
-- `kham-suc-khoe/tach.js`: tách họ tên, ngày sinh, địa chỉ, ngày khám, số phiếu từ chữ đọc được trên phiếu thu (dò theo chữ "Họ và tên người bệnh", "Ngày sinh", "Địa chỉ", "Ngày … tháng … năm …", "Số phiếu" trên bản không dấu); đọc file Excel danh sách cũ; so trùng. Chạy được bằng node. Kiểm thử: `tao-du-lieu/kiem-thu-ksk.html`.
+- `kham-suc-khoe/tach.js`: tách họ tên, mã người bệnh, ngày sinh, ngày khám, số phiếu từ chữ đọc được trên phiếu thu (dò theo chữ "tên người bệnh", "Mã", "Ngày sinh", "Ngày … tháng … năm …", "Số phiếu" trên bản không dấu; nhãn in mờ ở mép phiếu hay bị đọc sai nên có cách lấy dự phòng); đọc file Excel danh sách cũ; so trùng. Chạy được bằng node. Kiểm thử: `tao-du-lieu/kiem-thu-ksk.html`.
 - `kham-suc-khoe/index.html`: đọc chữ bằng Tesseract.js 5.1.1 (tiếng Việt) ngay trong trình duyệt, ảnh không gửi đi; danh sách theo tháng, bảng số ca, Excel (SheetJS 0.20.3), in.
 - Dùng chung `lich-tuan/may-chu.js` (đăng nhập, phiên, `MC.api`) nên một lần đăng nhập dùng được cả hai công cụ.
 - Máy chủ: chạy `kham-suc-khoe/supabase/thiet-lap.sql` sau `lich-tuan/supabase/thiet-lap.sql`; thử phân quyền bằng `kham-suc-khoe/supabase/thu-phan-quyen.sql` (tự hủy). Quyền theo `nhan_su.ksk` ('' / 'xem' / 'nhap' = thêm, sửa), quản trị viên chọn ở mục Tài khoản của trang Lịch tuần. Xóa: chỉ quản trị viên và người có vai trò `xep` (xếp lịch) đang có quyền xem hoặc nhập mục này.
-- Thông tin người bệnh (tên, ngày sinh, địa chỉ của trẻ) chỉ nằm trên Supabase sau đăng nhập; không đưa ảnh phiếu hay danh sách thật vào kho.
+- Thông tin người bệnh (tên, mã, ngày sinh của trẻ; từ bản 1.7 không nhập địa chỉ nữa, cột `dia_chi` cũ vẫn giữ dữ liệu đã nhập) chỉ nằm trên Supabase sau đăng nhập; không đưa ảnh phiếu hay danh sách thật vào kho.
 
 ## Thêm công cụ mới
 

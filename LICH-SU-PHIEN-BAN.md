@@ -3,6 +3,17 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 1.7 – 03/12/2026
+
+**Có gì mới (Khám sức khỏe dịch vụ), theo yêu cầu 03/12/2026:** bỏ cột **Địa chỉ**, thay bằng cột **Mã** (mã người bệnh in trên phiếu thu, vd "Mã:26098274") đặt giữa Họ và tên và Ngày sinh.
+
+- Danh sách, bản in, hộp nhập/sửa, xem trước khi nhập Excel, file Excel xuất ra: cột Mã thay cột Địa chỉ. Ô Mã chỉ giữ chữ số.
+- Chụp phiếu: máy điền mã sau chữ "Mã" ở dòng họ tên (cả khi "Mã:" bị đọc thành "M3…", "Mãs…"; mất chữ "Mã" thì lấy số 8 chữ số trên dòng họ tên). Thiếu mã thì báo như các trường khác. Bỏ phần tách địa chỉ.
+- Nhập file Excel cũ: đọc cột "Mã" nếu có; cột địa chỉ bỏ qua.
+- **Máy chủ:** thêm cột `ma_bn` (chỉ chữ số, mặc định rỗng) vào bảng `kham_suc_khoe` – lệnh ở `kham-suc-khoe/supabase/thiet-lap.sql`, chạy được nhiều lần. Phải chạy trên dự án thật **trước khi đẩy trang**. Cột `dia_chi` giữ nguyên để không mất địa chỉ đã nhập trước đó (trang không hiện nữa).
+
+**Đã thử:** 25/25 phép thử `tao-du-lieu/kiem-thu-ksk.html` (mã dính chữ, "M3…", mất chữ "Mã", số điện thoại cuối phiếu không bị lấy làm mã, Excel có/không có cột Mã); trang với máy chủ giả lập: thêm, sửa mã, chữ lẫn trong ô mã bị bỏ, xuất Excel đúng cột; khổ 1280 px.
+
 ## 1.6.1 – 03/12/2026
 
 **Sửa lỗi (Khám sức khỏe dịch vụ):** chụp phiếu thu mà không ra họ tên (bác sĩ báo kèm 2 ảnh, 03/12/2026).

@@ -1,6 +1,6 @@
 /* Khung chung cho mọi công cụ: đầu trang (logo, tên khoa), chân trang, danh sách công cụ và vài hàm dùng chung.
    Thêm công cụ mới: tạo thư mục <ten-cong-cu>/index.html theo mẫu tra-icd/index.html, rồi thêm một dòng vào CONG_CU. */
-var PHIEN_BAN = '1.6.1', NGAY_PHIEN_BAN = '03/12/2026';
+var PHIEN_BAN = '1.7', NGAY_PHIEN_BAN = '03/12/2026';
 
 var CONG_CU = [
   {id: 'tra-icd', ten: 'Tra mã ICD-10', duong: 'tra-icd/',
@@ -13,7 +13,7 @@ var CONG_CU = [
     mo: 'Lịch tuần bác sĩ khoa Khám bệnh – Cấp cứu: tự xếp theo quy tắc phân công, chỉnh từng ô bằng nút bấm, in hoặc tải ảnh.',
     hinh: '<path fill-rule="evenodd" d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zM5 9v11h14V9zm2 2h3v3H7zm5 0h3v3h-3zm-5 5h3v3H7z"/>'},
   {id: 'kham-suc-khoe', ten: 'Khám sức khỏe dịch vụ', duong: 'kham-suc-khoe/',
-    mo: 'Chụp phiếu thu để máy điền họ tên, ngày sinh, địa chỉ, ngày khám; danh sách và số ca từng tháng, xuất Excel.',
+    mo: 'Chụp phiếu thu để máy điền họ tên, mã, ngày sinh, ngày khám; danh sách và số ca từng tháng, xuất Excel.',
     hinh: '<path fill-rule="evenodd" d="M9 2h6v2h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3zm0 2v2h6V4zm2 6v3H8v2h3v3h2v-3h3v-2h-3v-3z"/>'}
 ];
 

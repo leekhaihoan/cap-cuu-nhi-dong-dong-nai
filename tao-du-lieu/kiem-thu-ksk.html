@@ -18,29 +18,31 @@ var phieu = "51A L | <5 HH HỢP\n: lê = BMI=§\nÁM CHỮA BỆNH Số phiếu
 var a = KSK.tachPhieu(phieu);
 ghi(a.ho_ten === 'Nguyễn Thị Mai Anh', 'họ tên dừng trước "Mã" dính chữ: ' + a.ho_ten);
 ghi(a.ngay_sinh === '04/12/2017', 'ngày sinh: ' + a.ngay_sinh);
-ghi(a.dia_chi === '36/1, Thống Nhất, Thành Phố Đồng Nai', 'địa chỉ bỏ dấu "; ," thừa: ' + a.dia_chi);
+ghi(a.ma_bn === '99000001', 'mã sau "Mã" dính chữ ("Mãs99000001"): ' + a.ma_bn);
 ghi(a.ngay_kham === '2026-11-30', 'ngày khám lấy từ "Ngày 30 tháng 11 năm 2026": ' + a.ngay_kham);
 ghi(a.so_phieu === '12345' && a.laKsk && !a.thieu.length, 'số phiếu, nhận ra phiếu khám sức khỏe, không thiếu trường');
 
 var b = KSK.tachPhieu('Ho va ten nguoi benh: Tran Van Binh   Ma: 99000002 Ngay sinh : 1-2-2019\nDia chi: To 5, Long Thanh\nNgay 2 thang 1 nam 2027\nkham suc khoe');
-ghi(b.ho_ten === 'Tran Van Binh' && b.ngay_sinh === '01/02/2019' && b.dia_chi === 'To 5, Long Thanh' && b.ngay_kham === '2027-01-02', 'chữ đọc mất dấu, ngày có gạch ngang vẫn tách đúng');
+ghi(b.ho_ten === 'Tran Van Binh' && b.ma_bn === '99000002' && b.ngay_sinh === '01/02/2019' && b.ngay_kham === '2027-01-02', 'chữ đọc mất dấu, ngày có gạch ngang vẫn tách đúng');
 var c = KSK.tachPhieu('Phiếu thu tiền thuốc\nHọ và tên: Lê C');
 ghi(!c.laKsk && c.thieu.indexOf('ngày sinh') >= 0 && c.thieu.indexOf('ngày khám') >= 0, 'phiếu không phải khám sức khỏe: báo, ghi các trường còn thiếu');
 ghi(KSK.tachPhieu('').thieu.length === 4, 'ảnh không đọc được chữ nào: thiếu cả 4 trường');
 
-// lỗi đọc thật (01/12/2026): nhãn "Họ và", "Địa chỉ", "Ngày sinh" ở mép trái phiếu cong bị đọc sai, "Mã" thành "M3", năm bị ngón tay che
+// lỗi đọc thật (03/12/2026): nhãn "Họ và", "Địa chỉ", "Ngày sinh" ở mép trái phiếu cong bị đọc sai, "Mã" thành "M3", năm bị ngón tay che
 var d = KSK.tachPhieu('NHI ĐỒNG ĐỒNG NAI ` p,iẾU THU CHÍ PHÍ | Số phiếu: (\n“lanh Ngày 03 tháng 12 năm {\n' +
   '¬: ›s tên người bệnh: Đỗ Thị Giả Định n s.. 20/07/2026 Phái: Nam\n5e cït Long Bình, Thành Phố Đồng Nai\n\'ö dung Giấy khám sức khỏe', '2026-12-03');
-ghi(d.ho_ten === 'Đỗ Thị Giả Định' && d.ngay_sinh === '20/07/2026' && d.dia_chi === 'Long Bình, Thành Phố Đồng Nai',
-  'nhãn "Họ và" đọc sai: bám "tên người bệnh", bỏ rác sau tên; nhãn "Ngày sinh", "Địa chỉ" đọc mất: ' + [d.ho_ten, d.ngay_sinh, d.dia_chi].join(' | '));
+ghi(d.ho_ten === 'Đỗ Thị Giả Định' && d.ngay_sinh === '20/07/2026' && d.ma_bn === '' && d.thieu.join() === 'mã',
+  'nhãn "Họ và" đọc sai: bám "tên người bệnh", bỏ rác sau tên; nhãn "Ngày sinh" đọc mất; không thấy mã thì báo thiếu: ' + [d.ho_ten, d.ngay_sinh].join(' | '));
 ghi(d.ngay_kham === '2026-12-03' && /năm 2026/.test(d.canh.join(' ')), 'năm trên phiếu bị che: lấy năm nay, có nhắc');
 var e = KSK.tachPhieu('Ngày 03 tháng 12 nắm 202 (\nHọ về tên người bệnh: Võ Văn Thử M399000003 Ngày sinh: 277 ỐC\nĐẹ chí Tiến Thánh, Lâm Đồng 213.000 mm\nNội dưng Giấy khám sức khỏe', '2027-01-02');
-ghi(e.ho_ten === 'Võ Văn Thử' && e.dia_chi === 'Tiến Thánh, Lâm Đồng' && e.ngay_kham === '2026-12-03' && e.thieu.join() === 'ngày sinh',
-  '"Mã" đọc thành "M3…": tên không dính số; địa chỉ bỏ số tiền; năm bị che đầu năm sau thì lùi về năm trước: ' + [e.ho_ten, e.dia_chi, e.ngay_kham].join(' | '));
-var f = KSK.tachPhieu('=c sẽ tên người bệnh: Võ Văn Thử n0: nên\n5= c* !eng Bình, Thành Phố Đồng Nai 129/07/2026. Phái Nam\nkham suc khoe', '2026-12-03');
-ghi(f.ho_ten === 'Võ Văn Thử' && f.ngay_sinh === '' && f.dia_chi === 'Bình, Thành Phố Đồng Nai', 'ngày "129/07/2026" (dính số) không đoán; địa chỉ dừng trước ngày, "Phái": ' + f.dia_chi);
+ghi(e.ho_ten === 'Võ Văn Thử' && e.ma_bn === '99000003' && e.ngay_kham === '2026-12-03' && e.thieu.join() === 'ngày sinh',
+  '"Mã:" đọc thành "M3…": tên không dính số, mã bỏ số "3" đọc nhầm; năm bị che đầu năm sau thì lùi về năm trước: ' + [e.ho_ten, e.ma_bn, e.ngay_kham].join(' | '));
+var f = KSK.tachPhieu('=c sẽ tên người bệnh: Võ Văn Thử n0: nên\n5= c* !eng Bình, Thành Phố Đồng Nai 129/07/2026. Phái Nam\nkham suc khoe\n' +
+  '- Để cung cấp mã tra cứu xin liên hệ số điện thoại: 02513891500 - 131', '2026-12-03');
+ghi(f.ho_ten === 'Võ Văn Thử' && f.ngay_sinh === '' && f.ma_bn === '', 'ngày "129/07/2026" (dính số) không đoán; số điện thoại cuối phiếu không bị lấy làm mã');
 var g = KSK.tachPhieu('Ngày 03 tháng 12 năm 2026\nHọ và tên người bệnh: Võ Văn Thử Mã:99000004 Ngày sinh: 27/10/2076\nĐịa chỉ: Tiến Thành', '2026-12-03');
 ghi(g.ngay_sinh === '27/10/2076' && /sau ngày khám/.test(g.canh.join(' ')), 'ngày sinh sau ngày khám (2026 đọc thành 2076): giữ số, nhắc sửa');
+ghi(g.ma_bn === '99000004' && KSK.tachPhieu('tên người bệnh: Võ Văn Thử 99000005 Ngày sinh: 01/01/2020', '2026-12-03').ma_bn === '99000005', 'mã sau "Mã:"; mất chữ "Mã" vẫn lấy số 8 chữ số trên dòng họ tên');
 ghi(/kiểm tra lại/.test(KSK.tachPhieu('Ngày 03 tháng 12 năm 2020\nHọ và tên: A', '2026-12-03').canh.join(' ')), 'năm khám đọc ra quá cũ: nhắc kiểm tra');
 ghi(!KSK.tachPhieu(phieu, '2026-12-03').canh.length, 'phiếu đọc tốt: không có nhắc thừa');
 
@@ -49,13 +51,15 @@ ghi(KSK.isoTuVN('2/11/2026') === '2026-11-02' && KSK.vnTuIso('2026-11-02') === '
 ghi(KSK.ngayExcel(46327) === '01/11/2026' && KSK.ngayExcel('1/12/2020') === '01/12/2020', 'ô ngày Excel dạng số và dạng chữ');
 
 var x = KSK.tachExcel([['BỆNH VIỆN NHI ĐỒNG ĐỒNG NAI'], ['KHOA KHÁM BỆNH CẤP CỨU'], [], ['DANH SÁCH KHÁM SỨC KHOẺ DỊCH VỤ THÁNG 11 NĂM 2026'], [],
-  ['STT', 'HỌ VÀ TÊN', 'NGÀY THÁNG\nNĂM SINH', 'ĐỊA CHỈ', 'NGÀY KHÁM', 'GHI CHÚ'],
-  [1, 'Nguyễn Văn An', '27/01/2019', 'KP4C Trảng Dài, TP Đồng Nai', '2/11/2026', ''],
-  [2, 'Trần Thị Bình', 43700, 'Tổ 3', 46327, 'có ghi chú'], ['', '', '', '', '', ''], [3, 'Lê C', '1/1/2020', '', 'chưa khám', '']]);
+  ['STT', 'HỌ VÀ TÊN', 'MÃ', 'NGÀY THÁNG\nNĂM SINH', 'NGÀY KHÁM', 'GHI CHÚ'],
+  [1, 'Nguyễn Văn An', 99000011, '27/01/2019', '2/11/2026', ''],
+  [2, 'Trần Thị Bình', '99000012', 43700, 46327, 'có ghi chú'], ['', '', '', '', '', ''], [3, 'Lê C', '', '1/1/2020', 'chưa khám', '']]);
 ghi(!x.loi && x.ds.length === 2 && x.boQua === 1, 'file Excel theo mẫu khoa: 2 người, bỏ 1 dòng thiếu ngày khám, bỏ dòng trống');
 ghi(x.ds[1].ngay_sinh === '23/08/2019' && x.ds[1].ngay_kham === '2026-11-01' && x.ds[1].ghi_chu === 'có ghi chú', 'đọc ngày Excel dạng số, giữ ghi chú');
+ghi(x.ds[0].ma_bn === '99000011' && x.ds[1].ma_bn === '99000012', 'cột "Mã" dạng số và dạng chữ');
 var y = KSK.tachExcel([['Ghi chú', 'Ngày khám', 'Họ tên', 'Địa chỉ', 'Ngày sinh'], ['', '5/11/2026', 'Đỗ Văn Em', 'KP6', '3/3/2015']]);
-ghi(y.ds.length === 1 && y.ds[0].ho_ten === 'Đỗ Văn Em' && y.ds[0].ngay_sinh === '03/03/2015' && y.ds[0].ngay_kham === '2026-11-05', 'đổi thứ tự cột vẫn đọc đúng');
+ghi(y.ds.length === 1 && y.ds[0].ho_ten === 'Đỗ Văn Em' && y.ds[0].ngay_sinh === '03/03/2015' && y.ds[0].ngay_kham === '2026-11-05' && y.ds[0].ma_bn === '',
+  'đổi thứ tự cột vẫn đọc đúng; file cũ có cột địa chỉ, không có cột mã: bỏ địa chỉ, mã để trống');
 ghi(!!KSK.tachExcel([['a', 'b'], [1, 2]]).loi, 'file không có cột "Họ và tên": báo lỗi');
 ghi(KSK.khoaTrung({ho_ten: 'Nguyễn  Văn An', ngay_sinh: '27/1/2019', ngay_kham: '2026-11-02'}) === KSK.khoaTrung({ho_ten: 'nguyen van an', ngay_sinh: '27/01/2019', ngay_kham: '2026-11-02'}),
   'so trùng không phân biệt dấu, khoảng trắng, số 0 đầu ngày');

@@ -3,7 +3,8 @@
 --
 -- Quyền riêng cho mục này: nhan_su.ksk = '' (không), 'xem', 'nhap' (thêm, sửa). Quản trị viên (vai_tro admin) luôn được nhập.
 -- Xóa (từ bản 1.5): chỉ quản trị viên và người xếp lịch (vai_tro 'xep') có quyền vào mục này (xem hoặc nhập).
--- Chỉ lưu 4 trường + ghi chú + số phiếu (chống nhập trùng); ảnh phiếu không bao giờ gửi lên máy chủ.
+-- Chỉ lưu họ tên, mã người bệnh, ngày sinh, ngày khám + ghi chú + số phiếu (chống nhập trùng); ảnh phiếu không bao giờ gửi lên máy chủ.
+-- Từ bản 1.7 trang không dùng địa chỉ nữa (thay bằng mã); cột dia_chi giữ lại cho dữ liệu đã nhập trước đó.
 
 alter table public.nhan_su add column if not exists ksk text not null default '' check (ksk in ('', 'xem', 'nhap'));
 
@@ -19,7 +20,7 @@ create table if not exists public.kham_suc_khoe (
   id uuid primary key default gen_random_uuid(),
   ho_ten text not null check (length(ho_ten) between 1 and 120),
   ngay_sinh text not null default '' check (length(ngay_sinh) <= 20),
-  dia_chi text not null default '' check (length(dia_chi) <= 300),
+  dia_chi text not null default '' check (length(dia_chi) <= 300),   -- không dùng từ bản 1.7
   ngay_kham date not null,
   ghi_chu text not null default '' check (length(ghi_chu) <= 300),
   so_phieu text check (so_phieu ~ '^[0-9]{1,20}$'),
@@ -28,6 +29,8 @@ create table if not exists public.kham_suc_khoe (
   sua_luc timestamptz,
   sua_boi uuid
 );
+-- mã người bệnh trên phiếu thu (từ bản 1.7)
+alter table public.kham_suc_khoe add column if not exists ma_bn text not null default '' check (ma_bn ~ '^[0-9]{0,20}$');
 create unique index if not exists kham_suc_khoe_so_phieu on public.kham_suc_khoe (so_phieu) where so_phieu is not null;
 create index if not exists kham_suc_khoe_ngay_kham on public.kham_suc_khoe (ngay_kham);
 
