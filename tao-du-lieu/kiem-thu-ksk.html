@@ -28,6 +28,22 @@ var c = KSK.tachPhieu('Phiếu thu tiền thuốc\nHọ và tên: Lê C');
 ghi(!c.laKsk && c.thieu.indexOf('ngày sinh') >= 0 && c.thieu.indexOf('ngày khám') >= 0, 'phiếu không phải khám sức khỏe: báo, ghi các trường còn thiếu');
 ghi(KSK.tachPhieu('').thieu.length === 4, 'ảnh không đọc được chữ nào: thiếu cả 4 trường');
 
+// lỗi đọc thật (01/12/2026): nhãn "Họ và", "Địa chỉ", "Ngày sinh" ở mép trái phiếu cong bị đọc sai, "Mã" thành "M3", năm bị ngón tay che
+var d = KSK.tachPhieu('NHI ĐỒNG ĐỒNG NAI ` p,iẾU THU CHÍ PHÍ | Số phiếu: (\n“lanh Ngày 03 tháng 12 năm {\n' +
+  '¬: ›s tên người bệnh: Đỗ Thị Giả Định n s.. 20/07/2026 Phái: Nam\n5e cït Long Bình, Thành Phố Đồng Nai\n\'ö dung Giấy khám sức khỏe', '2026-12-03');
+ghi(d.ho_ten === 'Đỗ Thị Giả Định' && d.ngay_sinh === '20/07/2026' && d.dia_chi === 'Long Bình, Thành Phố Đồng Nai',
+  'nhãn "Họ và" đọc sai: bám "tên người bệnh", bỏ rác sau tên; nhãn "Ngày sinh", "Địa chỉ" đọc mất: ' + [d.ho_ten, d.ngay_sinh, d.dia_chi].join(' | '));
+ghi(d.ngay_kham === '2026-12-03' && /năm 2026/.test(d.canh.join(' ')), 'năm trên phiếu bị che: lấy năm nay, có nhắc');
+var e = KSK.tachPhieu('Ngày 03 tháng 12 nắm 202 (\nHọ về tên người bệnh: Võ Văn Thử M399000003 Ngày sinh: 277 ỐC\nĐẹ chí Tiến Thánh, Lâm Đồng 213.000 mm\nNội dưng Giấy khám sức khỏe', '2027-01-02');
+ghi(e.ho_ten === 'Võ Văn Thử' && e.dia_chi === 'Tiến Thánh, Lâm Đồng' && e.ngay_kham === '2026-12-03' && e.thieu.join() === 'ngày sinh',
+  '"Mã" đọc thành "M3…": tên không dính số; địa chỉ bỏ số tiền; năm bị che đầu năm sau thì lùi về năm trước: ' + [e.ho_ten, e.dia_chi, e.ngay_kham].join(' | '));
+var f = KSK.tachPhieu('=c sẽ tên người bệnh: Võ Văn Thử n0: nên\n5= c* !eng Bình, Thành Phố Đồng Nai 129/07/2026. Phái Nam\nkham suc khoe', '2026-12-03');
+ghi(f.ho_ten === 'Võ Văn Thử' && f.ngay_sinh === '' && f.dia_chi === 'Bình, Thành Phố Đồng Nai', 'ngày "129/07/2026" (dính số) không đoán; địa chỉ dừng trước ngày, "Phái": ' + f.dia_chi);
+var g = KSK.tachPhieu('Ngày 03 tháng 12 năm 2026\nHọ và tên người bệnh: Võ Văn Thử Mã:99000004 Ngày sinh: 27/10/2076\nĐịa chỉ: Tiến Thành', '2026-12-03');
+ghi(g.ngay_sinh === '27/10/2076' && /sau ngày khám/.test(g.canh.join(' ')), 'ngày sinh sau ngày khám (2026 đọc thành 2076): giữ số, nhắc sửa');
+ghi(/kiểm tra lại/.test(KSK.tachPhieu('Ngày 03 tháng 12 năm 2020\nHọ và tên: A', '2026-12-03').canh.join(' ')), 'năm khám đọc ra quá cũ: nhắc kiểm tra');
+ghi(!KSK.tachPhieu(phieu, '2026-12-03').canh.length, 'phiếu đọc tốt: không có nhắc thừa');
+
 ghi(KSK.chuanNgay('4/5/2022') === '04/05/2022' && KSK.chuanNgay('31/02/2016') === '' && KSK.chuanNgay('29/02/2024') === '29/02/2024' && KSK.chuanNgay('13/13/2020') === '', 'ngày: thêm số 0, chặn 31/02 và tháng 13, nhận 29/02 năm nhuận');
 ghi(KSK.isoTuVN('2/11/2026') === '2026-11-02' && KSK.vnTuIso('2026-11-02') === '02/11/2026', 'đổi qua lại ngày/tháng/năm và năm-tháng-ngày');
 ghi(KSK.ngayExcel(46327) === '01/11/2026' && KSK.ngayExcel('1/12/2020') === '01/12/2020', 'ô ngày Excel dạng số và dạng chữ');

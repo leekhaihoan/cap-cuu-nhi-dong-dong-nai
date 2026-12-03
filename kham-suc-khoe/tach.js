@@ -24,33 +24,74 @@ var KSK = (function () {
   function isoTuVN(s) { var v = chuanNgay(s); return v ? v.slice(6) + '-' + v.slice(3, 5) + '-' + v.slice(0, 2) : ''; }
   function vnTuIso(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
 
-  // chữ đọc được trên phiếu thu khám chữa bệnh (viện phí) → các trường; trường nào không thấy để '' và ghi vào thieu
-  function tachPhieu(chu) {
+  // bỏ chữ rác đầu, dừng ở chữ rác (ký tự lạ), số tiền, ngày tháng, "Phái" – phần cột bên phải bị đọc dính vào dòng
+  function catRac(s) {
+    var ra = [];
+    s.split(' ').some(function (w) {
+      var rac = /[^0-9A-Za-zÀ-ỹĐđ,.\/\-()]/.test(w) || !/[0-9A-Za-zÀ-ỹĐđ]/.test(w) || /^\d{1,3}([.,]\d{3})+[.,]?$|^\d{5,}/.test(w) ||
+        /\d{1,2}\/\d{1,2}\/\d{2}/.test(w) || /^phai/.test(khongDau(w));
+      if (rac) return ra.length > 0;
+      ra.push(w);
+    });
+    return ra.join(' ');
+  }
+
+  // chữ đọc được trên phiếu thu khám chữa bệnh (viện phí) → các trường; trường nào không thấy để '' và ghi vào thieu,
+  // điều đáng ngờ ghi vào canh. homNay ('yyyy-mm-dd', để thử) mặc định là hôm nay.
+  function tachPhieu(chu, homNay) {
     var t = String(chu || '').normalize ? String(chu || '').normalize('NFC') : String(chu || ''), b = khongDau(t);
-    var kq = {ho_ten: '', ngay_sinh: '', dia_chi: '', ngay_kham: '', so_phieu: '', laKsk: /kham\s*suc\s*khoe/.test(b), thieu: []};
+    var kq = {ho_ten: '', ngay_sinh: '', dia_chi: '', ngay_kham: '', so_phieu: '', laKsk: /kham\s*suc\s*khoe/.test(b), thieu: [], canh: []};
     function sau(re) { var m = re.exec(b); return m ? m.index + m[0].length : -1; }
     function cuoiDong(i) { var j = b.indexOf('\n', i); return j < 0 ? b.length : j; }
+    if (!homNay) { var d = new Date(); homNay = d.getFullYear() + '-' + hai(d.getMonth() + 1) + '-' + hai(d.getDate()); }
 
-    // họ tên: sau "Họ và tên người bệnh:", dừng ở "Mã" + số, "Ngày sinh" hoặc hết dòng
-    var i = sau(/ho\s*va\s*ten(\s*nguoi\s*benh)?\s*[:;.]?\s*/);
+    // họ tên: sau "tên người bệnh:" – chữ "Họ và", "Địa chỉ" in ở mép trái phiếu (hay bị cong) thường bị đọc sai,
+    // còn "tên người bệnh" đọc được. Dừng ở "Mã", "Ngày sinh", "Phái", chữ có số ("Mã" đọc thành "M3…")
+    // hoặc chữ không viết hoa (rác sau tên; phiếu in hoa đầu mỗi tiếng của tên).
+    var i = sau(/ten\s*ng[a-z]{2,4}\s*b[a-z]{1,3}h\s*[:;.,]?\s*/), hetTen = -1;
+    if (i < 0) i = sau(/ho\s*va\s*ten\s*[:;.]?\s*/);
     if (i >= 0) {
-      var het = cuoiDong(i), dung = /\s(ma\s*[:;s.]?\s*\d|ngay\s*sinh|phai\s*:)/.exec(b.slice(i, het));
-      kq.ho_ten = sach(t.slice(i, dung ? i + dung.index : het).replace(/[^A-Za-zÀ-ỹĐđ\s]/g, ' '));
+      var ten = [];
+      hetTen = cuoiDong(i);
+      var dung = /\s(ma\s*[:;s.]?\s*\d|ngay\s*sinh|phai\s*:)/.exec(b.slice(i, hetTen));
+      t.slice(i, dung ? i + dung.index : hetTen).split(/\s+/).some(function (w) {
+        w = w.replace(/[^A-Za-zÀ-ỹĐđ0-9]/g, '');
+        if (!w) return ten.length > 0;
+        if (/\d/.test(w) || (ten.length && w.charAt(0) === w.charAt(0).toLowerCase())) return true;
+        ten.push(w);
+      });
+      kq.ho_ten = ten.join(' ');
     }
-    // ngày sinh: ngay sau chữ "Ngày sinh"
+    // ngày sinh: ngay sau chữ "Ngày sinh"; nhãn đọc mất thì lấy ngày dạng ngày/tháng/năm đầu tiên (ngày khám in bằng chữ)
     i = sau(/ngay\s*sinh\s*[:;.]?\s*/);
     if (i >= 0) kq.ngay_sinh = chuanNgay(t.slice(i, i + 16));
-    // địa chỉ: phần còn lại của dòng "Địa chỉ:"
+    var m = kq.ngay_sinh ? null : /(^|\D)(\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{4})(?!\d)/.exec(t);
+    if (m) kq.ngay_sinh = chuanNgay(m[2]);
+    // địa chỉ: phần còn lại của dòng "Địa chỉ:"; nhãn đọc sai thì lấy dòng ngay dưới dòng họ tên, bỏ 2 chữ đầu (nhãn đọc sai)
+    var dc = '';
     i = sau(/dia\s*chi\s*[:;.]?\s*/);
-    if (i >= 0) {
-      kq.dia_chi = sach(t.slice(i, cuoiDong(i)))
-        .replace(/\s*[;,]\s*(?=[;,])/g, '').replace(/\s*[;,]\s*/g, ', ').replace(/^[\s,.;:]+|[\s,.;:]+$/g, '');
+    if (i >= 0) dc = t.slice(i, cuoiDong(i));
+    else if (hetTen >= 0) {
+      var dong = b.slice(hetTen).split('\n').filter(function (x) { return x.trim(); })[0] || '';
+      if (!/noi\s*dung|kham\s*suc|so\s*tien/.test(dong)) {
+        var j = b.indexOf(dong, hetTen), w = t.slice(j, j + dong.length).trim().split(/\s+/);
+        dc = (w.length > 2 && w[0].length <= 4 && w[1].length <= 4 ? w.slice(2) : w).join(' ');
+      }
     }
-    // ngày khám = ngày in trên phiếu: "Ngày 30 tháng 11 năm 2026"
-    var m = /ngay\s*(\d{1,2})\s*thang\s*(\d{1,2})\s*nam\s*(\d{4})/.exec(b);
-    if (m && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12) kq.ngay_kham = m[3] + '-' + hai(+m[2]) + '-' + hai(+m[1]);
+    kq.dia_chi = catRac(sach(dc).replace(/\s*[;,]\s*(?=[;,])/g, '').replace(/\s*[;,]\s*/g, ', ')).replace(/^[\s,.;:]+|[\s,.;:]+$/g, '');
+    // ngày khám = ngày in trên phiếu: "Ngày 30 tháng 11 năm 2026"; năm bị che (ngón tay cầm phiếu) thì lấy năm nay
+    m = /ngay\s*(\d{1,2})\s*thang\s*(\d{1,2})\s*nam\s*(\d{4})?/.exec(b);
+    if (m && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12) {
+      var nam = m[3] ? +m[3] : +homNay.slice(0, 4), duoi = '-' + hai(+m[2]) + '-' + hai(+m[1]);
+      if (!m[3] && nam + duoi > homNay) nam--;
+      if (!m[3]) kq.canh.push('Không đọc được năm trên phiếu: ngày khám tạm lấy năm ' + nam + '.');
+      kq.ngay_kham = nam + duoi;
+      if (kq.ngay_kham > homNay || nam < +homNay.slice(0, 4) - 1) kq.canh.push('Ngày khám đọc ra ' + vnTuIso(kq.ngay_kham) + ': kiểm tra lại theo phiếu.');
+    }
     m = /so\s*phieu\s*[:;.]?\s*(\d{3,20})/.exec(b);
     if (m) kq.so_phieu = m[1];
+    // số đọc nhầm (2026 → 2076) thì ngày sinh rơi sau ngày khám
+    if (kq.ngay_sinh && isoTuVN(kq.ngay_sinh) > (kq.ngay_kham || homNay)) kq.canh.push('Ngày sinh ' + kq.ngay_sinh + ' sau ngày khám: máy đọc nhầm số, sửa lại theo phiếu.');
 
     if (!kq.ho_ten) kq.thieu.push('họ tên');
     if (!kq.ngay_sinh) kq.thieu.push('ngày sinh');

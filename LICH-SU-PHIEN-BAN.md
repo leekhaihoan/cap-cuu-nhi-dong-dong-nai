@@ -3,6 +3,17 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 1.6.1 – 03/12/2026
+
+**Sửa lỗi (Khám sức khỏe dịch vụ):** chụp phiếu thu mà không ra họ tên (bác sĩ báo kèm 2 ảnh, 03/12/2026).
+
+- **Nguyên nhân:** máy đọc đúng tên, nhưng các chữ nhãn in nhỏ ở mép trái phiếu ("Họ và", "Địa chỉ", "Ngày sinh") hay bị đọc sai khi phiếu cong hoặc chụp xa ("Họ và" → "=c sẽ", "Họ về"; "Địa chỉ" → "5e cït", "Đẹ chí"). Bộ tách cũ tìm họ tên theo chữ "Họ và tên" nên không thấy. Ngoài ra "Mã" hay bị đọc thành "M3…" làm tên dính số mã.
+- **Sửa (`kham-suc-khoe/tach.js`):** tìm họ tên theo "tên người bệnh" (phần này đọc ổn), dừng ở chữ có số hoặc chữ không viết hoa đầu (rác sau tên). Không thấy nhãn ngày sinh thì lấy ngày dạng ngày/tháng/năm đầu tiên trên phiếu (ngày khám in bằng chữ nên không nhầm); ngày bị dính số ("129/07/2026") thì bỏ trống, không đoán. Không thấy nhãn địa chỉ thì lấy dòng ngay dưới dòng họ tên; địa chỉ bỏ phần rác, số tiền, ngày, "Phái" bị đọc dính vào.
+- **Nhắc thêm (màu đỏ):** năm trên phiếu bị ngón tay che thì ngày khám tạm lấy năm nay và nhắc; ngày sinh sau ngày khám (vd 2026 đọc thành 2076) hoặc năm khám đọc ra quá cũ/tương lai thì nhắc sửa. Lời nhắc chụp lại ghi rõ: chụp gần, phiếu phẳng, đủ sáng, ngón tay không che chữ.
+- Đã thử phóng to ảnh (2560 px), đổi cách lọc ảnh: không ổn định (tốt cho ảnh này, kém cho ảnh kia) nên giữ cách thu ảnh cũ.
+
+**Đã thử:** 23/23 phép thử `tao-du-lieu/kiem-thu-ksk.html` (7 phép mới, chữ rác giống lỗi đọc thật, tên giả); đọc lại 2 ảnh bác sĩ gửi và ảnh phiếu 30/11 trên máy (ảnh không lưu, đã xóa bản chép): cả 3 ra đúng họ tên; ảnh 30/11 vẫn đủ 5 trường. Chưa thử trên iPhone thật.
+
 ## 1.6 – 01/12/2026
 
 **Có gì mới (Pha thuốc & liều kháng sinh nhi → khung Tính chỉ số người bệnh):**

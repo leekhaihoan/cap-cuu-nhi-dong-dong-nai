@@ -420,7 +420,7 @@ function layMayDoc() {
   }, function (e) { mayDoc = null; throw e; });
   return mayDoc;
 }
-// ảnh điện thoại rất lớn: thu nhỏ còn cạnh dài 2000 px cho đọc nhanh
+// ảnh điện thoại rất lớn: thu nhỏ còn cạnh dài 2000 px cho đọc nhanh (thử 12/2026: phóng to ảnh nhỏ không giúp đọc tốt hơn)
 function thuNho(file) {
   return new Promise(function (ok, hong) {
     var img = new Image(), url = URL.createObjectURL(file);
@@ -453,7 +453,8 @@ function xuLyAnh(i) {
     if ($('nenHop').hidden) return;   // người dùng đã bấm Dừng
     var kq = KSK.tachPhieu(r.data.text), canh = [];
     if (!kq.laKsk) canh.push({chu: 'Không thấy chữ "khám sức khỏe" trên phiếu: kiểm tra có đúng phiếu khám sức khỏe không.', do: true});
-    if (kq.thieu.length) canh.push({chu: 'Chưa đọc được: ' + kq.thieu.join(', ') + '. Gõ tay giúp, hoặc chụp lại rõ, thẳng hơn.'});
+    if (kq.thieu.length) canh.push({chu: 'Chưa đọc được: ' + kq.thieu.join(', ') + '. Gõ tay giúp, hoặc chụp lại: chụp gần (phiếu gần đầy khung), phiếu phẳng, đủ sáng, ngón tay không che chữ.'});
+    kq.canh.forEach(function (c) { canh.push({chu: c, do: true}); });
     canh.push({chu: 'Máy đọc có thể sai dấu, sai số: so với ảnh trước khi lưu.'});
     moPhieu({du: kq, anh: anh.url, canh: canh, thu: thu, xong: function () { URL.revokeObjectURL(anh.url); tiep(); }});
   }).catch(function (e) {
