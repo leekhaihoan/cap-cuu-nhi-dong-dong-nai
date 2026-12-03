@@ -10,7 +10,7 @@ Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục
 - Danh sách, bản in, hộp nhập/sửa, xem trước khi nhập Excel, file Excel xuất ra: cột Mã thay cột Địa chỉ. Ô Mã chỉ giữ chữ số.
 - Chụp phiếu: máy điền mã sau chữ "Mã" ở dòng họ tên (cả khi "Mã:" bị đọc thành "M3…", "Mãs…"; mất chữ "Mã" thì lấy số 8 chữ số trên dòng họ tên). Thiếu mã thì báo như các trường khác. Bỏ phần tách địa chỉ.
 - Nhập file Excel cũ: đọc cột "Mã" nếu có; cột địa chỉ bỏ qua.
-- **Máy chủ:** thêm cột `ma_bn` (chỉ chữ số, mặc định rỗng) vào bảng `kham_suc_khoe` – lệnh ở `kham-suc-khoe/supabase/thiet-lap.sql`, chạy được nhiều lần. Phải chạy trên dự án thật **trước khi đẩy trang**. Cột `dia_chi` giữ nguyên để không mất địa chỉ đã nhập trước đó (trang không hiện nữa).
+- **Máy chủ:** thêm cột `ma_bn` (chỉ chữ số, mặc định rỗng) vào bảng `kham_suc_khoe` – lệnh ở `kham-suc-khoe/supabase/thiet-lap.sql`, chạy được nhiều lần. **Đã chạy trên dự án thật ngày 03/12/2026** (trước khi đẩy trang); `kham-suc-khoe/supabase/thu-phan-quyen.sql` (tự hủy, thêm phép thử mã) cho kết quả đúng: người nhập lưu được mã, mã có chữ bị chặn, các quyền xem/sửa/xóa như cũ; từ ngoài: máy chủ nhận cột `ma_bn`, người chưa đăng nhập vẫn bị chặn. Cột `dia_chi` giữ nguyên để không mất địa chỉ đã nhập trước đó (trang không hiện nữa).
 
 **Đã thử:** 25/25 phép thử `tao-du-lieu/kiem-thu-ksk.html` (mã dính chữ, "M3…", mất chữ "Mã", số điện thoại cuối phiếu không bị lấy làm mã, Excel có/không có cột Mã); trang với máy chủ giả lập: thêm, sửa mã, chữ lẫn trong ô mã bị bỏ, xuất Excel đúng cột; khổ 1280 px.
 

@@ -14,8 +14,10 @@ begin
   -- được nhập
   perform set_config('request.jwt.claims', json_build_object('sub', n, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  insert into public.kham_suc_khoe (ho_ten, ngay_sinh, dia_chi, ngay_kham, so_phieu) values ('Thu Mot', '01/01/2019', 'Dia chi', '2026-11-02', '990001') returning id into id1;
-  kq := kq || 'nhap them: duoc';
+  insert into public.kham_suc_khoe (ho_ten, ma_bn, ngay_sinh, ngay_kham, so_phieu) values ('Thu Mot', '99000001', '01/01/2019', '2026-11-02', '990001') returning id into id1;
+  kq := kq || 'nhap them: duoc, ma ' || (select ma_bn from public.kham_suc_khoe where id = id1);
+  begin insert into public.kham_suc_khoe (ho_ten, ma_bn, ngay_kham) values ('Thu Ma', '99a', '2026-11-03'); kq := kq || ' | ma co chu: DUOC (SAI)';
+  exception when check_violation then kq := kq || ' | ma co chu: bi chan'; end;
   begin insert into public.kham_suc_khoe (ho_ten, ngay_kham, so_phieu) values ('Thu Hai', '2026-11-03', '990001'); kq := kq || ' | trung so phieu: DUOC (SAI)';
   exception when unique_violation then kq := kq || ' | trung so phieu: bi chan'; end;
   update public.kham_suc_khoe set ghi_chu = 'sua' where id = id1; get diagnostics c = row_count; kq := kq || ' | nhap sua: ' || c;
