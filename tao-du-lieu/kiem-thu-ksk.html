@@ -46,6 +46,21 @@ ghi(g.ma_bn === '99000004' && KSK.tachPhieu('tên người bệnh: Võ Văn Th�
 ghi(/kiểm tra lại/.test(KSK.tachPhieu('Ngày 03 tháng 12 năm 2020\nHọ và tên: A', '2026-12-03').canh.join(' ')), 'năm khám đọc ra quá cũ: nhắc kiểm tra');
 ghi(!KSK.tachPhieu(phieu, '2026-12-03').canh.length, 'phiếu đọc tốt: không có nhắc thừa');
 
+// đọc lại riêng vùng Mã, Ngày sinh (03/12/2026: lần đọc cả phiếu ra "n0: nên" thay cho mã, ngày sinh lệch xuống dòng dưới)
+var h = KSK.tachPhieu('=c sẽ tên người bệnh: Võ Văn Thử n0: nên\n5= c* !eng Bình, Thành Phố Đồng Nai 129/07/2026. Phái Nam\nkham suc khoe', '2026-12-03');
+KSK.boSung(h, 'at\nMã:99000021\nNgày sinh ; 20/07/2026\nPhái: Nam\n.: 8...', '2026-12-03');
+ghi(h.ma_bn === '99000021' && h.ngay_sinh === '20/07/2026' && h.thieu.join() === 'ngày khám', 'đọc lại vùng mã: điền mã, ngày sinh còn thiếu, bỏ khỏi danh sách thiếu');
+KSK.boSung(g, 'Mã:99000004\nNgày sinh: 27/10/2026', '2026-12-03');
+ghi(g.ngay_sinh === '27/10/2026' && !/sau ngày khám/.test(g.canh.join(' ')), 'đọc lại ra ngày sinh hợp lý: thay số đọc nhầm 2076, bỏ nhắc');
+KSK.boSung(g, '_ 4À mm,', '2026-12-03');
+ghi(g.ma_bn === '99000004' && g.ngay_sinh === '27/10/2026', 'đọc lại ra chữ rác: giữ kết quả lần đầu');
+var dongOcr = [{text: 'Phiếu thu', bbox: {x0: 300, y0: 50, x1: 900, y1: 90}, words: []},
+  {text: 'Họ và tên người bệnh: Võ Văn Thử Mã:99000021 Ngày sinh: 01/01/2020', bbox: {x0: 100, y0: 300, x1: 1100, y1: 340},
+    words: [{text: 'Họ', bbox: {x0: 100, y0: 305, x1: 130, y1: 335}}, {text: 'Thử', bbox: {x0: 500, y0: 305, x1: 560, y1: 335}}, {text: 'Mã:99000021', bbox: {x0: 600, y0: 305, x1: 760, y1: 335}}]}];
+var v = KSK.vungDongTen(dongOcr, 1280, 1000, 'Võ Văn Thử');
+ghi(v && v.x0 === 530 && v.x1 === 1280 && v.y0 === 270 && v.y1 === 400, 'vùng đọc lại: từ sau chữ cuối của tên tới mép phải, cao/thấp hơn dòng: ' + JSON.stringify(v));
+ghi(KSK.vungDongTen(dongOcr.slice(0, 1), 1280, 1000, 'X') === null && KSK.vungDongTen(undefined, 1, 1, '') === null, 'không thấy dòng họ tên: không đọc lại');
+
 ghi(KSK.chuanNgay('4/5/2022') === '04/05/2022' && KSK.chuanNgay('31/02/2016') === '' && KSK.chuanNgay('29/02/2024') === '29/02/2024' && KSK.chuanNgay('13/13/2020') === '', 'ngày: thêm số 0, chặn 31/02 và tháng 13, nhận 29/02 năm nhuận');
 ghi(KSK.isoTuVN('2/11/2026') === '2026-11-02' && KSK.vnTuIso('2026-11-02') === '02/11/2026', 'đổi qua lại ngày/tháng/năm và năm-tháng-ngày');
 ghi(KSK.ngayExcel(46327) === '01/11/2026' && KSK.ngayExcel('1/12/2020') === '01/12/2020', 'ô ngày Excel dạng số và dạng chữ');

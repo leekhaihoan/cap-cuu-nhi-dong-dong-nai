@@ -428,11 +428,29 @@ function thuNho(file) {
       var k = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
       c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      ok({canvas: c, url: url});
+      ok({canvas: c, url: url, img: img, k: k});
     };
     img.onerror = function () { URL.revokeObjectURL(url); hong(new Error('không mở được ảnh')); };
     img.src = url;
   });
+}
+// vùng v (toạ độ trên ảnh đã thu nhỏ) cắt từ ảnh gốc cho rõ, phóng/thu cho rộng khoảng 2000 px (phóng tối đa 3 lần)
+function catVung(anh, v) {
+  var x = v.x0 / anh.k, y = v.y0 / anh.k, r = (v.x1 - v.x0) / anh.k, h = (v.y1 - v.y0) / anh.k, k = Math.min(3, 2000 / r);
+  var c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = Math.round(r * k); c.height = Math.round(h * k);
+  g.imageSmoothingQuality = 'high'; g.drawImage(anh.img, x, y, r, h, 0, 0, c.width, c.height);
+  return c;
+}
+// đọc lại riêng vùng Mã, Ngày sinh bên phải dòng họ tên, chế độ "chữ rời" (psm 11): thử 12/2026 trên phiếu cong
+// đọc đúng cả hai trong khi lần đọc cả phiếu sai. Lỗi thì giữ kết quả lần đầu. Xong trả máy đọc về chế độ mặc định (6).
+function docLaiMa(w, anh, r, kq) {
+  var v = KSK.vungDongTen(r.data.lines, anh.canvas.width, anh.canvas.height, kq.ho_ten);
+  if (!v) return Promise.resolve(kq);
+  if ($('tienDo')) $('tienDo').textContent = 'Đang đọc lại mã, ngày sinh…';
+  var veMacDinh = function () { return w.setParameters({tessedit_pageseg_mode: '6'}).then(function () { return kq; }, function () { mayDoc = null; return kq; }); };
+  return w.setParameters({tessedit_pageseg_mode: '11'}).then(function () { return w.recognize(catVung(anh, v)); })
+    .then(function (r2) { KSK.boSung(kq, r2.data.text); }, function () {}).then(veMacDinh);
 }
 var hangAnh = [];
 $('nutAnh').addEventListener('click', function () { $('chonAnh').click(); });
@@ -444,14 +462,16 @@ function xuLyAnh(i) {
   if (i >= hangAnh.length) { dongHop(); hangAnh = []; return; }
   var thu = hangAnh.length > 1 ? 'ảnh ' + (i + 1) + '/' + hangAnh.length : '', tiep = function () { xuLyAnh(i + 1); };
   moHop('Đọc phiếu thu' + (thu ? ' – ' + thu : ''), '<p class="tien-do" id="tienDo">Đang mở ảnh…</p>', '<button type="button" class="nut" data-dong>Dừng</button>');
-  var anh;
+  var anh, may;
   thuNho(hangAnh[i]).then(function (a) {
     anh = a;
     if ($('tienDo')) $('tienDo').textContent = 'Đang đọc chữ…';
     return layMayDoc();
-  }).then(function (w) { return w.recognize(anh.canvas); }).then(function (r) {
-    if ($('nenHop').hidden) return;   // người dùng đã bấm Dừng
-    var kq = KSK.tachPhieu(r.data.text), canh = [];
+  }).then(function (w) { may = w; return w.recognize(anh.canvas); }).then(function (r) {
+    return $('nenHop').hidden ? null : docLaiMa(may, anh, r, KSK.tachPhieu(r.data.text));
+  }).then(function (kq) {
+    if (!kq || $('nenHop').hidden) return;   // người dùng đã bấm Dừng
+    var canh = [];
     if (!kq.laKsk) canh.push({chu: 'Không thấy chữ "khám sức khỏe" trên phiếu: kiểm tra có đúng phiếu khám sức khỏe không.', do: true});
     if (kq.thieu.length) canh.push({chu: 'Chưa đọc được: ' + kq.thieu.join(', ') + '. Gõ tay giúp, hoặc chụp lại: chụp gần (phiếu gần đầy khung), phiếu phẳng, đủ sáng, ngón tay không che chữ.'});
     kq.canh.forEach(function (c) { canh.push({chu: c, do: true}); });

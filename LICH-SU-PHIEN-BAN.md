@@ -3,6 +3,15 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 1.7.1 – 03/12/2026
+
+**Sửa lỗi (Khám sức khỏe dịch vụ):** khoa báo chụp phiếu "không đọc được Mã với ngày sinh".
+
+- **Nguyên nhân:** Mã và Ngày sinh in ở nửa phải dòng họ tên. Phiếu cong làm nửa phải dòng lệch xuống, chữ nhỏ, nên khi đọc cả phiếu máy đọc sai ("Mã:26098274" thành "n0: nên") hoặc ghép ngày sinh vào dòng địa chỉ ("129/07/2026").
+- **Sửa:** sau lần đọc cả phiếu, trang tìm dòng "tên người bệnh", cắt vùng từ sau tên tới mép phải (cao hơn, thấp hơn dòng để bù phiếu cong) **từ ảnh gốc**, phóng cho rộng khoảng 2000 px, đọc lại ở chế độ "chữ rời" (Tesseract psm 11), rồi lấy Mã, Ngày sinh từ lần đọc lại này (ưu tiên hơn lần đầu; đọc lại ra rác thì giữ lần đầu). Xong trả máy đọc về chế độ mặc định. Mỗi ảnh lâu thêm khoảng 1 giây trên máy tính. Mã nguồn: `KSK.vungDongTen`, `KSK.boSung` (`kham-suc-khoe/tach.js`), `docLaiMa`, `catVung` (`kham-suc-khoe/index.html`).
+
+**Đã thử:** 30/30 phép thử `tao-du-lieu/kiem-thu-ksk.html` (5 phép mới); đọc 2 ảnh phiếu thật bác sĩ gửi bằng đúng hàm của trang (ảnh chỉ trên máy, đã xóa bản chép): phiếu 03/12 trước ra thiếu cả Mã lẫn Ngày sinh, nay đúng cả hai ("26098274", "20/07/2026"); phiếu 30/11 vẫn đúng đủ trường; lần đọc ảnh sau vẫn ở chế độ mặc định. Chưa thử trên iPhone thật (máy yếu hơn thì lâu hơn).
+
 ## 1.7 – 03/12/2026
 
 **Có gì mới (Khám sức khỏe dịch vụ), theo yêu cầu 03/12/2026:** bỏ cột **Địa chỉ**, thay bằng cột **Mã** (mã người bệnh in trên phiếu thu, vd "Mã:26098274") đặt giữa Họ và tên và Ngày sinh.
