@@ -4,29 +4,52 @@
 var CC = (function () {
   'use strict';
 
-  // Quy tắc tính giờ (bác sĩ đưa 15/12/2026): ký hiệu → {cột: số giờ}. Không có trong bảng = chưa có quy tắc, báo để người dùng xem.
-  var QUY_TAC = {};
-  function qt(ds, gio) { ds.split(',').forEach(function (k) { QUY_TAC[khoa(k)] = gio; }); }
+  var COT = ['N', 'L', 'J', 'H', 'I', 'K'];
   function khoa(k) {   // so ký hiệu không phân biệt hoa thường, dấu (Ố = O, CÔ = CO), khoảng trắng
     k = String(k || '').normalize ? String(k || '').normalize('NFD') : String(k || '');
-    return k.replace(/[̀-ͯ\s]/g, '').replace(/[đĐ]/g, 'D').toUpperCase();
+    return k.replace(/[\u0300-\u036f\s]/g, '').replace(/[đĐ]/g, 'D').toUpperCase();
   }
-  qt('TN,+,Tr,TD,TN/TD', {N: 8});
-  qt('H', {L: 8});
-  qt('-/H,H/-', {N: 4, L: 4});
-  qt('NL,-/', {});
-  qt('RT', {J: 8});
-  qt('-/RT,RT/-', {N: 4, J: 4});
-  qt('P', {H: 8});
-  qt('-/P,P/-', {N: 4, H: 4});
-  qt('Ts,Vs,CÔ,O,DS', {I: 8});
-  qt('No', {K: 8});
-  qt('O/-,-/O', {N: 4, I: 4});
-  // ngày có trực đêm (TD) ghép với ký hiệu khác: phần kia tính như thường + 8 giờ N cho phiên trực (bác sĩ chọn 15/12/2026)
-  qt('H/TD,-/H/TD', {L: 4, N: 8});
-  qt('RT/TD', {J: 8, N: 8});
-  qt('P/TD', {H: 8, N: 8});
-  var COT = ['N', 'L', 'J', 'H', 'I', 'K'];
+  // Quy tắc mặc định (bác sĩ đưa 15/12/2026): mỗi dòng = các ký hiệu → số giờ cộng vào từng cột cho mỗi ngày.
+  // Từ bản 1.9 quy tắc lưu trên máy chủ, người được quyền sửa ngay trong trang; máy chủ chưa có thì dùng bảng này.
+  var MAC_DINH = [
+    {ky: 'TN, +, Tr, TD, TN/TD', gio: {N: 8}},
+    {ky: 'H', gio: {L: 8}},
+    {ky: '-/H, H/-', gio: {N: 4, L: 4}},
+    {ky: 'NL, -/', gio: {}},
+    {ky: 'RT', gio: {J: 8}},
+    {ky: '-/RT, RT/-', gio: {N: 4, J: 4}},
+    {ky: 'P', gio: {H: 8}},
+    {ky: '-/P, P/-', gio: {N: 4, H: 4}},
+    {ky: 'Ts, Vs, CÔ, O, DS', gio: {I: 8}},
+    {ky: 'No', gio: {K: 8}},
+    {ky: 'O/-, -/O', gio: {N: 4, I: 4}},
+    // ngày có trực đêm (TD) ghép với ký hiệu khác: phần kia tính như thường + 8 giờ N cho phiên trực (bác sĩ chọn 15/12/2026)
+    {ky: 'H/TD, -/H/TD', gio: {L: 4, N: 8}},
+    {ky: 'RT/TD', gio: {J: 8, N: 8}},
+    {ky: 'P/TD', gio: {H: 8, N: 8}}
+  ];
+  // dòng quy tắc → {bang: {khóa ký hiệu: {cột: giờ}}, loi: [...]}. Kiểm cả quy tắc tải từ máy chủ: chỉ nhận 6 cột, giờ 0–24, ký hiệu không trùng.
+  function lapBang(dong) {
+    var bang = {}, loi = [], o = {};
+    if (!Array.isArray(dong)) return {bang: bang, loi: ['Quy tắc không đúng dạng.']};
+    dong.forEach(function (d, i) {
+      var g = {}, gio = d && d.gio || {};
+      COT.forEach(function (c) {
+        if (gio[c] === '' || gio[c] == null) return;
+        var v = Number(String(gio[c]).replace(',', '.'));
+        if (!(v >= 0 && v <= 24)) loi.push('Dòng ' + (i + 1) + ': giờ cột ' + c + ' phải là số từ 0 đến 24.');
+        else if (v) g[c] = v;
+      });
+      String(d && d.ky || '').split(',').forEach(function (k) {
+        var kk = khoa(k);
+        if (!kk) return;
+        if (o[kk]) loi.push('Ký hiệu "' + k.trim() + '" có ở cả dòng ' + o[kk] + ' và dòng ' + (i + 1) + '.');
+        else { o[kk] = i + 1; bang[kk] = g; }
+      });
+    });
+    return {bang: bang, loi: loi};
+  }
+  var QUY_TAC = lapBang(MAC_DINH).bang;
 
   // ghép các mẩu chữ (pdf.js tách chữ ở ký tự có dấu) theo thứ tự đọc; hở > 1 điểm thì thêm dấu cách
   function ghep(ds, cach) {
@@ -79,11 +102,12 @@ var CC = (function () {
     return kq;
   }
 
-  // ký hiệu theo ngày → giờ từng cột; ký hiệu chưa có quy tắc thì không tính, ghi vào la
-  function tinhGio(ngay) {
+  // ký hiệu theo ngày → giờ từng cột (bang = lapBang(...).bang, mặc định QUY_TAC); ký hiệu chưa có quy tắc thì không tính, ghi vào la
+  function tinhGio(ngay, bang) {
     var g = {N: 0, L: 0, J: 0, H: 0, I: 0, K: 0}, la = [];
+    bang = bang || QUY_TAC;
     Object.keys(ngay).forEach(function (d) {
-      var q = QUY_TAC[khoa(ngay[d])];
+      var q = bang[khoa(ngay[d])];
       if (!q) { la.push({ngay: +d, kh: ngay[d]}); return; }
       Object.keys(q).forEach(function (c) { g[c] += q[c]; });
     });
@@ -107,6 +131,6 @@ var CC = (function () {
     return dsExcel.filter(function (e) { return !daDung[e.dong]; });
   }
 
-  return {QUY_TAC: QUY_TAC, COT: COT, khoa: khoa, docBang: docBang, tinhGio: tinhGio, ghepTen: ghepTen, ghep: ghep};
+  return {MAC_DINH: MAC_DINH, lapBang: lapBang, QUY_TAC: QUY_TAC, COT: COT, khoa: khoa, docBang: docBang, tinhGio: tinhGio, ghepTen: ghepTen, ghep: ghep};
 })();
 if (typeof module !== 'undefined') module.exports = CC;

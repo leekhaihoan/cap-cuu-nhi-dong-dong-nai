@@ -1,6 +1,6 @@
 /* Khung chung cho mọi công cụ: đầu trang (logo, tên khoa), chân trang, danh sách công cụ và vài hàm dùng chung.
    Thêm công cụ mới: tạo thư mục <ten-cong-cu>/index.html theo mẫu tra-icd/index.html, rồi thêm một dòng vào CONG_CU. */
-var PHIEN_BAN = '1.8', NGAY_PHIEN_BAN = '15/12/2026';
+var PHIEN_BAN = '1.9', NGAY_PHIEN_BAN = '15/12/2026';
 
 var CONG_CU = [
   {id: 'tra-icd', ten: 'Tra mã ICD-10', duong: 'tra-icd/',
@@ -16,7 +16,7 @@ var CONG_CU = [
     mo: 'Chụp phiếu thu để máy điền họ tên, mã, ngày sinh, ngày khám; danh sách và số ca từng tháng, xuất Excel.',
     hinh: '<path fill-rule="evenodd" d="M9 2h6v2h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3zm0 2v2h6V4zm2 6v3H8v2h3v3h2v-3h3v-2h-3v-3z"/>'},
   {id: 'cham-cong', ten: 'Tính % thời gian chuyên môn', duong: 'cham-cong/',
-    mo: 'Đọc bảng chấm công (PDF), cộng giờ theo ký hiệu từng ngày và điền vào bảng thống kê (Excel) theo công văn 9072/BYT-TCCB; giữ nguyên công thức của bảng.',
+    mo: 'Đọc bảng chấm công (PDF), cộng giờ theo ký hiệu từng ngày (quy tắc sửa được) và điền vào bảng thống kê (Excel) theo công văn 9072/BYT-TCCB; giữ nguyên công thức của bảng. Cần tài khoản được cấp quyền.',
     hinh: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-1 3h2v5.4l3.6 2.1-1 1.7L11 13.6z"/>'}
 ];
 

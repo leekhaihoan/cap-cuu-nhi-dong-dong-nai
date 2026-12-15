@@ -3,6 +3,18 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 1.9 – 15/12/2026
+
+**Có gì mới (Tính % thời gian chuyên môn), theo yêu cầu 15/12/2026:** tùy chỉnh quy tắc tính giờ theo ký hiệu, và giới hạn người dùng theo tài khoản.
+
+- **Phải đăng nhập** (cùng tài khoản với Lịch làm việc tuần, Khám sức khỏe) và được cấp quyền. Quản trị viên cấp ở mục **Tài khoản** của trang Lịch tuần, cột mới **Tính % chuyên môn**: Không / **Dùng** (đọc bảng chấm công, điền Excel, xem quy tắc) / **Sửa quy tắc**. Quản trị viên luôn sửa được; mặc định mọi tài khoản khác là Không. Tạo tài khoản hàng loạt: thêm trường thứ 5 (`dung`, `sua`).
+- Mục **Quy tắc tính giờ theo ký hiệu** (cuối trang): người có quyền sửa bấm **Sửa quy tắc** → mỗi dòng là các ký hiệu (cách nhau dấu phẩy) và số giờ cho từng cột N, L, J, H, I, K; thêm, xóa dòng, **Lấy lại quy tắc mặc định**, **Lưu quy tắc**. Máy báo ký hiệu trùng ở hai dòng, giờ không phải số hoặc ngoài 0–24. Lưu xong bảng kết quả đang mở tự tính lại.
+- Quy tắc lưu trên máy chủ của khoa (một bản chung cho mọi người). Hai máy cùng sửa: máy lưu sau không ghi đè mà được báo tải bản mới. Chưa ai sửa thì dùng đúng quy tắc của bản 1.8.
+- Đăng xuất thì bỏ luôn hai file và kết quả đang mở trên máy đó. Hai file vẫn chỉ đọc trên máy, không gửi lên.
+- **Máy chủ:** cột `cc` trong `nhan_su`, bảng `cc_quy_tac`, hàm `private.quyen_cc()` (`cham-cong/supabase/thiet-lap.sql`); hàm `tai-khoan` nhận thêm `cc`. Trang đăng nhập dùng chung (`lich-tuan/may-chu.js`) đọc `nhan_su?select=*` để thêm cột quyền không làm hỏng trang cũ.
+
+**Đã thử:** 36/36 phép thử `tao-du-lieu/kiem-thu-cc.html` (4 phép mới: quy tắc mặc định, quy tắc tự đặt có giờ thập phân và ký hiệu có dấu, báo lỗi, dữ liệu hỏng từ máy chủ). Với máy chủ giả lập: tạo 3 tài khoản Dùng / Sửa quy tắc / Không ở mục Tài khoản, đổi quyền bằng ô chọn; người Không bị chặn (vẫn giữ đăng nhập), người Dùng không thấy nút sửa và máy chủ từ chối sửa/thêm, người Sửa quy tắc lưu được; hai máy cùng sửa; lấy lại mặc định; bắt đổi mật khẩu lần đầu; đăng xuất xóa file đang mở. File thật tháng 11 (chỉ trên máy): kết quả với quy tắc mặc định giống hệt bản 1.8 (28 người, 27 được điền, 24 đạt); đổi quy tắc H thì bảng tự tính lại. Khổ 1280 và 375 px.
+
 ## 1.8 – 15/12/2026
 
 **Có gì mới:** công cụ **Tính % thời gian chuyên môn** (`cham-cong/`) theo công văn 9072/BYT-TCCB, bác sĩ yêu cầu 15/12/2026.

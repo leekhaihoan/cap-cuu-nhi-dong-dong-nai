@@ -72,14 +72,15 @@ var MC = (function () {
       phien = null; nhanToken(j); return toi();
     });
   }
-  // thông tin của người đang đăng nhập; lỗi nếu chưa được cấp quyền hoặc đã bị khóa
+  // thông tin của người đang đăng nhập; lỗi nếu chưa được cấp quyền hoặc đã bị khóa. select=* để thêm cột quyền mới không làm hỏng trang cũ
   function toi() {
-    return api('GET', '/rest/v1/nhan_su?select=ho_ten,ma_dang_nhap,vai_tro,ksk,hoat_dong,phai_doi_mk&user_id=eq.' + encodeURIComponent(phien.uid)).then(function (r) {
+    return api('GET', '/rest/v1/nhan_su?select=*&user_id=eq.' + encodeURIComponent(phien.uid)).then(function (r) {
       var e;
       if (!r || !r.length) { e = new Error('Tài khoản này chưa được cấp quyền xem lịch. Xin báo quản trị viên.'); e.tuChoi = true; throw e; }
       if (r[0].hoat_dong === false) { e = new Error('Tài khoản này đã bị khóa. Xin báo quản trị viên.'); e.tuChoi = true; throw e; }
       phien.ten = r[0].ho_ten; phien.vaiTro = r[0].vai_tro; phien.ma = r[0].ma_dang_nhap; phien.phaiDoi = !!r[0].phai_doi_mk;
       phien.ksk = r[0].vai_tro === 'admin' ? 'nhap' : (r[0].ksk || '');   // quyền ở công cụ Khám sức khỏe
+      phien.cc = r[0].vai_tro === 'admin' ? 'sua' : (r[0].cc || '');      // quyền ở công cụ Tính % thời gian chuyên môn
       ghiPhien();
       return phien;
     });

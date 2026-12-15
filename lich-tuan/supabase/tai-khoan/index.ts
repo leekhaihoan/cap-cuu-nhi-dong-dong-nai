@@ -13,6 +13,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const DOMAIN = "lichcapcuu.invalid";
 const VAI_TRO = ["xep", "xem"]; // quản trị viên không tạo thêm qua đây
 const KSK = ["", "xem", "nhap"]; // quyền ở mục Khám sức khỏe: không / xem / nhập
+const CC = ["", "dung", "sua"]; // quyền ở công cụ Tính % thời gian chuyên môn: không / dùng / dùng + sửa quy tắc (từ bản 1.9)
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -91,7 +92,7 @@ Deno.serve(async (req: Request) => {
   // ---- quản trị viên ----
   if (viec === "danh-sach") {
     const { data: dong, error } = await admin.from("nhan_su")
-      .select("user_id, ho_ten, ma_dang_nhap, vai_tro, ksk, hoat_dong, phai_doi_mk, tao_luc").order("tao_luc");
+      .select("user_id, ho_ten, ma_dang_nhap, vai_tro, ksk, cc, hoat_dong, phai_doi_mk, tao_luc").order("tao_luc");
     if (error) return traLoi(500, { error: error.message });
     const nguoi = new Map<string, { last_sign_in_at?: string }>();
     for (let trang = 1; trang <= 10; trang++) {
@@ -111,6 +112,8 @@ Deno.serve(async (req: Request) => {
     const vaiTro = String(body.vai_tro ?? "");
     const ksk = String(body.ksk ?? "");
     if (!KSK.includes(ksk)) return traLoi(400, { error: "Quyền khám sức khỏe không hợp lệ." });
+    const cc = String(body.cc ?? "");
+    if (!CC.includes(cc)) return traLoi(400, { error: "Quyền tính % chuyên môn không hợp lệ." });
     const pw = String(body.password ?? "");
     if (!hoTen) return traLoi(400, { error: "Thiếu họ tên." });
     if (!/^[a-z0-9._-]{2,40}$/.test(ma)) return traLoi(400, { error: "Mã đăng nhập chỉ gồm chữ không dấu, số, dấu chấm, gạch (2–40 ký tự)." });
@@ -132,7 +135,7 @@ Deno.serve(async (req: Request) => {
       return traLoi(400, { error: /already|registered|exists/i.test(m) ? "Mã đăng nhập " + ma + " đã có." : "Không tạo được tài khoản: " + m });
     }
     const { error: e2 } = await admin.from("nhan_su").insert({
-      user_id: moi.user.id, ho_ten: hoTen, ma_dang_nhap: ma, vai_tro: vaiTro, ksk, phai_doi_mk: true,
+      user_id: moi.user.id, ho_ten: hoTen, ma_dang_nhap: ma, vai_tro: vaiTro, ksk, cc, phai_doi_mk: true,
     });
     if (e2) {
       await admin.auth.admin.deleteUser(moi.user.id); // không để lại tài khoản lửng
@@ -163,6 +166,10 @@ Deno.serve(async (req: Request) => {
     if (body.ksk !== undefined) {
       if (!KSK.includes(String(body.ksk))) return traLoi(400, { error: "Quyền khám sức khỏe không hợp lệ." });
       sua.ksk = String(body.ksk);
+    }
+    if (body.cc !== undefined) {
+      if (!CC.includes(String(body.cc))) return traLoi(400, { error: "Quyền tính % chuyên môn không hợp lệ." });
+      sua.cc = String(body.cc);
     }
     if (body.hoat_dong !== undefined) sua.hoat_dong = !!body.hoat_dong;
     const { error } = await admin.from("nhan_su").update(sua).eq("user_id", userId);

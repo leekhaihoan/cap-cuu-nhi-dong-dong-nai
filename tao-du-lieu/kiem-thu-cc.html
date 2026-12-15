@@ -69,6 +69,18 @@ ghi(g({1: 'ts', 2: 'Ố', 3: 'cô', 4: 'tn / td'}) === 'N8 L0 J0 H0 I24 K0', 'kh
 ghi(g({1: 'Abc', 2: 'TN'}) === 'N8 L0 J0 H0 I0 K0 la:Abc', 'ký hiệu lạ: không tính, báo ra');
 ghi(g(p2.ngay) === 'N40 L0 J8 H8 I0 K0 la:Abc', 'tính giờ cả dòng người 2 từ bảng đọc được');
 
+/* ---------- quy tắc tùy chỉnh (bản 1.9) ---------- */
+var md = CC.lapBang(CC.MAC_DINH);
+ghi(!md.loi.length && Object.keys(md.bang).length === 28 && JSON.stringify(md.bang) === JSON.stringify(CC.QUY_TAC), 'quy tắc mặc định: 28 ký hiệu, không lỗi, giống bảng dùng khi máy chủ chưa có quy tắc');
+var tu = CC.lapBang([{ky: 'TN, Tr', gio: {N: '8'}}, {ky: 'Hội, hn', gio: {L: '2,5', N: 4, Z: 99}}, {ky: '  ', gio: {}}, {ky: 'NL', gio: {N: ''}}]);
+function g2(nd) { var t = CC.tinhGio(nd, tu.bang); return CC.COT.map(function (c) { return c + t.gio[c]; }).join(' ') + (t.la.length ? ' la:' + t.la.map(function (x) { return x.kh; }).join(',') : ''); }
+ghi(!tu.loi.length && g2({1: 'TN', 2: 'hội', 3: 'HN', 4: 'NL', 5: 'H'}) === 'N16 L5 J0 H0 I0 K0 la:H',
+  'quy tắc tự đặt: giờ có dấu phẩy thập phân, ký hiệu có dấu tiếng Việt, bỏ cột lạ (Z), dòng trống; ký hiệu bị bỏ khỏi quy tắc (H) thành ký hiệu lạ: ' + g2({1: 'TN', 2: 'hội', 3: 'HN', 4: 'NL', 5: 'H'}));
+var sai = CC.lapBang([{ky: 'TN, Tr', gio: {N: 8}}, {ky: 'tr', gio: {N: 25}}, {ky: 'X', gio: {L: 'tám'}}, {ky: 'Y', gio: {K: -1}}]);
+ghi(sai.loi.length === 4 && /"tr" có ở cả dòng 1 và dòng 2/.test(sai.loi.join(' ')) && /Dòng 2: giờ cột N/.test(sai.loi[0]) && /Dòng 3: giờ cột L/.test(sai.loi.join(' ')) && /Dòng 4: giờ cột K/.test(sai.loi.join(' ')),
+  'báo lỗi: ký hiệu trùng ở hai dòng (không phân biệt hoa thường), giờ > 24, giờ không phải số, giờ âm: ' + sai.loi.join(' | '));
+ghi(CC.lapBang({a: 1}).loi.length === 1 && CC.lapBang(null).loi.length === 1, 'dữ liệu quy tắc trên máy chủ không phải danh sách: báo lỗi (trang quay về quy tắc mặc định)');
+
 /* ---------- ghép tên với file Excel ---------- */
 var ng = [{ten: 'Võ Văn Thử'}, {ten: 'Tran Thi Gia'}, {ten: 'Nguyễn Thị Mẫu'}, {ten: 'Nguyễn Thị Mẫu'}, {ten: 'Người Lạ'}];
 var con = CC.ghepTen(ng, [{ten: 'Võ  Văn Thử'.normalize('NFD'), dong: 11}, {ten: 'Trần Thị Giả', dong: 12}, {ten: 'Nguyễn Thị Mẫu', dong: 13}, {ten: 'Đỗ Không Có', dong: 14}]);
