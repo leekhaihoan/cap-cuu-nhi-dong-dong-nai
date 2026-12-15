@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><title>Kiểm thử tính % thời gian chuyên môn</title>
+<style>body{font:15px/1.5 Segoe UI,Arial,sans-serif;margin:20px}.d{color:#0a7a32}.s{color:#c62828;font-weight:700}</style></head>
+<body>
+<h1>Kiểm thử công cụ Tính % thời gian chuyên môn</h1>
+<p>Mở qua máy chủ thử rồi vào <code>/tao-du-lieu/kiem-thu-cc.html</code> (cần mạng để tải JSZip). Sau mỗi lần sửa <code>cham-cong/tinh.js</code> hay <code>cham-cong/excel.js</code>, mở lại trang này: mọi dòng phải xanh.
+Chữ mẫu dựng theo vị trí chữ trong file PDF chấm công thật (Mẫu C01a-HD, pdf.js tách chữ ở ký tự có dấu, ô xuống dòng), tên là tên giả.</p>
+<ol id="kq"></ol>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="../cham-cong/tinh.js"></script>
+<script src="../cham-cong/excel.js"></script>
+<script>
+var dem = {dat: 0, sai: 0};
+function ghi(ok, t) { var li = document.createElement('li'); li.className = ok ? 'd' : 's'; li.textContent = (ok ? 'ĐẠT – ' : 'SAI – ') + t; document.getElementById('kq').appendChild(li); dem[ok ? 'dat' : 'sai']++; }
+function xong() {
+  var p = document.createElement('p');
+  p.innerHTML = '<b>' + dem.dat + ' đạt, ' + dem.sai + ' sai.</b>'; p.className = dem.sai ? 's' : 'd';
+  document.body.insertBefore(p, document.getElementById('kq'));
+}
+
+/* ---------- đọc bảng chấm công ---------- */
+function o(s, x, y, w) { return {s: s, x: x, y: y, w: w || s.length * 5}; }
+function cotNgay(d) { return 189.7 + 18 * (d - 1); }        // vị trí số ngày 01…31 như file thật
+var it = [o('Thá', 383.1, 65.4, 17.9), o('ng 11 năm 2026', 401.1, 65.4, 74), o('TT', 33, 115.3, 18), o('H', 88.1, 115.3, 10.5), o('Ọ', 98.7, 115.3, 10.5), o('TÊN', 112.3, 115.3, 27.7)];
+for (var d = 1; d <= 31; d++) it.push(o((d < 10 ? '0' : '') + d, cotNgay(d), 124.6, 10.6));
+for (d = 1; d <= 34; d++) it.push(o(String(d), 192 + 18 * (d - 1), 159.6, d < 10 ? 4.7 : 9.5));   // hàng mã cột 1…34 (có nhiều số 2 chữ số)
+it.push(o('A', 38.5, 159.6, 6.8), o('B', 110.8, 159.6, 6.3), o('. BIÊN CH', 54, 171.6, 44), o('Ế', 98.7, 171.6, 6));
+// người 1: tên bị tách ở ký tự có dấu; ô "-/H" tách 2 mẩu; ô ngày 23 xuống dòng "-/H/T" + "D"; cột Số công (21,0) không tính
+it.push(o('1', 41.4, 191.3, 4.7), o('Võ V', 60, 194.8, 21), o('ă', 81.2, 194.8, 5), o('n Th', 86.4, 194.8, 21), o('ử', 107.5, 194.8, 5));
+it.push(o('-', 208, 194.6, 2.4), o('/H', 210.4, 194.6, 8), o('H/TD', 276.3, 194.6, 14), o('TD', 424.1, 194.6, 10));
+it.push(o('-', 582.7, 194.5, 2.4), o('/H/T', 585.1, 194.5, 13), o('D', 588.3, 203.1, 5), o('NL', 605.2, 194.6, 10), o('21,0', 754.1, 194.5, 15));
+// người 2
+it.push(o('2', 41.4, 216.3, 4.7), o('Tr', 60, 219.7, 8), o('ầ', 68, 219.7, 5), o('n Th', 73.3, 219.7, 21), o('ị', 94.5, 219.7, 3), o('Gi', 99.5, 219.7, 8), o('ả', 107.6, 219.7, 5));
+[2, 3, 4].forEach(function (d) { it.push(o('+', cotNgay(d) + 2.5, 221.3, 5)); });
+it.push(o('RT/T', cotNgay(5) - 3, 219.4, 15), o('D', cotNgay(5) + 2.5, 228, 5), o('P/TD', cotNgay(6) - 1.5, 219.4, 14), o('-/', cotNgay(9), 219.4, 6), o('Abc', cotNgay(10), 219.4, 12));
+// người số 10 (TT 2 chữ số)
+it.push(o('10', 39, 234.1, 9.5), o('Lê Văn Mẫu', 60, 237.5, 50), o('Ts', cotNgay(1), 237.2, 8), o('ố', cotNgay(2) + 3, 237.2, 5), o('No', cotNgay(3), 237.2, 9));
+var trang1 = {items: it};
+// trang 2: mục hợp đồng; phần chú thích "- Lương thời gian +" bên dưới không được tính cho người cuối
+var it2 = [];
+for (d = 1; d <= 31; d++) it2.push(o((d < 10 ? '0' : '') + d, cotNgay(d), 124.6, 10.6));
+it2.push(o('. H', 54, 235, 14), o('ỢP ĐỒNG NGOÀI QUỸ LƯƠNG', 68, 235, 120));
+it2.push(o('1', 41.4, 253.3, 4.7), o('Hoàng Th', 60, 256.6, 42), o('ị', 102.3, 256.6, 3), o('Thử', 107.5, 256.6, 15), o('Tr', cotNgay(1) + 2, 256.4, 8), o('+', cotNgay(2) + 2.5, 258.3, 5));
+it2.push(o('Ký hi', 31.6, 277.9, 27), o('ệ', 58.8, 277.9, 5), o('u ch', 64, 277.9, 20), o('-', 48, 301, 3), o('Lương th', 54.1, 301, 39), o('+', 150, 301, 5), o('-', 186, 301, 3), o('H', 192, 301, 6));
+var b = CC.docBang([trang1, {items: it2}]);
+ghi(!b.loi && b.thang === 11 && b.nam === 2026, 'đọc tháng 11/2026 ở đầu bảng');
+ghi(b.nguoi.length === 4 && b.nguoi.map(function (p) { return p.tt; }).join() === '1,2,10,1', 'đủ 4 người, theo số TT (có TT 2 chữ số, mục hợp đồng đánh số lại): ' + b.nguoi.map(function (p) { return p.tt + ' ' + p.ten; }).join('; '));
+var p1 = b.nguoi[0], p2 = b.nguoi[1], p3 = b.nguoi[2], p4 = b.nguoi[3];
+ghi(p1.ten === 'Võ Văn Thử' && p2.ten === 'Trần Thị Giả' && p3.ten === 'Lê Văn Mẫu', 'ghép lại tên bị tách ở ký tự có dấu');
+ghi(p1.ngay[2] === '-/H' && p1.ngay[6] === 'H/TD' && p1.ngay[14] === 'TD' && p1.ngay[23] === '-/H/TD' && p1.ngay[24] === 'NL' && Object.keys(p1.ngay).length === 5,
+  'ký hiệu đúng ngày; ô tách mẩu và ô xuống dòng được ghép; cột số công không tính: ' + JSON.stringify(p1.ngay));
+ghi(p2.ngay[5] === 'RT/TD' && !p2.ngay[11], 'ô "RT/T" + "D" xuống dòng thuộc đúng người, không lấn sang người sau');
+ghi(p4.ten === 'Hoàng Thị Thử' && Object.keys(p4.ngay).join() === '1,2', 'người cuối trang: không lấy ký hiệu trong phần chú thích "- Lương thời gian +"');
+ghi(CC.docBang([{items: [o('abc', 10, 10)]}]).loi !== '', 'file không phải bảng chấm công: báo lỗi');
+
+/* ---------- tính giờ ---------- */
+function g(nd) { var t = CC.tinhGio(nd); return CC.COT.map(function (c) { return c + t.gio[c]; }).join(' ') + (t.la.length ? ' la:' + t.la.map(function (x) { return x.kh; }).join(',') : ''); }
+ghi(g({1: 'TN', 2: '+', 3: 'Tr', 4: 'TD', 5: 'TN/TD'}) === 'N40 L0 J0 H0 I0 K0', 'TN, +, Tr, TD, TN/TD: 8 giờ N');
+ghi(g({1: 'H', 2: '-/H', 3: 'H/-'}) === 'N8 L16 J0 H0 I0 K0', 'H 8 giờ L; -/H, H/- 4 giờ N + 4 giờ L');
+ghi(g({1: 'NL', 2: '-/'}) === 'N0 L0 J0 H0 I0 K0', 'NL, -/ không tính giờ');
+ghi(g({1: 'RT', 2: '-/RT', 3: 'RT/-'}) === 'N8 L0 J16 H0 I0 K0', 'RT 8 giờ J; -/RT, RT/- 4 giờ N + 4 giờ J');
+ghi(g({1: 'P', 2: '-/P', 3: 'P/-'}) === 'N8 L0 J0 H16 I0 K0', 'P 8 giờ H; -/P, P/- 4 giờ N + 4 giờ H');
+ghi(g({1: 'Ts', 2: 'Vs', 3: 'CÔ', 4: 'O', 5: 'DS', 6: 'O/-', 7: '-/O'}) === 'N8 L0 J0 H0 I48 K0', 'Ts, Vs, CÔ, O, DS 8 giờ I; O/-, -/O 4 giờ N + 4 giờ I');
+ghi(g({1: 'No'}) === 'N0 L0 J0 H0 I0 K8', 'No 8 giờ K');
+ghi(g({1: 'H/TD', 2: '-/H/TD'}) === 'N16 L8 J0 H0 I0 K0' && g({1: 'RT/TD'}) === 'N8 L0 J8 H0 I0 K0' && g({1: 'P/TD'}) === 'N8 L0 J0 H8 I0 K0',
+  'ngày có trực (bác sĩ chọn): H/TD, -/H/TD 4 giờ L + 8 giờ N; RT/TD 8 giờ J + 8 giờ N; P/TD 8 giờ H + 8 giờ N');
+ghi(g({1: 'ts', 2: 'Ố', 3: 'cô', 4: 'tn / td'}) === 'N8 L0 J0 H0 I24 K0', 'không phân biệt hoa thường, dấu, khoảng trắng (ts, Ố = O, cô = CÔ)');
+ghi(g({1: 'Abc', 2: 'TN'}) === 'N8 L0 J0 H0 I0 K0 la:Abc', 'ký hiệu lạ: không tính, báo ra');
+ghi(g(p2.ngay) === 'N40 L0 J8 H8 I0 K0 la:Abc', 'tính giờ cả dòng người 2 từ bảng đọc được');
+
+/* ---------- ghép tên với file Excel ---------- */
+var ng = [{ten: 'Võ Văn Thử'}, {ten: 'Tran Thi Gia'}, {ten: 'Nguyễn Thị Mẫu'}, {ten: 'Nguyễn Thị Mẫu'}, {ten: 'Người Lạ'}];
+var con = CC.ghepTen(ng, [{ten: 'Võ  Văn Thử'.normalize('NFD'), dong: 11}, {ten: 'Trần Thị Giả', dong: 12}, {ten: 'Nguyễn Thị Mẫu', dong: 13}, {ten: 'Đỗ Không Có', dong: 14}]);
+ghi(ng[0].dong === 11 && ng[1].dong === 12, 'ghép tên: khác cách gõ dấu, thừa dấu cách; viết không dấu vẫn ghép được');
+ghi(ng[2].dong === 13 && ng[3].dong === null && ng[4].dong === null, 'mỗi dòng Excel chỉ ghép một người; người không có trong Excel: không ghép');
+ghi(con.length === 1 && con[0].dong === 14, 'liệt kê dòng Excel không có trong bảng chấm công');
+
+/* ---------- đọc / điền file Excel (dựng file .xlsx nhỏ) ---------- */
+var M = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+var ss = ['STT', 'Họ và tên', 'Võ Văn Thử', 'Trần Thị Giả', 'Lê Văn Mẫu', 'BẢNG THỐNG KÊ THÁNG 11/2026', 'Phụ lục'];
+var cot = 'ABCDEFGHIJKLMN'.split('');
+var hang10 = cot.map(function (c) { return '<c r="' + c + '10" t="inlineStr"><is><t>(' + c + ')</t></is></c>'; }).join('');
+var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ' + M + '><sheetData>' +
+  '<row r="4"><c r="A4" t="s"><v>5</v></c></row>' +
+  '<row r="9"><c r="A9" t="s"><v>0</v></c><c r="B9" t="s"><v>1</v></c></row>' +
+  '<row r="10">' + hang10 + '</row>' +
+  '<row r="11"><c r="A11"><v>1</v></c><c r="B11" t="s"><v>2</v></c><c r="G11"><v>168</v></c><c r="H11" s="3"/><c r="M11" s="5"><f>N11+O11</f><v>0</v></c><c r="N11" s="3"><v>99</v></c></row>' +
+  '<row r="12"><c r="A12"><v>2</v></c><c r="B12" t="s"><v>3</v></c><c r="G12"><v>160</v></c><c r="M12" s="5"><f>N12+O12</f><v>0</v></c><c r="T12" s="5" t="str"><f>IF(M12&gt;=G12*50%,"ĐẠT","KHÔNG ĐẠT")</f><v>KHÔNG ĐẠT</v></c></row>' +
+  '<row r="13"><c r="A13"><v>3</v></c><c r="B13" t="s"><v>4</v></c><c r="G13"><v>168</v></c><c r="K13" s="5"><f>0</f><v>0</v></c></row>' +
+  '<row r="14"><c r="A14"><v>4</v></c></row><row r="16"><c r="B16" t="inlineStr"><is><t>NGƯỜI LẬP BẢNG</t></is></c></row>' +
+  '</sheetData><mergeCells count="1"><mergeCell ref="A4:N4"/></mergeCells></worksheet>';
+var sheetPL = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ' + M + '><sheetData><row r="1"><c r="A1" t="s"><v>6</v></c></row></sheetData></worksheet>';
+var zip = new JSZip();
+zip.file('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>');
+zip.file('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook ' + M + '><sheets><sheet name="Phu luc" sheetId="1" r:id="rId1"/><sheet name="Bang tinh" sheetId="2" r:id="rId2"/></sheets><definedNames/></workbook>');
+zip.file('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+  '<Relationship Id="rId1" Type="x" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="x" Target="worksheets/sheet2.xml"/></Relationships>');
+zip.file('xl/sharedStrings.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><sst ' + M + '>' + ss.map(function (s, i) {
+  return i === 2 ? '<si><r><t>Võ Văn </t></r><r><t>Thử</t></r></si>' : '<si><t>' + s + '</t></si>';
+}).join('') + '</sst>');
+zip.file('xl/worksheets/sheet1.xml', sheetPL);
+zip.file('xl/worksheets/sheet2.xml', sheet);
+var dsTep = Object.keys(zip.files).sort().join();
+zip.generateAsync({type: 'arraybuffer'}).then(function (buf) {
+  return XL.doc(buf).then(function (kq) {
+    var bg = kq.bang;
+    ghi(kq.tenTrang === 'Bang tinh' && bg.cot.N === 'N' && bg.cot.H === 'H' && bg.cotTen === 'B' && bg.thang === 11 && bg.nam === 2026,
+      'tìm đúng trang có bảng (bỏ qua trang phụ lục), cột theo hàng mã (A)…(N), cột "Họ và tên", tháng 11/2026');
+    ghi(bg.dong.map(function (x) { return x.dong + ':' + x.ten + ':' + x.g; }).join() === '11:Võ Văn Thử:168,12:Trần Thị Giả:160,13:Lê Văn Mẫu:168',
+      'dòng người: STT là số và có tên (chữ nhiều đoạn ghép lại; dòng STT trống tên, dòng "NGƯỜI LẬP BẢNG" bỏ qua): ' + JSON.stringify(bg.dong));
+    return XL.dien(kq, [{dong: 11, gio: {N: 56, L: 132, J: 0, H: 0, I: 0, K: 0}}, {dong: 12, gio: {N: 160, L: 0, J: 8, H: 0, I: 0, K: 0}}, {dong: 13, gio: {N: 8, L: 0, J: 0, H: 0, I: 0, K: 8}}]);
+  }).then(function (r) {
+    ghi(r.boQua.join() === 'K13', 'ô đích có sẵn công thức (K13): không ghi đè, báo ra');
+    return JSZip.loadAsync(r.blob).then(function (z) { return Promise.all([z.file('xl/worksheets/sheet2.xml').async('string'), z.file('xl/workbook.xml').async('string'), z.file('xl/worksheets/sheet1.xml').async('string'), z]); });
+  }).then(function (t) {
+    var d = new DOMParser().parseFromString(t[0], 'application/xml'), c = {};
+    [].forEach.call(d.getElementsByTagName('c'), function (e) {
+      var f = e.getElementsByTagName('f')[0], v = e.getElementsByTagName('v')[0];
+      c[e.getAttribute('r')] = {s: e.getAttribute('s'), t: e.getAttribute('t'), f: f ? f.textContent : null, v: v ? v.textContent : null};
+    });
+    ghi(!d.getElementsByTagName('parsererror').length && c.N11.v === '56' && c.L11.v === '132' && c.H11.v === '0' && c.H11.s === '3' && c.N12.v === '160' && c.J12.v === '8' && c.N13.v === '8',
+      'điền số đúng ô; ô có sẵn giữ định dạng; ô cũ có số (N11 = 99) được ghi đè');
+    ghi(c.N12.s === '3' && c.H12 && c.H12.v === '0' && c.H12.s === '3' && c.L13 && c.L13.v === '0' && !c.L13.s, 'ô chưa có thì tạo mới, lấy định dạng ô cùng cột dòng trên (nếu có)');
+    var thuTu = [].map.call(d.getElementsByTagName('row')[4].getElementsByTagName('c'), function (e) { return e.getAttribute('r'); }).join();
+    ghi(thuTu === 'A12,B12,G12,H12,I12,J12,K12,L12,M12,N12,T12', 'ô mới chèn đúng thứ tự cột trong dòng: ' + thuTu);
+    ghi(c.M11.f === 'N11+O11' && c.T12.f.indexOf('ĐẠT') > 0 && c.K13.f === '0', 'công thức giữ nguyên');
+    ghi(c.M11.v === null && c.T12.v === null && c.T12.t === null, 'bỏ giá trị cũ lưu sẵn của ô công thức (Excel tính lại khi mở)');
+    ghi(/<calcPr[^>]*fullCalcOnLoad="1"/.test(t[1]) && t[1].indexOf('<definedNames/><calcPr') >= 0, 'bật "tính lại khi mở", đặt đúng chỗ trong workbook.xml');
+    ghi(t[2] === sheetPL && d.getElementsByTagName('mergeCell')[0].getAttribute('ref') === 'A4:N4', 'trang khác không đổi; ô gộp giữ nguyên');
+    ghi(Object.keys(t[3].files).sort().join() === dsTep, 'danh sách tệp trong file giữ nguyên (không thêm mục thư mục thừa)');
+  });
+}).catch(function (e) { ghi(false, 'lỗi: ' + e.message); }).then(xong);
+</script>
+</body>
+</html>

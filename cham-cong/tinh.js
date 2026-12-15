@@ -1,0 +1,112 @@
+/* Tính giờ chuyên môn từ bảng chấm công (Mẫu C01a-HD, file PDF) – phần tính toán, không đụng giao diện (chạy được bằng node để thử).
+   Đầu vào: chữ của từng trang PDF kèm vị trí (pdf.js getTextContent) → mỗi người: các ký hiệu theo ngày → số giờ theo từng cột của bảng
+   thống kê (H phép, I ốm/thai sản, J ra trực/nghỉ bù, K không lương, L học/công tác, N chuyên môn vị trí 1). */
+var CC = (function () {
+  'use strict';
+
+  // Quy tắc tính giờ (bác sĩ đưa 15/12/2026): ký hiệu → {cột: số giờ}. Không có trong bảng = chưa có quy tắc, báo để người dùng xem.
+  var QUY_TAC = {};
+  function qt(ds, gio) { ds.split(',').forEach(function (k) { QUY_TAC[khoa(k)] = gio; }); }
+  function khoa(k) {   // so ký hiệu không phân biệt hoa thường, dấu (Ố = O, CÔ = CO), khoảng trắng
+    k = String(k || '').normalize ? String(k || '').normalize('NFD') : String(k || '');
+    return k.replace(/[̀-ͯ\s]/g, '').replace(/[đĐ]/g, 'D').toUpperCase();
+  }
+  qt('TN,+,Tr,TD,TN/TD', {N: 8});
+  qt('H', {L: 8});
+  qt('-/H,H/-', {N: 4, L: 4});
+  qt('NL,-/', {});
+  qt('RT', {J: 8});
+  qt('-/RT,RT/-', {N: 4, J: 4});
+  qt('P', {H: 8});
+  qt('-/P,P/-', {N: 4, H: 4});
+  qt('Ts,Vs,CÔ,O,DS', {I: 8});
+  qt('No', {K: 8});
+  qt('O/-,-/O', {N: 4, I: 4});
+  // ngày có trực đêm (TD) ghép với ký hiệu khác: phần kia tính như thường + 8 giờ N cho phiên trực (bác sĩ chọn 15/12/2026)
+  qt('H/TD,-/H/TD', {L: 4, N: 8});
+  qt('RT/TD', {J: 8, N: 8});
+  qt('P/TD', {H: 8, N: 8});
+  var COT = ['N', 'L', 'J', 'H', 'I', 'K'];
+
+  // ghép các mẩu chữ (pdf.js tách chữ ở ký tự có dấu) theo thứ tự đọc; hở > 1 điểm thì thêm dấu cách
+  function ghep(ds, cach) {
+    ds = ds.slice().sort(function (a, b) { return Math.abs(a.y - b.y) > 2 ? a.y - b.y : a.x - b.x; });
+    var s = '', truoc = null;
+    ds.forEach(function (i) {
+      if (truoc && cach && (Math.abs(i.y - truoc.y) > 2 || i.x - (truoc.x + truoc.w) > 1)) s += ' ';
+      s += i.s; truoc = i;
+    });
+    return s.replace(/\s+/g, cach ? ' ' : '').trim();
+  }
+
+  // trang = {items: [{s, x, y (tính từ trên xuống), w}]}. Trả {thang, nam, nguoi: [{tt, ten, ngay: {1: 'TN', …}}], loi}
+  function docBang(trang) {
+    var kq = {thang: 0, nam: 0, nguoi: [], loi: ''}, tam = null;
+    trang.forEach(function (tr) {
+      var it = tr.items.filter(function (i) { return String(i.s).trim(); });
+      // hàng số ngày 01…31 (hàng có nhiều số 2 chữ số nhất; số TT 10, 11… cũng là 2 chữ số): tâm từng cột ngày
+      var so = it.filter(function (i) { return /^\d{2}$/.test(i.s.trim()) && +i.s >= 1 && +i.s <= 31; }), dem = {}, yNgay = 0;
+      so.forEach(function (i) { var y = Math.round(i.y); dem[y] = (dem[y] || 0) + 1; if (!dem[yNgay] || dem[y] > dem[yNgay]) yNgay = y; });
+      var tam1 = {};
+      so.forEach(function (i) { if (Math.abs(i.y - yNgay) < 2) tam1[+i.s] = i.x + i.w / 2; });
+      if (Object.keys(tam1).length >= 28) tam = tam1;
+      if (!tam) return;
+      var ds = Object.keys(tam).map(Number), buoc = (tam[ds[ds.length - 1]] - tam[ds[0]]) / (ds[ds.length - 1] - ds[0]);
+      var tenTu = 0, tenDen = tam[ds[0]] - buoc / 2;
+      // cột TT: chữ đứng trước cột họ tên. Số nguyên = đầu dòng một người; chữ khác (". HỢP ĐỒNG…", "Ký hiệu chấm công") = hết dòng trên
+      var tt = it.filter(function (i) { return /^\d{1,3}$/.test(i.s.trim()) && i.y > yNgay + 5 && i.x < tenDen - 100; });
+      if (!tt.length) return;
+      tenTu = Math.min.apply(null, tt.map(function (i) { return i.x + i.w; })) + 3;
+      var moc = it.filter(function (i) { return i.y > yNgay + 5 && (i.x < tenTu || (i.x < tenDen && /^\s*\./.test(i.s))); })
+        .map(function (i) { return i.y; }).sort(function (a, b) { return a - b; });
+      if (!kq.thang) {
+        var m = /th[aá]ng\s*(\d{1,2})\s*n[aă]m\s*(\d{4})/i.exec(ghep(it.filter(function (i) { return i.y < yNgay; }), true));
+        if (m) { kq.thang = +m[1]; kq.nam = +m[2]; }
+      }
+      tt.sort(function (a, b) { return a.y - b.y; }).forEach(function (a) {
+        var tu = a.y - 4, den = (moc.filter(function (y) { return y > a.y + 1; })[0] || 1e9) - 4;
+        var trong = it.filter(function (i) { return i.y >= tu && i.y < den && i !== a; });
+        var ten = ghep(trong.filter(function (i) { return i.x >= tenTu && i.x + i.w / 2 < tenDen; }), true), ngay = {};
+        ds.forEach(function (d) {
+          var o = trong.filter(function (i) { return Math.abs(i.x + i.w / 2 - tam[d]) <= buoc / 2; });
+          if (o.length) ngay[d] = ghep(o, false);
+        });
+        if (ten) kq.nguoi.push({tt: +a.s, ten: ten, ngay: ngay});
+      });
+    });
+    if (!tam) kq.loi = 'Không thấy hàng số ngày 01…31 của bảng chấm công.';
+    else if (!kq.nguoi.length) kq.loi = 'Không thấy dòng người nào trong bảng chấm công.';
+    return kq;
+  }
+
+  // ký hiệu theo ngày → giờ từng cột; ký hiệu chưa có quy tắc thì không tính, ghi vào la
+  function tinhGio(ngay) {
+    var g = {N: 0, L: 0, J: 0, H: 0, I: 0, K: 0}, la = [];
+    Object.keys(ngay).forEach(function (d) {
+      var q = QUY_TAC[khoa(ngay[d])];
+      if (!q) { la.push({ngay: +d, kh: ngay[d]}); return; }
+      Object.keys(q).forEach(function (c) { g[c] += q[c]; });
+    });
+    return {gio: g, la: la};
+  }
+
+  // so tên: bỏ khác biệt dấu cách, hoa thường, cách viết dấu (NFC); không khớp thì so không dấu
+  function tenChuan(s) { s = String(s || ''); return (s.normalize ? s.normalize('NFC') : s).replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function tenKhongDau(s) { return khoa(s).toLowerCase(); }
+  // dsExcel: [{ten, dong}] → mỗi người PDF được gắn dong (hoặc null)
+  function ghepTen(nguoi, dsExcel) {
+    var daDung = {};
+    function tim(f) { return function (p) {
+      if (p.dong) return;
+      var k = dsExcel.filter(function (e) { return !daDung[e.dong] && f(e.ten) === f(p.ten); });
+      if (k.length === 1) { p.dong = k[0].dong; daDung[k[0].dong] = 1; }
+    }; }
+    nguoi.forEach(function (p) { p.dong = null; });
+    nguoi.forEach(tim(tenChuan));
+    nguoi.forEach(tim(tenKhongDau));
+    return dsExcel.filter(function (e) { return !daDung[e.dong]; });
+  }
+
+  return {QUY_TAC: QUY_TAC, COT: COT, khoa: khoa, docBang: docBang, tinhGio: tinhGio, ghepTen: ghepTen, ghep: ghep};
+})();
+if (typeof module !== 'undefined') module.exports = CC;

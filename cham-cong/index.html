@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tính % thời gian chuyên môn – Khoa Cấp cứu – Bệnh viện Nhi Đồng Đồng Nai</title>
+<link rel="icon" href="../chung/bieu-tuong-64.png">
+<link rel="apple-touch-icon" href="../chung/bieu-tuong-180.png">
+<link rel="stylesheet" href="../chung/khung.css">
+<style>
+.cc { width: 100%; max-width: 1200px; margin: 0 auto; padding: 18px 20px 32px; }
+.cc h1 { margin: 0 0 4px; font-size: 24px; }
+.cc > p.mo { margin: 0 0 16px; color: var(--chu-phu); }
+.buoc { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.o-file { padding: 14px 16px; background: var(--trang); border: 1px solid var(--vien); border-radius: var(--bo); box-shadow: var(--bong); }
+.o-file h2 { margin: 0 0 4px; font-size: 17px; }
+.o-file p { margin: 0 0 10px; font-size: 14px; color: var(--chu-phu); }
+.o-file .ten-file { display: block; margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--xanh-dam); word-break: break-all; }
+.o-file.co { border-color: var(--xanh); }
+.trang-thai { margin: 16px 0 0; }
+.canh { margin: 0 0 8px; padding: 8px 11px; border-radius: 8px; background: var(--vang-nhat); color: #5f3e00; font-size: 14.5px; }
+.canh.do { background: var(--do-nhat); color: var(--do); }
+.canh ul { margin: 4px 0 0; padding-left: 20px; }
+.ket-qua { margin-top: 12px; background: var(--trang); border: 1px solid var(--vien); border-radius: var(--bo); box-shadow: var(--bong); }
+.kq-dau { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--vien); }
+.kq-dau b { font-size: 16px; }
+.kq-dau .nut { margin-left: auto; }
+.cuon { overflow-x: auto; }
+.bang { width: 100%; min-width: 820px; border-collapse: collapse; font-size: 14.5px; }
+.bang th, .bang td { padding: 6px 8px; border-bottom: 1px solid var(--vien); text-align: left; vertical-align: top; }
+.bang th { background: #eef5f0; font-size: 12.5px; color: var(--chu-phu); white-space: nowrap; }
+.bang td.so, .bang th.so { text-align: right; white-space: nowrap; }
+.bang tr.khong td { color: var(--chu-phu); background: #fafafa; }
+.dat { color: var(--xanh-dam); font-weight: 700; }
+.khong-dat { color: var(--do); font-weight: 700; }
+.la { color: var(--do); font-size: 13px; }
+.nhac { font-size: 13.5px; color: var(--chu-phu); }
+.quy-tac { margin-top: 16px; background: var(--trang); border: 1px solid var(--vien); border-radius: var(--bo); }
+.quy-tac > summary { padding: 11px 14px; cursor: pointer; font-weight: 600; }
+.quy-tac .than { padding: 0 14px 12px; font-size: 14.5px; }
+.quy-tac table { border-collapse: collapse; }
+.quy-tac td { padding: 4px 10px 4px 0; vertical-align: top; }
+.quy-tac td:first-child { font-weight: 600; }
+@media (max-width: 700px) {
+  .cc { padding: 14px 12px 28px; }
+  .buoc { grid-template-columns: 1fr; }
+  .kq-dau .nut { margin-left: 0; width: 100%; }
+}
+</style>
+<script src="../chung/khung.js"></script>
+<script src="tinh.js"></script>
+<script src="excel.js"></script>
+</head>
+<body data-goc="../" data-cong-cu="cham-cong" data-chu-cuoi="Hai file chỉ được đọc ngay trên máy đang dùng, không gửi đi đâu và không lưu lại. Kết quả cần người lập bảng đối chiếu với bảng chấm công trước khi nộp.">
+<header id="dau"></header>
+<main class="cc">
+  <h1>Tính % thời gian làm chuyên môn</h1>
+  <p class="mo">Theo công văn 9072/BYT-TCCB: đọc ký hiệu từng ngày trong bảng chấm công, cộng giờ theo từng cột rồi điền vào bảng thống kê. Các ô có công thức trong file Excel giữ nguyên.</p>
+  <div class="buoc">
+    <div class="o-file" id="oPdf">
+      <h2>1. Bảng chấm công (PDF)</h2>
+      <p>File PDF xuất từ phần mềm (Mẫu C01a-HD), có chữ – không phải ảnh chụp.</p>
+      <button type="button" class="nut" id="nutPdf">Chọn file PDF</button>
+      <input type="file" id="chonPdf" accept=".pdf,application/pdf" hidden>
+      <span class="ten-file" id="tenPdf"></span>
+    </div>
+    <div class="o-file" id="oXls">
+      <h2>2. Bảng thống kê (Excel)</h2>
+      <p>File mẫu .xlsx có hàng mã cột (A), (B)… (N); máy điền vào các cột H, I, J, K, L, N theo tên người.</p>
+      <button type="button" class="nut" id="nutXls">Chọn file Excel</button>
+      <input type="file" id="chonXls" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      <span class="ten-file" id="tenXls"></span>
+    </div>
+  </div>
+  <div class="trang-thai" id="trangThai"></div>
+  <div id="ketQua"></div>
+  <details class="quy-tac">
+    <summary>Quy tắc tính giờ theo ký hiệu</summary>
+    <div class="than" id="quyTac"></div>
+  </details>
+</main>
+<footer id="cuoi"></footer>
+<script>
+/* ===== Tính % thời gian chuyên môn: PDF chấm công → giờ theo cột → điền file Excel ===== */
+var TEN_COT = {N: 'Chuyên môn (N)', L: 'Học tập, công tác (L)', J: 'Ra trực, nghỉ bù (J)', H: 'Phép năm (H)', I: 'Ốm, thai sản (I)', K: 'Không lương (K)'};
+var pdf = null, xls = null, ketQua = null;
+
+var thuVien = {};
+function napThuVien(src, ten) {
+  if (window[ten]) return Promise.resolve();
+  if (!thuVien[src]) thuVien[src] = new Promise(function (ok, hong) {
+    var s = document.createElement('script');
+    s.src = src; s.onload = function () { window[ten] ? ok() : hong(new Error('thư viện không chạy')); };
+    s.onerror = function () { delete thuVien[src]; hong(new Error('không tải được thư viện (cần mạng)')); };
+    document.head.appendChild(s);
+  });
+  return thuVien[src];
+}
+var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function napPdfjs() {
+  return napThuVien(PDFJS + 'pdf.min.js', 'pdfjsLib').then(function () { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; });
+}
+function napZip() { return napThuVien('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'JSZip'); }
+
+// chữ từng trang kèm vị trí (y tính từ trên xuống)
+function docPdf(buf) {
+  return napPdfjs().then(function () { return pdfjsLib.getDocument({data: buf}).promise; }).then(function (d) {
+    var ra = [], p = Promise.resolve();
+    for (var n = 1; n <= d.numPages; n++) (function (n) {
+      p = p.then(function () { return d.getPage(n); }).then(function (tr) {
+        var cao = tr.getViewport({scale: 1}).height;
+        return tr.getTextContent().then(function (tc) {
+          ra.push({items: tc.items.map(function (i) { return {s: i.str, x: i.transform[4], y: cao - i.transform[5], w: i.width}; })});
+        });
+      });
+    })(n);
+    return p.then(function () { return ra; });
+  });
+}
+
+function trangThai(html) { $('trangThai').innerHTML = html; }
+function chonFile(nut, input, fn) {
+  $(nut).addEventListener('click', function () { $(input).click(); });
+  $(input).addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; if (f) fn(f); });
+}
+chonFile('nutPdf', 'chonPdf', function (f) {
+  $('tenPdf').textContent = f.name; $('oPdf').classList.remove('co'); pdf = null; ketQua = null; $('ketQua').innerHTML = '';
+  trangThai('<p class="canh">Đang đọc bảng chấm công…</p>');
+  f.arrayBuffer().then(docPdf).then(function (trang) {
+    var b = CC.docBang(trang);
+    if (b.loi) throw new Error(b.loi);
+    pdf = b; $('oPdf').classList.add('co'); tinh();
+  }).catch(function (e) { trangThai('<p class="canh do">Không đọc được file PDF: ' + esc(e.message) + '</p>'); });
+});
+chonFile('nutXls', 'chonXls', function (f) {
+  $('tenXls').textContent = f.name; $('oXls').classList.remove('co'); xls = null; ketQua = null; $('ketQua').innerHTML = '';
+  xls = {ten: f.name, buf: null};
+  trangThai('<p class="canh">Đang đọc file Excel…</p>');
+  f.arrayBuffer().then(function (buf) { xls.buf = buf; return napZip().then(function () { return XL.doc(buf.slice(0)); }); }).then(function (kq) {
+    xls.kq = kq; $('oXls').classList.add('co'); tinh();
+  }).catch(function (e) { xls = null; trangThai('<p class="canh do">Không đọc được file Excel: ' + esc(e.message) + '</p>'); });
+});
+
+function tinh() {
+  if (!pdf || !xls || !xls.kq) { trangThai('<p class="canh">' + (pdf ? 'Đã đọc ' + pdf.nguoi.length + ' người trong bảng chấm công. Chọn tiếp file Excel.' : 'Đã đọc file Excel (' + xls.kq.bang.dong.length + ' người). Chọn tiếp file PDF bảng chấm công.') + '</p>'); return; }
+  var bang = xls.kq.bang, thieuExcel = CC.ghepTen(pdf.nguoi, bang.dong), canh = [], la = [];
+  pdf.nguoi.forEach(function (p) {
+    var t = CC.tinhGio(p.ngay);
+    p.gio = t.gio; p.la = t.la;
+    t.la.forEach(function (x) { la.push(p.ten + ' – ngày ' + x.ngay + ': ' + x.kh); });
+    var e = bang.dong.filter(function (d) { return d.dong === p.dong; })[0];
+    p.g = e ? e.g : 0;
+  });
+  if (pdf.thang && bang.thang && (pdf.thang !== bang.thang || pdf.nam !== bang.nam))
+    canh.push({chu: 'Bảng chấm công là tháng ' + pdf.thang + '/' + pdf.nam + ' nhưng file Excel ghi tháng ' + bang.thang + '/' + bang.nam + '. Kiểm tra lại đã chọn đúng file chưa.', do: true});
+  if (la.length) canh.push({chu: 'Ký hiệu chưa có quy tắc – chưa tính giờ, cần điền tay hoặc báo để thêm quy tắc:', ds: la, do: true});
+  var khongCo = pdf.nguoi.filter(function (p) { return !p.dong; });
+  if (khongCo.length) canh.push({chu: 'Có trong bảng chấm công nhưng không thấy tên trong file Excel – không điền:', ds: khongCo.map(function (p) { return p.ten; })});
+  if (thieuExcel.length) canh.push({chu: 'Có trong file Excel nhưng không thấy trong bảng chấm công – để nguyên các ô:', ds: thieuExcel.map(function (e) { return e.ten + ' (dòng ' + e.dong + ')'; })});
+  ['N', 'L', 'J', 'H', 'I', 'K'].forEach(function (k) { if (!bang.cot[k]) canh.push({chu: 'File Excel không có cột (' + k + ') – giờ ' + TEN_COT[k] + ' không điền được.', do: true}); });
+  ketQua = pdf.nguoi.filter(function (p) { return p.dong; }).map(function (p) { return {dong: p.dong, gio: p.gio}; });
+  trangThai(canh.map(function (c) {
+    return '<div class="canh' + (c.do ? ' do' : '') + '">' + esc(c.chu) + (c.ds ? '<ul>' + c.ds.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+  }).join(''));
+  veKetQua();
+}
+
+function veKetQua() {
+  var bang = xls.kq.bang, so = function (x) { return String(Math.round(x * 10) / 10).replace('.', ','); };
+  var h = '<section class="ket-qua"><div class="kq-dau"><b>' + ketQua.length + ' người sẽ được điền</b><span class="nhac">tháng ' + (pdf.thang || '?') + '/' + (pdf.nam || '?') +
+    ' · trang "' + esc(xls.kq.tenTrang) + '"</span><button type="button" class="nut chinh" id="nutTai"' + (ketQua.length ? '' : ' disabled') + '>Tải file Excel đã điền</button></div>' +
+    '<div class="cuon"><table class="bang"><thead><tr><th>TT</th><th>Họ và tên</th><th>Dòng Excel</th>' +
+    ['N', 'L', 'J', 'H', 'I', 'K'].map(function (k) { return '<th class="so">' + esc(TEN_COT[k]) + '</th>'; }).join('') +
+    '<th class="so">Giờ chuẩn (G)</th><th class="so">Tỷ lệ chuyên môn</th></tr></thead><tbody>';
+  pdf.nguoi.forEach(function (p) {
+    var tl = p.g ? p.gio.N / p.g : 0;
+    h += '<tr' + (p.dong ? '' : ' class="khong"') + '><td>' + p.tt + '</td><td>' + esc(p.ten) +
+      (p.la.length ? '<div class="la">chưa tính: ' + esc(p.la.map(function (x) { return x.kh + ' (ngày ' + x.ngay + ')'; }).join(', ')) + '</div>' : '') + '</td>' +
+      '<td>' + (p.dong || 'không có') + '</td>' +
+      ['N', 'L', 'J', 'H', 'I', 'K'].map(function (k) { return '<td class="so">' + so(p.gio[k]) + '</td>'; }).join('') +
+      '<td class="so">' + (p.g ? so(p.g) : '–') + '</td><td class="so">' + (p.dong && p.g ? '<span class="' + (tl >= 0.5 ? 'dat' : 'khong-dat') + '">' + so(tl * 100) + '%</span>' : '–') + '</td></tr>';
+  });
+  h += '</tbody></table></div><p class="nhac" style="padding:8px 14px 12px;margin:0">Tỷ lệ ở đây = giờ chuyên môn (N) ÷ giờ chuẩn (G), để xem nhanh. File tải về giữ nguyên công thức của bảng; mở bằng Excel, bảng tự tính lại tỷ lệ và kết quả đạt 50%.</p></section>';
+  $('ketQua').innerHTML = h;
+}
+
+$('ketQua').addEventListener('click', function (e) {
+  if (e.target.id !== 'nutTai' || !ketQua) return;
+  var nut = e.target; nut.disabled = true;
+  // đọc lại từ file gốc mỗi lần tải, để tải nhiều lần vẫn ra cùng một file
+  XL.doc(xls.buf.slice(0)).then(function (kq) { return XL.dien(kq, ketQua); }).then(function (r) {
+    var a = document.createElement('a'), url = URL.createObjectURL(r.blob);
+    a.href = url; a.download = xls.ten.replace(/\.xlsx$/i, '') + ' - da dien.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    bao(r.boQua.length ? 'Đã tải. Bỏ qua ' + r.boQua.length + ' ô có sẵn công thức: ' + esc(r.boQua.join(', ')) : 'Đã tải file Excel đã điền.');
+  }).catch(function (e) { bao('Không tạo được file: ' + esc(e.message)); }).then(function () { nut.disabled = false; });
+});
+
+// bảng quy tắc lấy từ CC.QUY_TAC (gom các ký hiệu cùng cách tính)
+(function () {
+  var nhom = {}, thuTu = [], VIET = {'+': '+', '-/': '-/'};
+  var GOC = 'TN,+,Tr,TD,TN/TD,H,-/H,H/-,NL,-/,RT,-/RT,RT/-,P,-/P,P/-,Ts,Vs,CÔ,O,DS,No,O/-,-/O,H/TD,-/H/TD,RT/TD,P/TD'.split(',');
+  GOC.forEach(function (k) {
+    var q = CC.QUY_TAC[CC.khoa(k)], ma = JSON.stringify(q);
+    if (!nhom[ma]) { nhom[ma] = {q: q, ds: []}; thuTu.push(ma); }
+    nhom[ma].ds.push(VIET[k] || k);
+  });
+  $('quyTac').innerHTML = '<table>' + thuTu.map(function (ma) {
+    var q = nhom[ma].q, ks = Object.keys(q);
+    return '<tr><td>' + esc(nhom[ma].ds.join(', ')) + '</td><td>' + (ks.length ? ks.map(function (k) { return q[k] + ' giờ ' + k; }).join(' + ') : 'không tính giờ') + '</td></tr>';
+  }).join('') + '</table><p class="nhac">H = phép năm · I = ốm đau, thai sản · J = ra trực, nghỉ bù · K = nghỉ không lương · L = học tập, công tác · N = giờ chuyên môn vị trí 1. ' +
+    'Ký hiệu so không phân biệt hoa thường và dấu (Ố = O). Ký hiệu khác (vd ô ghi lạ) không được tính và được liệt kê để người lập bảng xem.</p>';
+})();
+</script>
+</body>
+</html>

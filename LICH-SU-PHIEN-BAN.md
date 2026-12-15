@@ -3,6 +3,17 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 1.8 – 15/12/2026
+
+**Có gì mới:** công cụ **Tính % thời gian chuyên môn** (`cham-cong/`) theo công văn 9072/BYT-TCCB, bác sĩ yêu cầu 15/12/2026.
+
+- Chọn file PDF bảng chấm công (Mẫu C01a-HD) và file Excel bảng thống kê; máy đọc ký hiệu từng ngày, cộng giờ theo quy tắc rồi điền vào các cột (N) chuyên môn, (L) học tập/công tác, (J) ra trực/nghỉ bù, (H) phép năm, (I) ốm/thai sản, (K) không lương; tải về file Excel đã điền. Không đụng ô có công thức; Excel tự tính lại tỷ lệ, kết quả 50% khi mở.
+- Quy tắc: TN, +, Tr, TD, TN/TD 8 giờ N; H 8 giờ L; -/H, H/- 4 N + 4 L; NL, -/ không tính; RT 8 giờ J; -/RT, RT/- 4 N + 4 J; P 8 giờ H; -/P, P/- 4 N + 4 H; Ts, Vs, CÔ, O, DS 8 giờ I; No 8 giờ K; O/-, -/O 4 N + 4 I. Ngày có trực ghép (bác sĩ chọn khi gặp trong bảng tháng 11): H/TD, -/H/TD 4 giờ L + 8 giờ N; RT/TD 8 giờ J + 8 giờ N; P/TD 8 giờ H + 8 giờ N.
+- Trang báo: ký hiệu chưa có quy tắc (không tính), người có trong bảng chấm công mà không có trong Excel và ngược lại, tháng của 2 file khác nhau. Bảng xem trước có tỷ lệ N ÷ G.
+- Hai file chỉ đọc trên máy đang dùng, không gửi đi, không lưu.
+
+**Đã thử:** 32/32 phép thử `tao-du-lieu/kiem-thu-cc.html` (dữ liệu dựng theo vị trí chữ của file thật, tên giả; dựng file .xlsx nhỏ để thử điền). Chạy với file thật tháng 11/2026 của khoa (chỉ trên máy, không đưa vào kho): đọc đủ 28 người, đối chiếu tay vài dòng khớp; 27/27 người trong Excel ghép được tên (1 người có trong bảng chấm công nhưng không có dòng trong Excel); file tạo ra mở bằng openpyxl không khác file gốc ngoài 162 ô được điền (224 ô công thức, định dạng, ô gộp giữ nguyên). Khổ 1280 và 375 px. **Chưa mở thử bằng Microsoft Excel thật** (máy thử không có Excel).
+
 ## 1.7.1 – 03/12/2026
 
 **Sửa lỗi (Khám sức khỏe dịch vụ):** khoa báo chụp phiếu "không đọc được Mã với ngày sinh".

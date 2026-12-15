@@ -7,6 +7,7 @@ Trang web tĩnh, không cần máy chủ, không lưu thông tin người bệnh
 - Pha thuốc & liều kháng sinh nhi: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/pha-thuoc/ (máy tính chỉ số: `…/pha-thuoc/#tinh`)
 - Xếp lịch làm việc tuần: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/lich-tuan/ (đuôi `#yyyy-mm-dd` mở thẳng tuần chứa ngày đó)
 - Khám sức khỏe dịch vụ: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/kham-suc-khoe/
+- Tính % thời gian chuyên môn: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/cham-cong/
 
 ## Công cụ tra mã ICD-10 (`tra-icd/`)
 
@@ -81,6 +82,15 @@ Chữ viết tắt thống nhất theo bảng pha của khoa Dược: **TTM = ti
 - Máy chủ: chạy `kham-suc-khoe/supabase/thiet-lap.sql` sau `lich-tuan/supabase/thiet-lap.sql`; thử phân quyền bằng `kham-suc-khoe/supabase/thu-phan-quyen.sql` (tự hủy). Quyền theo `nhan_su.ksk` ('' / 'xem' / 'nhap' = thêm, sửa), quản trị viên chọn ở mục Tài khoản của trang Lịch tuần. Xóa: chỉ quản trị viên và người có vai trò `xep` (xếp lịch) đang có quyền xem hoặc nhập mục này.
 - Thông tin người bệnh (tên, mã, ngày sinh của trẻ; từ bản 1.7 không nhập địa chỉ nữa, cột `dia_chi` cũ vẫn giữ dữ liệu đã nhập) chỉ nằm trên Supabase sau đăng nhập; không đưa ảnh phiếu hay danh sách thật vào kho.
 
+## Tính % thời gian chuyên môn (`cham-cong/`)
+
+Theo công văn 9072/BYT-TCCB (bảng thống kê phụ cấp ưu đãi nghề theo NĐ 350). Người dùng chọn 2 file, mọi việc làm trên máy:
+
+- File PDF bảng chấm công (Mẫu C01a-HD, có lớp chữ): đọc bằng pdf.js 3.11.174 (cdnjs, tải khi chọn file). `cham-cong/tinh.js` (`CC.docBang`) xếp chữ theo vị trí: hàng số ngày 01…31 cho tâm từng cột ngày; số TT ở cột trái là mốc từng dòng người, chữ khác ở cột trái (". HỢP ĐỒNG…", "Ký hiệu chấm công") là hết dòng; ghép các mẩu chữ (pdf.js tách ở ký tự có dấu, ô xuống dòng như "-/H/T" + "D").
+- Quy tắc giờ ở `CC.QUY_TAC` (ký hiệu → giờ các cột N, L, J, H, I, K; so không phân biệt hoa thường, dấu). Ký hiệu chưa có quy tắc thì không tính và được liệt kê.
+- File Excel bảng thống kê: `cham-cong/excel.js` (`XL`) mở bằng JSZip 3.10.1, tìm trang có hàng mã cột "(A)…(N)" và cột "Họ và tên", dòng người = các dòng có STT là số. Ghép tên (không phân biệt dấu cách, cách gõ dấu; không khớp thì so không dấu). Điền bằng cách sửa thẳng XML của trang đó: chỉ đổi giá trị các ô H, I, J, K, L, N; ô có công thức không đụng; bỏ giá trị cũ lưu sẵn của ô công thức và bật `fullCalcOnLoad` để Excel tính lại khi mở. Định dạng, ô gộp, trang khác giữ nguyên.
+- Kiểm thử: `tao-du-lieu/kiem-thu-cc.html` (cần mạng để tải JSZip). File chấm công, bảng thống kê thật có tên nhân viên: không đưa vào kho.
+
 ## Thêm công cụ mới
 
 1. Tạo thư mục `<ten-cong-cu>/index.html`, chép phần đầu của `tra-icd/index.html` (dùng `../chung/khung.css`, `../chung/khung.js`, `<body data-goc="../" data-cong-cu="<ten-cong-cu>">`, `<header id="dau">`, `<footer id="cuoi">`).
@@ -94,6 +104,7 @@ index.html            trang các công cụ
 tra-icd/index.html    công cụ tra mã ICD-10
 pha-thuoc/            công cụ pha thuốc, liều kháng sinh nhi, tính chỉ số (tinh.js)
 kham-suc-khoe/        khám sức khỏe dịch vụ (tach.js = tách trường, index.html = giao diện, supabase/ = SQL)
+cham-cong/            tính % thời gian chuyên môn (tinh.js = đọc bảng chấm công, tính giờ; excel.js = đọc/điền file Excel)
 lich-tuan/            xếp lịch làm việc tuần (xep.js = tính toán, index.html = giao diện, may-chu.js = nối Supabase, supabase/ = SQL + Edge Function)
 chung/                đầu trang, chân trang, kiểu chữ/màu, logo
 du-lieu/icd10.js      danh mục ICD-10 (tạo tự động)
