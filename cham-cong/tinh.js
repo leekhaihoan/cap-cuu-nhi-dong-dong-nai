@@ -9,23 +9,27 @@ var CC = (function () {
     k = String(k || '').normalize ? String(k || '').normalize('NFD') : String(k || '');
     return k.replace(/[\u0300-\u036f\s]/g, '').replace(/[đĐ]/g, 'D').toUpperCase();
   }
-  // Quy tắc mặc định (bác sĩ đưa 15/12/2026): mỗi dòng = các ký hiệu → số giờ cộng vào từng cột cho mỗi ngày.
+  // Quy tắc mặc định (bác sĩ đưa 15/12/2026): mỗi dòng = các ký hiệu → số giờ cộng vào từng cột cho mỗi ngày;
+  // boT7CN = ngày thứ 7, chủ nhật ghi ký hiệu đó thì không tính giờ (TS).
   // Từ bản 1.9 quy tắc lưu trên máy chủ, người được quyền sửa ngay trong trang; máy chủ chưa có thì dùng bảng này.
   var MAC_DINH = [
     {ky: 'TN, +, Tr, TD, TN/TD', gio: {N: 8}},
     {ky: 'H', gio: {L: 8}},
     {ky: '-/H, H/-', gio: {N: 4, L: 4}},
-    {ky: 'NL, -/', gio: {}},
+    {ky: 'NL, -/, CT', gio: {}},
     {ky: 'RT', gio: {J: 8}},
     {ky: '-/RT, RT/-', gio: {N: 4, J: 4}},
     {ky: 'P', gio: {H: 8}},
     {ky: '-/P, P/-', gio: {N: 4, H: 4}},
-    {ky: 'Ts, Vs, CÔ, O, DS', gio: {I: 8}},
+    {ky: 'Ts', gio: {I: 8}, boT7CN: true},
+    {ky: 'Vs, CÔ, O, DS', gio: {I: 8}},
     {ky: 'No', gio: {K: 8}},
     {ky: 'O/-, -/O', gio: {N: 4, I: 4}},
     // ngày có trực đêm (TD) ghép với ký hiệu khác: phần kia tính như thường + 8 giờ N cho phiên trực (bác sĩ chọn 15/12/2026)
-    {ky: 'H/TD, -/H/TD', gio: {L: 4, N: 8}},
+    {ky: 'H/TD', gio: {L: 8, N: 8}},
+    {ky: '-/H/TD', gio: {L: 4, N: 8}},
     {ky: 'RT/TD', gio: {J: 8, N: 8}},
+    {ky: 'RT/-/TD', gio: {J: 4, N: 8}},
     {ky: 'P/TD', gio: {H: 8, N: 8}}
   ];
   // dòng quy tắc → {bang: {khóa ký hiệu: {cột: giờ}}, loi: [...]}. Kiểm cả quy tắc tải từ máy chủ: chỉ nhận 6 cột, giờ 0–24, ký hiệu không trùng.
@@ -40,6 +44,7 @@ var CC = (function () {
         if (!(v >= 0 && v <= 24)) loi.push('Dòng ' + (i + 1) + ': giờ cột ' + c + ' phải là số từ 0 đến 24.');
         else if (v) g[c] = v;
       });
+      if (d && d.boT7CN === true) g.boT7CN = true;
       String(d && d.ky || '').split(',').forEach(function (k) {
         var kk = khoa(k);
         if (!kk) return;
@@ -102,16 +107,21 @@ var CC = (function () {
     return kq;
   }
 
-  // ký hiệu theo ngày → giờ từng cột (bang = lapBang(...).bang, mặc định QUY_TAC); ký hiệu chưa có quy tắc thì không tính, ghi vào la
-  function tinhGio(ngay, bang) {
-    var g = {N: 0, L: 0, J: 0, H: 0, I: 0, K: 0}, la = [];
+  // ký hiệu theo ngày → giờ từng cột (bang = lapBang(...).bang, mặc định QUY_TAC); ký hiệu chưa có quy tắc thì không tính, ghi vào la.
+  // thang, nam để biết thứ của ngày (quy tắc boT7CN); không có thì vẫn tính mọi ngày và trả khongRoThu = true để trang nhắc.
+  function tinhGio(ngay, bang, thang, nam) {
+    var g = {N: 0, L: 0, J: 0, H: 0, I: 0, K: 0}, la = [], khongRoThu = false;
     bang = bang || QUY_TAC;
     Object.keys(ngay).forEach(function (d) {
       var q = bang[khoa(ngay[d])];
       if (!q) { la.push({ngay: +d, kh: ngay[d]}); return; }
-      Object.keys(q).forEach(function (c) { g[c] += q[c]; });
+      if (q.boT7CN) {
+        if (!thang || !nam) khongRoThu = true;
+        else { var t = new Date(nam, thang - 1, +d).getDay(); if (t === 0 || t === 6) return; }
+      }
+      COT.forEach(function (c) { if (q[c]) g[c] += q[c]; });
     });
-    return {gio: g, la: la};
+    return {gio: g, la: la, khongRoThu: khongRoThu};
   }
 
   // so tên: bỏ khác biệt dấu cách, hoa thường, cách viết dấu (NFC); không khớp thì so không dấu

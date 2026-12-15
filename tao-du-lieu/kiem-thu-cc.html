@@ -58,20 +58,28 @@ ghi(CC.docBang([{items: [o('abc', 10, 10)]}]).loi !== '', 'file không phải b�
 function g(nd) { var t = CC.tinhGio(nd); return CC.COT.map(function (c) { return c + t.gio[c]; }).join(' ') + (t.la.length ? ' la:' + t.la.map(function (x) { return x.kh; }).join(',') : ''); }
 ghi(g({1: 'TN', 2: '+', 3: 'Tr', 4: 'TD', 5: 'TN/TD'}) === 'N40 L0 J0 H0 I0 K0', 'TN, +, Tr, TD, TN/TD: 8 giờ N');
 ghi(g({1: 'H', 2: '-/H', 3: 'H/-'}) === 'N8 L16 J0 H0 I0 K0', 'H 8 giờ L; -/H, H/- 4 giờ N + 4 giờ L');
-ghi(g({1: 'NL', 2: '-/'}) === 'N0 L0 J0 H0 I0 K0', 'NL, -/ không tính giờ');
+ghi(g({1: 'NL', 2: '-/', 3: 'CT', 4: 'ct'}) === 'N0 L0 J0 H0 I0 K0', 'NL, -/, CT không tính giờ, không bị báo là ký hiệu lạ');
 ghi(g({1: 'RT', 2: '-/RT', 3: 'RT/-'}) === 'N8 L0 J16 H0 I0 K0', 'RT 8 giờ J; -/RT, RT/- 4 giờ N + 4 giờ J');
 ghi(g({1: 'P', 2: '-/P', 3: 'P/-'}) === 'N8 L0 J0 H16 I0 K0', 'P 8 giờ H; -/P, P/- 4 giờ N + 4 giờ H');
 ghi(g({1: 'Ts', 2: 'Vs', 3: 'CÔ', 4: 'O', 5: 'DS', 6: 'O/-', 7: '-/O'}) === 'N8 L0 J0 H0 I48 K0', 'Ts, Vs, CÔ, O, DS 8 giờ I; O/-, -/O 4 giờ N + 4 giờ I');
 ghi(g({1: 'No'}) === 'N0 L0 J0 H0 I0 K8', 'No 8 giờ K');
-ghi(g({1: 'H/TD', 2: '-/H/TD'}) === 'N16 L8 J0 H0 I0 K0' && g({1: 'RT/TD'}) === 'N8 L0 J8 H0 I0 K0' && g({1: 'P/TD'}) === 'N8 L0 J0 H8 I0 K0',
-  'ngày có trực (bác sĩ chọn): H/TD, -/H/TD 4 giờ L + 8 giờ N; RT/TD 8 giờ J + 8 giờ N; P/TD 8 giờ H + 8 giờ N');
+ghi(g({1: 'H/TD'}) === 'N8 L8 J0 H0 I0 K0' && g({1: '-/H/TD'}) === 'N8 L4 J0 H0 I0 K0' && g({1: 'RT/TD'}) === 'N8 L0 J8 H0 I0 K0' &&
+  g({1: 'RT/-/TD'}) === 'N8 L0 J4 H0 I0 K0' && g({1: 'P/TD'}) === 'N8 L0 J0 H8 I0 K0',
+  'ngày có trực (bác sĩ chọn): H/TD 8 giờ L + 8 giờ N; -/H/TD 4 giờ L + 8 giờ N; RT/TD 8 giờ J + 8 giờ N; RT/-/TD 4 giờ J + 8 giờ N; P/TD 8 giờ H + 8 giờ N');
+// tháng 11/2026: ngày 1 chủ nhật, 7 thứ 7, 8 chủ nhật
+var t11 = CC.tinhGio({1: 'Ts', 2: 'TS', 6: 'ts', 7: 'Ts', 8: 'Vs', 14: 'Ts'}, null, 11, 2026);
+ghi(t11.gio.I === 24 && !t11.khongRoThu && !t11.la.length, 'TS không tính thứ 7, chủ nhật (tháng 11/2026: tính ngày 2, 6; bỏ 1, 7, 14) – ký hiệu khác (Vs) vẫn tính ngày chủ nhật: I = ' + t11.gio.I);
+var tk = CC.tinhGio({1: 'Ts', 7: 'Ts', 9: 'TN'});
+ghi(tk.gio.I === 16 && tk.khongRoThu && !CC.tinhGio({1: 'TN'}).khongRoThu, 'không rõ tháng/năm: TS vẫn tính mọi ngày và trả cờ để trang nhắc; không có TS thì không nhắc');
 ghi(g({1: 'ts', 2: 'Ố', 3: 'cô', 4: 'tn / td'}) === 'N8 L0 J0 H0 I24 K0', 'không phân biệt hoa thường, dấu, khoảng trắng (ts, Ố = O, cô = CÔ)');
 ghi(g({1: 'Abc', 2: 'TN'}) === 'N8 L0 J0 H0 I0 K0 la:Abc', 'ký hiệu lạ: không tính, báo ra');
 ghi(g(p2.ngay) === 'N40 L0 J8 H8 I0 K0 la:Abc', 'tính giờ cả dòng người 2 từ bảng đọc được');
 
 /* ---------- quy tắc tùy chỉnh (bản 1.9) ---------- */
 var md = CC.lapBang(CC.MAC_DINH);
-ghi(!md.loi.length && Object.keys(md.bang).length === 28 && JSON.stringify(md.bang) === JSON.stringify(CC.QUY_TAC), 'quy tắc mặc định: 28 ký hiệu, không lỗi, giống bảng dùng khi máy chủ chưa có quy tắc');
+ghi(!md.loi.length && Object.keys(md.bang).length === 30 && JSON.stringify(md.bang) === JSON.stringify(CC.QUY_TAC), 'quy tắc mặc định: 30 ký hiệu, không lỗi, giống bảng dùng khi máy chủ chưa có quy tắc');
+var t7 = CC.lapBang([{ky: 'Ts', gio: {I: 8}, boT7CN: true}, {ky: 'Vs', gio: {I: 8}, boT7CN: 'co'}]);
+ghi(CC.tinhGio({1: 'Ts', 2: 'Ts', 7: 'Vs'}, t7.bang, 11, 2026).gio.I === 16, 'cờ "không tính T7, CN" đọc từ quy tắc lưu trên máy chủ (chỉ nhận đúng true)');
 var tu = CC.lapBang([{ky: 'TN, Tr', gio: {N: '8'}}, {ky: 'Hội, hn', gio: {L: '2,5', N: 4, Z: 99}}, {ky: '  ', gio: {}}, {ky: 'NL', gio: {N: ''}}]);
 function g2(nd) { var t = CC.tinhGio(nd, tu.bang); return CC.COT.map(function (c) { return c + t.gio[c]; }).join(' ') + (t.la.length ? ' la:' + t.la.map(function (x) { return x.kh; }).join(',') : ''); }
 ghi(!tu.loi.length && g2({1: 'TN', 2: 'hội', 3: 'HN', 4: 'NL', 5: 'H'}) === 'N16 L5 J0 H0 I0 K0 la:H',
