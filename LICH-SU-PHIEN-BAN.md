@@ -3,6 +3,12 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 2.3 – 25/12/2026
+
+- Đặt công thức với số hoặc cột, áp dụng chung hoặc theo tên, xem trước thay đổi và đặt ngoại lệ theo từng ký hiệu.
+- Bản theo mẫu giữ công thức Excel gốc. Khi thay ô có công thức, có thể tải thêm bản tùy chỉnh.
+- Hai bảng quy tắc trên Supabase chặn trang cũ ghi mất công thức và ngoại lệ. Giữ nguyên quyền truy cập và dữ liệu đã lưu.
+
 ## 2.2 – 25/12/2026
 
 - Thêm **Thực tập Y6** cho quản trị viên, bác sĩ hướng dẫn và sinh viên được phân công. Mỗi đợt có danh sách và thời hạn riêng.

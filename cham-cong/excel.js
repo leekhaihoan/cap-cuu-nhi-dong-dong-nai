@@ -1,5 +1,5 @@
-/* Đọc và điền bảng thống kê (file .xlsx) bằng cách sửa thẳng XML trong file (JSZip): chỉ đổi giá trị các ô cần điền,
-   giữ nguyên công thức, định dạng, ô gộp, các trang khác. Cần JSZip và DOMParser (trình duyệt). */
+/* Điền bảng thống kê .xlsx bằng JSZip và DOMParser. Bản nộp giữ công thức gốc.
+   Chỉ bản tùy chỉnh mới thay ô công thức được chỉ định bằng kết quả số. */
 var XL = (function () {
   'use strict';
   var NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -63,7 +63,9 @@ var XL = (function () {
     for (var r = hangMa + 1; o[cotStt + r] && /^\d+$/.test(String(o[cotStt + r].v).trim()); r++) {
       var ten = String((o[cotTen + r] || {}).v || '').trim();
       if (mau === 'cu') {
-        if (ten) dong.push({dong: r, ten: ten, g: cot.G && o[cot.G + r] ? parseFloat(o[cot.G + r].v) || 0 : 0});
+        // Không thay ô trống hoặc công thức chưa có kết quả bằng số 0 khi dùng G làm nguồn.
+        var gCu = cot.G && o[cot.G + r] ? o[cot.G + r].v : null;
+        if (ten) dong.push({dong: r, ten: ten, g: gCu != null && String(gCu).trim() && Number.isFinite(+gCu) && +gCu >= 0 ? +gCu : null});
       } else {
         var g = (o['G' + r] || {}).v, l = (o['L' + r] || {}).v;
         // Các ô dùng chung công thức chỉ chứa nội dung ở đầu nhóm.
@@ -234,21 +236,107 @@ var XL = (function () {
     return dong ? dong.l : 0;
   }
 
+  // Công thức dùng chung của Excel chỉ chứa nội dung ở ô đầu nhóm.
+  // Tách riêng nhóm dọc bị sửa để không làm mất công thức của các dòng khác.
+  function tachNhom(kq, dia, f) {
+    var si = f.getAttribute('si'), ds = [];
+    function khongHoTro() {
+      throw new Error('Không tách được nhóm công thức tại ' + dia + '. Dùng mẫu có công thức riêng từng dòng hoặc tải bản chuẩn.');
+    }
+    if (!/^\d+$/.test(si)) khongHoTro();
+    Object.keys(kq.o).forEach(function (a) {
+      var o = kq.o[a], g = o.f && the(o.el, 'f')[0];
+      if (g && g.getAttribute('t') === 'shared' && g.getAttribute('si') === si) ds.push({dia:a, f:g});
+    });
+    var goc = ds.find(function (d) { return d.f.hasAttribute('ref'); });
+    var m = goc && /^([A-Z]+)(\d+):\1(\d+)$/.exec(goc.f.getAttribute('ref'));
+    if (!m || goc.dia !== m[1]+m[2] || ds.length !== +m[3] - +m[2] + 1) khongHoTro();
+    var ct = goc.f.textContent;
+    if (!ct) khongHoTro();
+    // Chỉ dịch tham chiếu A1 tương đối. Giữ nguyên chuỗi, tên trang và hàng cố định ($).
+    var cacDong = ds.map(function (d) {
+      var a = oCua(d.dia);
+      if (a.c !== m[1] || a.r < +m[2] || a.r > +m[3] ||
+          (d !== goc && (d.f.hasAttribute('ref') || d.f.textContent))) khongHoTro();
+      return ct.split(/("(?:[^"]|"")*"|'(?:[^']|'')*')/g).map(function (phan, i) {
+        if (i % 2) return phan;
+        // Không phỏng đoán bảng có cấu trúc, liên kết ngoài hoặc vùng nguyên hàng.
+        if (/[\[\]]|:\s*\$?\d/.test(phan)) khongHoTro();
+        return phan.replace(/(^|[^\p{L}\p{N}_.])(\$?[A-Z]{1,3})(\d+)(?![\p{L}\p{N}_.!(])/giu, function (s, dau, cot, hang) {
+          var r = +hang + a.r - +m[2];
+          if (r < 1 || r > 1048576) khongHoTro();
+          return dau + cot + r;
+        });
+      }).join('');
+    });
+    ds.forEach(function (d,i) {
+      ['t','ref','si'].forEach(function (k) { d.f.removeAttribute(k); });
+      d.f.textContent = cacDong[i];
+    });
+  }
+
+  // Bỏ bộ nhớ đệm thứ tự tính khi một số ô đã chuyển từ công thức sang số.
+  // Excel sẽ lập lại thứ tự này khi tính lại file, kể cả với các trang tính khác.
+  async function boChuoiTinh(kq, ser) {
+    if (!kq.zip.file('xl/calcChain.xml')) return;
+    for (var path of ['xl/_rels/workbook.xml.rels','[Content_Types].xml']) {
+      var rel = path.indexOf('rels') >= 0, s = xml(await kq.zip.file(path).async('string'));
+      the(s, rel ? 'Relationship' : 'Override').forEach(function (e) {
+        if (rel ? /\/calcChain$/.test(e.getAttribute('Type')) : e.getAttribute('PartName') === '/xl/calcChain.xml')
+          e.parentNode.removeChild(e);
+      });
+      kq.zip.file(path, ser.serializeToString(s), {createFolders:false});
+    }
+    kq.zip.remove('xl/calcChain.xml');
+  }
+
   // dien: [{dong, gio: {N: 160, …}}] → Blob .xlsx; trả kèm danh sách ô có công thức đã bỏ qua.
   // Giá trị cũ lưu sẵn của các ô công thức bị xóa (công thức giữ nguyên) và bật "tính lại khi mở"
   // để Excel tự tính tỷ lệ theo số mới, không hiện số cũ.
-  function dien(kq, dsDien, mau) {
-    var boQua = [], b = kq.bang, moi = b.mau === 'moi';
+  function dien(kq, dsDien, mau, tuyChinh) {
+    var boQua = [], b = kq.bang, moi = b.mau === 'moi', daThay = false;
+    function ghiCot(x, k, giaTri) {
+      var cot = b.cot[k], dia = cot + x.dong, o = kq.o[dia];
+      if (!cot) throw new Error('Mẫu Excel thiếu cột ' + k + '. Hãy chọn lại mẫu.');
+      if (!Number.isFinite(giaTri) || (giaTri < 0 && !(moi && (k === 'Q' || k === 'R'))))
+        throw new Error('Cần kết quả số hợp lệ tại ' + dia + '.');
+      var rieng = moi ? 'IMNOPQR'.includes(k) : k === 'M';
+      if (rieng || (o && o.f)) {
+        if (tuyChinh !== true || !(rieng || k === 'G')) {
+          boQua.push(dia);
+          return;
+        }
+        if (o && o.f) {
+          var f = the(o.el,'f')[0], t = f.getAttribute('t');
+          if (t === 'shared') tachNhom(kq,dia,f);
+          else if ((t && t !== 'normal') || f.hasAttribute('ref'))
+            throw new Error('Không thể thay một ô trong công thức mảng tại ' + dia + '. Hãy dùng mẫu có công thức riêng từng dòng.');
+          o.f = false;
+          daThay = true;
+        }
+      }
+      if (!ghiSo(kq,dia,giaTri)) throw new Error('Không ghi được ô ' + dia + '.');
+    }
     if (mau && mau !== 'auto' && mau !== b.mau) throw new Error('Mẫu đã chọn không khớp với file Excel.');
+    dsDien.forEach(function (x) {
+      if (!Number.isInteger(x.dong) || (!moi && !b.dong.some(function (d) { return d.dong === x.dong; })))
+        throw new Error('Dòng Excel không hợp lệ.');
+      Object.keys(x.gio).forEach(function (k) {
+        if (!(moi ? /^[G-R]$/ : /^[G-N]$/).test(k)) throw new Error('Cột kết quả không hợp lệ.');
+      });
+    });
     if (moi) {
       var cuoi = b.dong[b.dong.length - 1].dong, coTen = b.dong.some(function (d) { return d.ten; });
       dsDien.forEach(function (x) {
-        if (!Number.isInteger(x.dong) || x.dong <= b.hangMa || x.dong > b.hangMa + Math.max(b.dong.length, dsDien.length))
+        if (x.dong <= b.hangMa || x.dong > b.hangMa + Math.max(b.dong.length, dsDien.length))
           throw new Error('Dòng Excel không hợp lệ.');
         if (coTen && !(kq.o['B' + x.dong] || {}).v) throw new Error('Không thể điền vào dòng chưa ghép tên.');
         var l = gioHoc(kq, x);
         if (![x.gio.H, x.gio.J, l].every(function (v) { return Number.isFinite(v) && v >= 0; }) || l > x.gio.J)
           throw new Error('Kiểm tra giờ H, J và L ở dòng ' + x.dong + '. Giờ học không thể lớn hơn tổng giờ.');
+        if ('K' in x.gio && (!Number.isFinite(x.gio.K) || x.gio.K < 0 ||
+            Math.abs(x.gio.K + l - x.gio.J) > Math.max(1e-9, 1e-12 * x.gio.J)))
+          throw new Error('Cột K không phù hợp với J = K + L tại dòng ' + x.dong + '.');
         cuoi = Math.max(cuoi, x.dong);
       });
       moRong(kq, cuoi);
@@ -260,15 +348,10 @@ var XL = (function () {
       if (moi) {
         // Tính ngược một lần trong ứng dụng. Giữ nguyên J = K + L của mẫu,
         // tuyệt đối không đặt công thức K = J − L trong file nộp.
-        var l = gioHoc(kq, x);
-        ghiSo(kq, 'H' + x.dong, x.gio.H);
-        ghiSo(kq, 'K' + x.dong, x.gio.J - l);
-        if (Object.prototype.hasOwnProperty.call(x.gio, 'L')) ghiSo(kq, 'L' + x.dong, l);
-        return;
+        ghiCot(x, 'K', 'K' in x.gio ? x.gio.K : x.gio.J - gioHoc(kq, x));
       }
       Object.keys(x.gio).forEach(function (k) {
-        var cot = kq.bang.cot[k];
-        if (cot && !ghiSo(kq, cot + x.dong, x.gio[k])) boQua.push(cot + x.dong);
+        if (!moi || (k !== 'J' && k !== 'K')) ghiCot(x,k,x.gio[k]);
       });
     });
     Object.keys(kq.o).forEach(function (a) {
@@ -288,7 +371,8 @@ var XL = (function () {
     var ser = new XMLSerializer();
     kq.zip.file(kq.duong, ser.serializeToString(kq.sheet), {createFolders: false});
     kq.zip.file('xl/workbook.xml', ser.serializeToString(wb), {createFolders: false});
-    return kq.zip.generateAsync({type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
+    return (daThay ? boChuoiTinh(kq, ser) : Promise.resolve())
+      .then(function () { return kq.zip.generateAsync({type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); })
       .then(function (blob) { return {blob: blob, boQua: boQua}; });
   }
 

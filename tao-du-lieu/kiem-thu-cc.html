@@ -246,10 +246,14 @@ zip.generateAsync({type: 'arraybuffer'}).then(function (buf) {
     var chan = false;
     try { XL.dien(kq, [{dong:11, gio:{H:0, J:8, L:12}}], 'moi'); } catch (e) { chan = true; }
     ghi(chan, 'không xuất khi giờ học vượt tổng giờ');
+    var lechK = false;
+    try { XL.dien(kq, [{dong:11, gio:{H:16, J:72, K:999}}], 'moi'); } catch (e) { lechK = /K không phù hợp/.test(e.message); }
+    ghi(lechK, 'chặn K đặt riêng không khớp J = K + L');
     return XL.doc(buf);
   });
 }).then(function (kq) {
-  var ds = ['Tên Một', 'Tên Hai', '=Tên Ba'].map(function (ten) { return {ten: ten, gio:{H:16, J:72, K:999, N:999}}; });
+  var ds = ['Tên Một', 'Tên Hai', '=Tên Ba'].map(function (ten) { return {ten: ten, gio:{H:16, J:72, N:999}}; });
+  ds[0].gio.K = 60;
   ds[1].gio.L = 0;
   ds[2].gio.L = 2 * 4;
   ghi(kq.bang.mau === 'moi' && kq.bang.cot.R === 'R' && kq.bang.dong.length === 2 && !kq.bang.dong[0].ten, 'nhận diện mẫu có ® và cột tên trống');

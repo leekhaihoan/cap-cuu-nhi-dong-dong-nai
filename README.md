@@ -96,6 +96,22 @@ Chữ viết tắt thống nhất theo bảng pha của khoa Dược: **TTM = ti
 
 ## Tính % thời gian chuyên môn (`cham-cong/`)
 
+### Sửa quy tắc từ bản 2.3
+
+Mở **Chấm công → Sửa quy tắc** bằng tài khoản quản trị hoặc tài khoản có quyền sửa. Nạp PDF và mẫu Excel trước để đối chiếu số liệu từng người. Quy tắc được lưu theo mẫu đang chọn.
+
+- **Ký hiệu theo ngày** cho phép đặt giờ, bỏ cuối tuần và bỏ ngày lễ cho riêng một người. Nếu chỉ đặt TN bằng 6 giờ cho một người, các ký hiệu khác của người này vẫn theo quy tắc chung. TN của người khác không đổi.
+- **Công thức theo cột** tính sau khi cộng giờ của tháng. Chọn cột G–R ở mẫu bệnh viện hoặc G–N ở mẫu cũ. Có thể cộng, trừ, nhân, chia với số nhập tay hoặc với một cột khác. Quy tắc riêng thay công thức chung cùng cột cho đúng người. Họ tên phải khớp đầy đủ và có dấu. Khi trùng tên, hãy phân biệt hai người trước khi áp dụng.
+- Cột kết quả xuất hiện trong chính công thức của nó sẽ dùng giá trị ban đầu. Các cột khác dùng giá trị đã tính. Tỷ lệ 50% tương ứng 0,5. Q và R mặc định tương ứng 1 nếu đạt và 0 nếu không đạt. Khi chỉ đặt K ở mẫu mới, công thức đó có thể đọc J ban đầu, rồi J cuối cùng bằng K + L. Nếu đặt cả J và K, hai kết quả phải khớp với L.
+- Khi quy tắc thay một ô có công thức, **Tải bản tùy chỉnh** ghi số vào ô đã chọn. **Tải bản theo mẫu** giữ công thức Excel gốc. Với mẫu cũ, tỷ lệ xem nhanh M mặc định là N/G, có thể khác công thức M trong file của đơn vị. Giữ bản gốc để dùng cho lần sau.
+- PDF và Excel ở trên máy người dùng. Người được quyền xem quy tắc chấm công có thể thấy họ tên đã lưu trong ngoại lệ. Không đưa file thật, họ tên hoặc quy tắc nội bộ vào GitHub.
+
+Máy chủ đã có hai bảng chỉ cần chạy phần từ `-- BẮT ĐẦU NÂNG CẤP 2.3` đến hết trong [SQL chấm công](cham-cong/supabase/thiet-lap.sql). Hai bảng tiếp tục kiểm tra phiên bản. Dữ liệu `moRong` lưu ở dòng đầu tiên, gồm phiên bản định dạng, công thức và ký hiệu riêng. Trang cũ thiếu phần này sẽ bị từ chối khi ghi đè lên quy tắc mới. Sau nâng cấp, tải lại các trang đang mở.
+
+Kiểm thử công thức bằng `node --test tao-du-lieu/kiem-thu-quy-tac/*.cjs`.
+
+### Cách đọc bảng chấm công và mẫu Excel
+
 Theo công văn 9072/BYT-TCCB (bảng thống kê phụ cấp ưu đãi nghề theo NĐ 350). Từ bản 1.9 phải đăng nhập (cùng tài khoản Lịch làm việc tuần) và được cấp quyền `nhan_su.cc` ('dung' = dùng, 'sua' = dùng + sửa quy tắc; quản trị viên luôn sửa được) ở mục Tài khoản. Người dùng chọn 2 file, mọi việc làm trên máy:
 
 - File PDF bảng chấm công (Mẫu C01a-HD, có lớp chữ): đọc bằng pdf.js 3.11.174 (cdnjs, tải khi chọn file). `cham-cong/tinh.js` (`CC.docBang`) xếp chữ theo vị trí: hàng số ngày 01…31 cho tâm từng cột ngày; số TT ở cột trái là mốc từng dòng người, chữ khác ở cột trái (". HỢP ĐỒNG…", "Ký hiệu chấm công") là hết dòng; ghép các mẩu chữ (pdf.js tách ở ký tự có dấu, ô xuống dòng như "-/H/T" + "D").
