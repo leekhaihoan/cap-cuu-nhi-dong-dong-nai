@@ -2,6 +2,10 @@
 
 GitHub Pages phục vụ giao diện, Supabase xác thực và lưu dữ liệu nội bộ. Các file chấm công được xử lý trên thiết bị.
 
+## Thực tập Y6
+
+[Hướng dẫn cho khoa và cách cài máy chủ](thuc-tap-y6/README.md). Quản trị viên tạo đợt và phân công tại [Thực tập Y6](https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/thuc-tap-y6/). Quyền hướng dẫn và quyền sinh viên được quản lý riêng theo đợt.
+
 ## Đăng nhập và phân quyền từ bản 2.0
 
 - Mở [trang đăng nhập](https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/dang-nhap/) hoặc chọn **Tiếp tục với tư cách khách** để tra ICD-10 và tra thuốc.

@@ -98,6 +98,21 @@ var MC = (function () {
       phien.lich = phien.vaiTro === 'admin' || (['xem', 'xep'].includes(phien.vaiTro) && (r[0].lich === true || !('lich' in r[0])));
       phien.ksk = r[0].vai_tro === 'admin' ? 'nhap' : (r[0].ksk || '');   // quyền ở công cụ Khám sức khỏe
       phien.cc = r[0].vai_tro === 'admin' ? 'sua' : (r[0].cc || '');      // quyền ở công cụ Tính % thời gian chuyên môn
+      phien.sinhVien = r[0].y6_sv === true;
+      if (phien.sinhVien) { phien.lich = false; phien.cc = phien.ksk = ''; }
+      var nguoi = phien;
+      // Không để sự cố riêng của Y6 chặn các công cụ còn lại.
+      if (!phien.phaiDoi && phien.vaiTro !== 'admin' && ['', 'thuc-tap-y6', 'dang-nhap'].includes(document.body.dataset.congCu || '')) {
+        return api('POST', '/rest/v1/rpc/y6', {p_action:'list', p_data:{}}).then(function (ds) {
+          nguoi.y6 = Array.isArray(ds) && ds.length > 0;
+        }, function (e) {
+          if (e.dangNhap) throw e;
+          nguoi.y6 = false;
+        }).then(function () {
+          if (phien !== nguoi) throw new Error('Phiên đã thay đổi.');
+          ghiPhien(); return phien;
+        });
+      }
       ghiPhien();
       return phien;
     });

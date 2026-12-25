@@ -56,6 +56,9 @@
     const j = await MC.ham('danh-sach');
     if (!j || !Array.isArray(j.nhan_su) || !j.nhan_su.length) throw new Error('Chưa tải được danh sách tài khoản.');
     danhSach = j.nhan_su;
+    const sv = await MC.api('GET','/rest/v1/nhan_su?select=user_id&y6_sv=eq.true').catch(() => []);
+    const ids = new Set((Array.isArray(sv) ? sv : []).map(x => x.user_id));
+    danhSach.forEach(r => { r.y6_sv = ids.has(r.user_id); });
     // Máy chủ 1.9 bỏ qua trường lich khi ghi. Không cho phép chọn "Không truy cập" trên máy chủ này.
     coQuyenLich = danhSach.every(r => typeof r.lich === 'boolean');
     $('mayChuCu').hidden = coQuyenLich;
@@ -78,7 +81,7 @@
   function theNguoi(r, i) {
     const qt = laQuanTri(r);
     const vietTat = String(r.ho_ten).trim().split(/\s+/).slice(-2).map(s => s.charAt(0)).join('').toUpperCase();
-    const quyen = qt ? 'Quản trị viên' : [lichCua(r), r.ksk, r.cc].filter(Boolean).length + ' / 3 công cụ';
+    const quyen = qt ? 'Quản trị viên' : r.y6_sv ? 'Sinh viên Y6' : [lichCua(r), r.ksk, r.cc].filter(Boolean).length + ' / 3 công cụ';
     const cuoi = r.dang_nhap_cuoi ? 'Đăng nhập gần nhất ' + new Date(r.dang_nhap_cuoi).toLocaleString('vi-VN',
       {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}) : 'Chưa đăng nhập';
     return '<section class="tk-the" data-i="' + i + '">' +
@@ -112,6 +115,11 @@
       nut('mk', 'Đặt lại mật khẩu') + nut('khoa', r.hoat_dong ? 'Khóa' : 'Mở khóa') + nut('xoa', 'Xóa', true) + '</div>' : '') +
       nut('huy', 'Hủy') + '<button class="nut chinh" type="submit">' + (r ? 'Lưu thay đổi' : 'Tạo tài khoản') + '</button></div></form>';
     const form = vung.querySelector('form');
+    if (r && r.y6_sv) {
+      form.querySelectorAll('select').forEach(el => { el.closest('label').hidden = true; });
+      form.querySelector('[data-viec="xoa"]').hidden = true;
+      form.insertAdjacentHTML('afterbegin','<p>Sinh viên chỉ được phân công theo đợt tại <a href="../thuc-tap-y6/?muc=members">Thực tập Y6</a>.</p>');
+    }
     function canhBao() {
       form.querySelector('.tk-canh').hidden = !(form.elements.lich.value === 'xep' && form.elements.ksk.value);
     }
@@ -252,7 +260,7 @@
   function chuan(s) { return boDau(s).replace(/\s+/g,''); }
   function docDong(s) {
     const cot = s.split('|').map(v => v.trim()), [ho_ten, ma, l, k, c] = cot;
-    const lich = chuan(l || 'xem').replace(/^xeplich$/, 'xep').replace(/^(chixem|xemlich)$/, 'xem').replace(/^khong(truycap)?$/, '');
+    const lich = chuan(l || (coQuyenLich ? '' : 'xem')).replace(/^xeplich$/, 'xep').replace(/^(chixem|xemlich)$/, 'xem').replace(/^khong(truycap)?$/, '');
     const ksk = chuan(k).replace(/^khong(truycap)?$/, '').replace(/^nhapvasua$/, 'nhap');
     const cc = chuan(c).replace(/^khong(truycap)?$/, '').replace(/^suaquytac$/, 'sua').replace(/^sudung$/, 'dung');
     const d = {ho_ten, ma_dang_nhap:(ma || '').toLowerCase(), lich, ksk, cc};

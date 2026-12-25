@@ -1,6 +1,6 @@
 /* Khung chung cho mọi công cụ: đầu trang (logo, tên khoa), chân trang, danh sách công cụ và vài hàm dùng chung.
    Thêm công cụ mới: tạo thư mục <ten-cong-cu>/index.html theo mẫu tra-icd/index.html, rồi thêm một dòng vào CONG_CU. */
-var PHIEN_BAN = '2.1', NGAY_PHIEN_BAN = '25/12/2026';
+var PHIEN_BAN = '2.2', NGAY_PHIEN_BAN = '25/12/2026';
 
 var CONG_CU = [
   {id: 'tra-icd', ten: 'Tra mã ICD-10', duong: 'tra-icd/',
@@ -18,6 +18,9 @@ var CONG_CU = [
   {id: 'cham-cong', ten: 'Tính % thời gian chuyên môn', duong: 'cham-cong/',
     mo: 'Đọc bảng chấm công (PDF), cộng giờ theo ký hiệu từng ngày (quy tắc sửa được) và điền vào bảng thống kê (Excel) theo công văn 9072/BYT-TCCB; giữ nguyên công thức của bảng. Cần tài khoản được cấp quyền.',
     hinh: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-1 3h2v5.4l3.6 2.1-1 1.7L11 13.6z"/>'},
+  {id: 'thuc-tap-y6', ten: 'Thực tập Y6', duong: 'thuc-tap-y6/',
+    mo: 'Lịch học và trực, điểm danh QR, nhật ký khám và sổ chỉ tiêu.',
+    hinh: '<path d="M1 8l11-5 11 5-11 5L1 8zm4 4 7 3 7-3v5q-7 6-14 0zm16-1 2-1v8h-2z"/>'},
   {id: 'tai-khoan', ten: 'Quản lý tài khoản', duong: 'tai-khoan/',
     mo: 'Tạo tài khoản, đặt lại mật khẩu và phân quyền sử dụng từng công cụ.',
     hinh: '<path fill-rule="evenodd" d="M9 2a5 5 0 1 0 0 10A5 5 0 1 0 9 2zm0 2a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM1 21v-2c0-8 16-8 16 0v2h-2v-2c0-5-12-5-12 0v2zm17-9V9h-3V7h3V4h2v3h3v2h-3v3z"/>'}
@@ -92,6 +95,8 @@ function congKhai(id) { return id === 'tra-icd' || id === 'pha-thuoc'; }
 function duocVao(id, p) {
   if (congKhai(id)) return true;
   if (!p || p.phaiDoi) return false;
+  if (id === 'thuc-tap-y6') return p.vaiTro === 'admin' || p.y6 === true;
+  if (p.sinhVien) return false;
   if (id === 'tai-khoan') return p.vaiTro === 'admin';
   if (id === 'lich-tuan') return p.lich === true;
   if (id === 'kham-suc-khoe') return p.ksk === 'xem' || p.ksk === 'nhap';

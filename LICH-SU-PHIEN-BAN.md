@@ -3,6 +3,13 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 2.2 – 25/12/2026
+
+- Thêm **Thực tập Y6** cho quản trị viên, bác sĩ hướng dẫn và sinh viên được phân công. Mỗi đợt có danh sách và thời hạn riêng.
+- Tạo một hoặc nhiều tài khoản từ danh sách dán vào, phân nhóm học và tổ trực. Tài khoản sinh viên bị giới hạn ở máy chủ. Khi tạo hàng loạt nhân viên trên CSDL mới, bỏ trống quyền lịch sẽ không cấp quyền xem.
+- Xếp và kiểm tra ca sáng, trực học, điểm danh QR đổi sau 60 giây, xác nhận chuyên cần, nhật ký khám có duyệt và 14 chỉ tiêu điều chỉnh theo đợt.
+- Hướng dẫn cài đặt và kiểm thử ở [Thực tập Y6](thuc-tap-y6/README.md).
+
 ## 2.1 – 25/12/2026
 
 - Tính giờ theo từng ký hiệu với hai lựa chọn độc lập **Bỏ T7, CN** và **Bỏ ngày lễ**. Lịch 2026 và 2027 dùng tháng, năm trong PDF, không tự loại ngày nghỉ bù hay ngày hoán đổi.
