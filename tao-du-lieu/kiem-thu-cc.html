@@ -75,6 +75,31 @@ ghi(g({1: 'ts', 2: 'Ố', 3: 'cô', 4: 'tn / td'}) === 'N8 L0 J0 H0 I24 K0', 'kh
 ghi(g({1: 'Abc', 2: 'TN'}) === 'N8 L0 J0 H0 I0 K0 la:Abc', 'ký hiệu lạ: không tính, báo ra');
 ghi(g(p2.ngay) === 'N40 L0 J8 H8 I0 K0 la:Abc', 'tính giờ cả dòng người 2 từ bảng đọc được');
 
+/* ---------- mẫu mới H/K ---------- */
+var nhomMoi = [
+  ['Tr TD H/TD P/TD RT/TD CT/TD', 8, 0],
+  ['+ TN TN/TD', 0, 8],
+  ['-/H H/- -/RT RT/- -/P P/- O/- -/O -/CT CT/- -/No No/- H/-/TD -/H/TD -/RT/TD RT/-/TD CT/-/TD -/CT/TD', 0, 4],
+  ['H NL CT RT P Pc TS VS CO Ố DS No N Nb O/P', 0, 0]
+];
+var moi = CC.lapBang(CC.MAU_MOI);
+ghi(!moi.loi.length && Object.keys(moi.bang).length === 42, 'mẫu mới có đủ 42 ký hiệu, không trùng');
+nhomMoi.forEach(function (nhom) {
+  ghi(nhom[0].split(' ').every(function (ky) {
+    var t = CC.tinhGio({1: ky}, CC.QUY_TAC_MOI);
+    return !t.la.length && !t.khongRoThu && t.gio.H === nhom[1] && t.gio.K === nhom[2] &&
+      !t.gio.I && !t.gio.J && !t.gio.L && !t.gio.N;
+  }), 'mẫu mới ' + nhom[1] + ' giờ H, ' + nhom[2] + ' giờ K cho ' + nhom[0]);
+});
+var tMoi = CC.tinhGio({1: 'ts', 2: 'cô', 3: 'O', 4: 'tn / td', 5: 'H/TD', 6: 'RT/-/TD', 7: 'Abc'}, CC.QUY_TAC_MOI);
+ghi(tMoi.gio.H === 8 && tMoi.gio.K === 12 && tMoi.la.length === 1 && tMoi.la[0].kh === 'Abc' &&
+  tMoi.chiTiet[5].gio.K === 4 && !tMoi.chiTiet[1].la && tMoi.chiTiet[6].la, 'mẫu mới phân biệt ký hiệu 0 giờ và ký hiệu lạ, tính trọn từng tổ hợp trực');
+var xm = CC.xemMoi(160, 16, 60, 12);
+ghi(xm.I === 144 && xm.J === 72 && xm.M === 60/72 && xm.N === 12/60 && xm.O === 80 && xm.P === 72 && !xm.Q && xm.R,
+  'mẫu mới tính M = K/J, N = L/K, ngưỡng Q và R độc lập, bằng ngưỡng thì đạt');
+ghi(CC.xemMoi(160, 0, 0, 0).M === 0 && CC.xemMoi(160, 0, 0, 12).N === 0, 'mẫu mới giữ IFERROR khi mẫu số bằng 0');
+ghi(CC.lapBang([{ky:'hn; HN', gio:{K:8}}]).loi.length === 1, 'chấp nhận dấu chấm phẩy và báo ký hiệu trùng');
+
 /* ---------- quy tắc tùy chỉnh (bản 1.9) ---------- */
 var md = CC.lapBang(CC.MAC_DINH);
 ghi(!md.loi.length && Object.keys(md.bang).length === 30 && JSON.stringify(md.bang) === JSON.stringify(CC.QUY_TAC), 'quy tắc mặc định: 30 ký hiệu, không lỗi, giống bảng dùng khi máy chủ chưa có quy tắc');
@@ -150,6 +175,50 @@ zip.generateAsync({type: 'arraybuffer'}).then(function (buf) {
     ghi(t[2] === sheetPL && d.getElementsByTagName('mergeCell')[0].getAttribute('ref') === 'A4:N4', 'trang khác không đổi; ô gộp giữ nguyên');
     ghi(Object.keys(t[3].files).sort().join() === dsTep, 'danh sách tệp trong file giữ nguyên (không thêm mục thư mục thừa)');
   });
+}).then(function () {
+  // Hai dòng mẫu giả, kiểm tra tự thêm dòng, công thức dùng chung, chữ ký và vùng in.
+  var cotMoi = 'ABCDEFGHIJKLMNOPQR'.split('');
+  function chuoi(a, v) { return '<c r="' + a + '" t="inlineStr"><is><t>' + v + '</t></is></c>'; }
+  function dongMoi(n) {
+    var ct = {I:'G#-H#', J:'K#+L#', M:'IFERROR(K#/J#,0)', N:'IFERROR(L#/K#,0)', O:'G#*50%', P:'I#*50%',
+      Q:'IF(J#&gt;=O#,"ĐẠT","KHÔNG ĐẠT")', R:'IF(J#&gt;=P#,"ĐẠT","KHÔNG ĐẠT")'};
+    return '<row r="' + n + '">' + cotMoi.map(function (k) {
+      var v = {A:n - 10, G:160, L:12}[k];
+      var f = ct[k] ? '<f>' + ct[k].replace(/#/g, n) + '</f>' : '';
+      if (k === 'O') f = n === 11 ? '<f t="shared" ref="O11:O12" si="0">G11*50%</f>' : '<f t="shared" si="0"/>';
+      return '<c r="' + k + n + '" s="3">' + (v ? '<v>' + v + '</v>' : f) + '</c>';
+    }).join('') + '</row>';
+  }
+  var sheetMoi = '<worksheet ' + M + '><sheetData><row r="9">' + chuoi('B9','Họ và tên') + '</row><row r="10">' +
+    cotMoi.map(function (k) { return chuoi(k + '10', k === 'R' ? '®' : '(' + k + ')'); }).join('') +
+    '</row>' + dongMoi(11) + dongMoi(12) + '<row r="14">' + chuoi('B14', 'Ký tên') + '</row></sheetData>' +
+    '<mergeCells count="1"><mergeCell ref="B14:D14"/></mergeCells><conditionalFormatting sqref="Q11:R12"/></worksheet>';
+  zip.file('xl/worksheets/sheet2.xml', sheetMoi);
+  return zip.file('xl/workbook.xml').async('string').then(function (w) {
+    zip.file('xl/workbook.xml', w.replace('<definedNames/>','<definedNames><definedName name="_xlnm.Print_Area" localSheetId="1">Bang!$A$1:$R$14</definedName></definedNames>'));
+    return zip.generateAsync({type: 'arraybuffer'});
+  });
+}).then(function (buf) {
+  return XL.doc(buf, 'cu').then(function () { ghi(false, 'cho phép chọn sai mẫu'); }, function (e) {
+    ghi(/không khớp/.test(e.message), 'chặn chọn sai mẫu khi file Excel dùng mẫu mới');
+  }).then(function () { return XL.doc(buf); });
+}).then(function (kq) {
+  var ds = ['Tên Một', 'Tên Hai', '=Tên Ba'].map(function (ten) { return {ten: ten, gio:{H:16, K:60, L:999, N:999}}; });
+  ghi(kq.bang.mau === 'moi' && kq.bang.cot.R === 'R' && kq.bang.dong.length === 2 && !kq.bang.dong[0].ten, 'nhận diện mẫu có ® và cột tên trống');
+  CC.ghepBang(ds, kq.bang);
+  return XL.dien(kq, ds, 'moi');
+}).then(function (r) { return r.blob.arrayBuffer(); }).then(function (buf) { return XL.doc(buf); }).then(function (kq) {
+  var o = kq.o;
+  ghi(kq.bang.dong.length === 3 && o.B13.v === '=Tên Ba' && !o.B13.f && o.G13.v === '160' && o.H13.v === '16' &&
+    o.K13.v === '60' && !o.L13.v && o.L11.v === '12' && o.N11.f, 'tự điền tên dạng văn bản và chỉ H, K, giữ G, L, không chép L sang người khác');
+  function f(k) { return o[k].el.getElementsByTagName('f')[0].textContent; }
+  ghi(f('N13') === 'IFERROR(L13/K13,0)' && f('M13') === 'IFERROR(K13/J13,0)' && f('O13') === 'G13*50%' &&
+    f('Q13').indexOf('J13>=O13') > 0 && f('R13').indexOf('J13>=P13') > 0, 'thêm dòng với công thức độc lập đúng địa chỉ');
+  ghi(o.B15.v === 'Ký tên' && kq.sheet.getElementsByTagName('mergeCell')[0].getAttribute('ref') === 'B15:D15' &&
+    kq.wbXml.getElementsByTagName('definedName')[0].textContent === 'Bang!$A$1:$R$15', 'dời chữ ký, ô gộp và vùng in');
+  var ds = [{ten:'Tên Hai'}, {ten:'Chưa có'}];
+  CC.ghepBang(ds, kq.bang);
+  ghi(ds[0].dong === 12 && !ds[1].dong, 'giữ danh sách đã có tên, không tự chèn người không khớp');
 }).catch(function (e) { ghi(false, 'lỗi: ' + e.message); }).then(xong);
 </script>
 </body>

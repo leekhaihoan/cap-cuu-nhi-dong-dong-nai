@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Đăng nhập – Khoa Cấp cứu – Bệnh viện Nhi Đồng Đồng Nai</title>
+<link rel="icon" href="../chung/bieu-tuong-64.png">
+<link rel="apple-touch-icon" href="../chung/bieu-tuong-180.png">
+<link rel="stylesheet" href="../chung/khung.css?v=2.0">
+<link rel="stylesheet" href="../chung/cong.css?v=2.0">
+<script src="../chung/khung.js?v=2.0"></script>
+<script src="../lich-tuan/may-chu.js?v=2.0"></script>
+</head>
+<body data-goc="../" data-cong-cu="dang-nhap" class="vao" data-chu-cuoi="Công cụ hỗ trợ bác sĩ.">
+<main class="cong">
+  <div class="khoa">
+    <img src="../chung/logo-bv.png" alt="Bệnh viện Nhi Đồng Đồng Nai" width="600" height="142">
+    <h2>Khoa Cấp cứu</h2>
+    <p>Bệnh viện Nhi Đồng Đồng Nai</p>
+    <svg class="nhip" viewBox="0 0 320 64" aria-hidden="true">
+      <path d="M1 35h72l8-10 10 10h23l9 14L137 4l14 56 10-25h24l12-12 12 12h101" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round"/>
+      <circle cx="312" cy="35" r="5" fill="currentColor"/>
+    </svg>
+  </div>
+  <section class="dang-nhap">
+    <h1 id="tieuDe">Đăng nhập</h1>
+    <p id="goiY">Dùng tài khoản do khoa cấp.</p>
+    <noscript>Vui lòng bật JavaScript để dùng các công cụ.</noscript>
+    <form id="formDn" method="post" hidden>
+      <label for="ma">Mã đăng nhập</label>
+      <input id="ma" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="mk">Mật khẩu</label>
+      <div class="o-mk"><input id="mk" type="password" name="password" autocomplete="current-password" required>
+        <button type="button" data-hien="mk">Hiện</button></div>
+      <button class="nut chinh" id="vao">Đăng nhập <span aria-hidden="true">→</span></button>
+    </form>
+    <form id="formDoi" method="post" hidden>
+      <label for="moi">Mật khẩu mới</label>
+      <div class="o-mk"><input id="moi" type="password" autocomplete="new-password" minlength="8" required>
+        <button type="button" data-hien="moi">Hiện</button></div>
+      <label for="lap">Nhập lại mật khẩu mới</label>
+      <input id="lap" type="password" autocomplete="new-password" minlength="8" required>
+      <button class="nut chinh" id="doi">Lưu mật khẩu</button>
+      <button type="button" id="huy" class="nut">Đăng xuất</button>
+    </form>
+    <p id="loi" role="alert"></p>
+    <div id="khach">
+      <div class="hoac">hoặc</div>
+      <a class="nut" href="../?khach=1" id="vaoKhach">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>
+        Tiếp tục với tư cách khách
+      </a>
+      <small>Tra mã ICD-10 và tra thuốc không cần đăng nhập.</small>
+    </div>
+  </section>
+</main>
+<footer id="cuoi"></footer>
+<script src="dang-nhap.js?v=2.0"></script>
+</body>
+</html>

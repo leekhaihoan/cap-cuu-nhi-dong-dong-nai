@@ -7,7 +7,7 @@
 <title>Xếp lịch làm việc tuần – Khoa Cấp cứu – Bệnh viện Nhi Đồng Đồng Nai</title>
 <link rel="icon" href="../chung/bieu-tuong-64.png">
 <link rel="apple-touch-icon" href="../chung/bieu-tuong-180.png">
-<link rel="stylesheet" href="../chung/khung.css">
+<link rel="stylesheet" href="../chung/khung.css?v=2.0">
 <style>
 .lt { width: 100%; max-width: 1320px; margin: 0 auto; padding: 18px 20px 28px; }
 
@@ -185,11 +185,6 @@
 .dong-ma input[type=color], #mauMoi { width: 36px; height: 30px; padding: 0 2px; border: 1px solid var(--vien); border-radius: 6px; background: var(--trang); }
 
 /* đăng nhập, thanh người dùng (khi nối máy chủ) */
-.dang-nhap { max-width: 400px; margin: 30px auto; padding: 22px 22px 14px; border: 1px solid var(--vien); border-radius: 14px; background: var(--trang); box-shadow: var(--bong); }
-.dang-nhap h1 { margin: 0 0 4px; font-size: 22px; color: var(--xanh-dam); }
-.dang-nhap label { display: block; margin: 12px 0 4px; font-size: 14.5px; font-weight: 600; }
-.dang-nhap input, .o-mk input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--vien); border-radius: 8px; background: var(--trang); font-size: 16px; }
-.dang-nhap input:focus, .o-mk input:focus { outline: none; border-color: var(--xanh); box-shadow: 0 0 0 3px rgba(1, 145, 62, .15); }
 .o-mk { position: relative; }
 .o-mk input { padding-right: 66px; }
 .xem-mk { position: absolute; right: 5px; top: 50%; height: 34px; margin-top: -17px; padding: 0 10px; border: 0; border-radius: 6px; background: var(--nen); font-size: 13.5px; }
@@ -289,28 +284,15 @@ body.xuat .ghim::after, body.xuat .dau-loi::after, body.xuat .dau-luu::after { d
 body.xuat #ghiChu { display: none; }
 body.xuat .ghi-in { display: block; }
 </style>
-<script src="../chung/khung.js"></script>
+<script src="../chung/khung.js?v=2.0"></script>
 <script src="xep.js"></script>
-<script src="may-chu.js"></script>
+<script src="may-chu.js?v=2.0"></script>
 </head>
-<body data-goc="../" data-cong-cu="lich-tuan" data-chu-cuoi="Lịch lưu trong trình duyệt của máy này; muốn chuyển sang máy khác thì dùng Cài đặt → Sao lưu.">
+<body data-goc="../" data-cong-cu="lich-tuan" data-chu-cuoi="Lịch lưu trên máy chủ của khoa. Chỉ người được phân quyền xếp lịch mới có thể sửa.">
 <header id="dau"></header>
 <main class="lt">
-  <section class="dang-nhap" id="dangNhap" hidden>
-    <form id="formDangNhap" autocomplete="on">
-      <h1>Lịch làm việc tuần</h1>
-      <p class="nhac">Đăng nhập bằng mã do quản trị viên cấp (vd: <b>khoa</b>).</p>
-      <label for="dnMa">Mã đăng nhập</label>
-      <input id="dnMa" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-      <label for="dnMk">Mật khẩu</label>
-      <div class="o-mk"><input id="dnMk" type="password" name="password" autocomplete="current-password" required><button type="button" class="xem-mk" data-mk="dnMk">Hiện</button></div>
-      <p class="loi-dn" id="dnLoi" role="alert"></p>
-      <button class="nut chinh rong" id="dnNut">Đăng nhập</button>
-      <p class="nhac">Quên mật khẩu: báo quản trị viên đặt lại.</p>
-    </form>
-  </section>
   <p class="dang-tai" id="dangTai" hidden>Đang tải lịch…</p>
-  <div id="ungDung">
+  <div id="ungDung" hidden>
   <div class="thanh-nguoi" id="thanhNguoi" hidden>
     <span><b id="tenNguoi"></b> <span class="vai-tro" id="vaiTro"></span></span>
     <span class="trang-thai" id="trangThaiLuu"></span>
@@ -1067,55 +1049,30 @@ $('nutAnh').addEventListener('click', function () {
 /* ---------- nối máy chủ: đăng nhập, đổi mật khẩu, tài khoản ---------- */
 var henKiem = 0, TEN_VAI = {admin: 'quản trị', xep: 'xếp lịch', xem: 'chỉ xem'};
 function hai2(n) { return (n < 10 ? '0' : '') + n; }
-function ngayGio(iso) { var d = new Date(iso); return hai2(d.getDate()) + '/' + hai2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + hai2(d.getHours()) + ':' + hai2(d.getMinutes()); }
-function hienDangNhap(loi) {
-  clearInterval(henKiem);
-  $('dangNhap').hidden = false; $('ungDung').hidden = true; $('dangTai').hidden = true; $('thanhNguoi').hidden = true;
-  $('dnLoi').textContent = loi || ''; $('dnNut').disabled = false;
-  setTimeout(function () { ($('dnMa').value ? $('dnMk') : $('dnMa')).focus(); }, 50);
-}
-$('formDangNhap').addEventListener('submit', function (e) {
-  e.preventDefault();
-  $('dnLoi').textContent = ''; $('dnNut').disabled = true;
-  MC.dangNhap($('dnMa').value, $('dnMk').value).then(function () { $('dnMk').value = ''; batDau(); }, function (e) {
-    $('dnNut').disabled = false;
-    if (e.tuChoi) { MC.dangXuat(); $('dnLoi').textContent = e.message; return; }
-    $('dnLoi').textContent = e.mang ? 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'
-      : e.status === 400 || e.status === 401 ? 'Mã đăng nhập hoặc mật khẩu không đúng.' : 'Không đăng nhập được: ' + e.message;
-  });
-});
-// nút Hiện/Ẩn mật khẩu
-document.addEventListener('click', function (e) {
-  var b = e.target.closest && e.target.closest('.xem-mk');
-  if (!b) return;
-  var o = $(b.getAttribute('data-mk'));
-  o.type = o.type === 'password' ? 'text' : 'password';
-  b.textContent = o.type === 'password' ? 'Hiện' : 'Ẩn';
-});
-// sau khi có phiên đăng nhập: kiểm quyền, tải cài đặt và các tuần quanh tuần đang xem
 function batDau() {
-  $('dangNhap').hidden = true; $('ungDung').hidden = true;
+  $('ungDung').hidden = true;
   $('dangTai').hidden = false; $('dangTai').textContent = 'Đang tải lịch…';
-  MC.toi().then(function () {
-    MC.gan(du, {trangThai: trangThaiLuu, xungDot: xungDot, hetPhien: hetPhien, chiDoc: !duocSua()});
-    return MC.taiCaiDat().then(function (co) {
-      if (co) return;
-      if (!duocSua()) { var e = new Error('Máy chủ chưa có lịch. Cần bác sĩ xếp lịch đăng nhập trước.'); e.tuChoi = true; throw e; }
-      var cd = LT.macDinh();   // lần đầu: đưa cài đặt mặc định và tuần mẫu 23–29/11/2026 lên làm lịch sử
-      return MC.khoiTao(cd, {khoa: '2026-11-23', tuan: LT.tuanMau(cd)});
+  vaoCongCu('lich-tuan', function () {
+    return Promise.resolve().then(function () {
+      MC.gan(du, {trangThai: trangThaiLuu, xungDot: xungDot, hetPhien: hetPhien, chiDoc: !duocSua()});
+      return MC.taiCaiDat().then(function (co) {
+        if (co) return;
+        if (!duocSua()) { var e = new Error('Máy chủ chưa có lịch. Cần bác sĩ xếp lịch đăng nhập trước.'); e.tuChoi = true; throw e; }
+        var cd = LT.macDinh();   // lần đầu: đưa cài đặt mặc định và tuần mẫu 23–29/11/2026 lên làm lịch sử
+        return MC.khoiTao(cd, {khoa: '2026-11-23', tuan: LT.tuanMau(cd)});
+      });
+    }).then(function () {
+      boSung(du);
+      return MC.damBaoTuan(khoa, 9, 1, LT.lechTuan);
+    }).then(function () {
+      $('dangTai').hidden = true; $('ungDung').hidden = false;
+      veNguoi(); ve(); luu();
+      clearInterval(henKiem); henKiem = setInterval(kiemMoi, 30000);
+    }).catch(function (e) {
+      if (e.tuChoi || e.dangNhap) { dangXuat(e.tuChoi ? e.message : 'Phiên đăng nhập đã hết hạn, xin đăng nhập lại.'); return; }
+      $('dangTai').innerHTML = esc(e.mang ? 'Không kết nối được máy chủ.' : 'Không tải được lịch: ' + e.message) +
+        ' <button type="button" class="lien" id="thuLai">Thử lại</button> · <button type="button" class="lien" id="thoatLai">Đăng xuất</button>';
     });
-  }).then(function () {
-    boSung(du);
-    return MC.damBaoTuan(khoa, 9, 1, LT.lechTuan);
-  }).then(function () {
-    $('dangTai').hidden = true; $('ungDung').hidden = false;
-    veNguoi(); ve(); luu();
-    clearInterval(henKiem); henKiem = setInterval(kiemMoi, 30000);
-    if (MC.phien().phaiDoi) moDoiMatKhau(true);   // lần đăng nhập đầu: bắt buộc đổi mật khẩu ban đầu
-  }).catch(function (e) {
-    if (e.tuChoi || e.dangNhap) { dangXuat(e.tuChoi ? e.message : 'Phiên đăng nhập đã hết hạn, xin đăng nhập lại.'); return; }
-    $('dangTai').innerHTML = esc(e.mang ? 'Không kết nối được máy chủ.' : 'Không tải được lịch: ' + e.message) +
-      ' <button type="button" class="lien" id="thuLai">Thử lại</button> · <button type="button" class="lien" id="thoatLai">Đăng xuất</button>';
   });
 }
 document.addEventListener('click', function (e) {
@@ -1137,17 +1094,12 @@ function trangThaiLuu(s, chu) {
 }
 function xungDot(k) {
   ve();
-  if (hopVe && hopVe !== veTaiKhoan) hopVe();
+  if (hopVe) hopVe();
   baoLau(k === 'cd' ? 'Cài đặt vừa được người khác lưu trước; đã tải bản mới nhất. Thay đổi vừa rồi trên máy này chưa được lưu, xin làm lại.'
     : 'Lịch tuần ' + LT.ddmm(LT.tuISO(k)) + ' vừa được người khác lưu trước; đã tải bản mới nhất. Thay đổi vừa rồi trên máy này chưa được lưu, xin làm lại.');
 }
 function hetPhien() { dangXuat('Phiên đăng nhập đã hết hạn, xin đăng nhập lại.'); }
-function dangXuat(loi) {
-  MC.dangXuat();
-  du = nap(); hoanTac = null;
-  if (!$('nenHop').hidden) dongHop();
-  hienDangNhap(loi);
-}
+function dangXuat(loi) { thoatCongCu(loi); }
 // xem máy khác có lưu gì mới cho tuần đang xem không (30 giây một lần và khi quay lại trang)
 function kiemMoi() {
   if (!MC.phien() || document.hidden || !$('nenHop').hidden || $('ungDung').hidden) return;
@@ -1155,189 +1107,17 @@ function kiemMoi() {
 }
 document.addEventListener('visibilitychange', function () { if (!document.hidden && MC.bat) kiemMoi(); });
 window.addEventListener('beforeunload', function (e) {
-  if (MC.bat && MC.conChuaLuu()) { MC.dayNgay(); e.preventDefault(); e.returnValue = ''; }
+  if (MC.bat && MC.phien() && !$("ungDung").hidden && MC.conChuaLuu()) { MC.dayNgay(); e.preventDefault(); e.returnValue = ''; }
 });
 $('nutDangXuat').addEventListener('click', function () {
   if (MC.conChuaLuu() && !confirm('Còn thay đổi chưa lưu xong lên máy chủ. Vẫn đăng xuất?')) return;
   dangXuat();
 });
-$('nutDoiMk').addEventListener('click', function () { moDoiMatKhau(false); });
-$('nutTaiKhoan').addEventListener('click', moTaiKhoan);
-
-function moDoiMatKhau(batBuoc) {
-  moHop(batBuoc ? 'Đặt mật khẩu của anh/chị' : 'Đổi mật khẩu', function () {
-    $('hopThan').innerHTML = (batBuoc ? '<p class="nhac">Lần đăng nhập đầu: anh/chị đặt mật khẩu riêng thay cho mật khẩu ban đầu được cấp.</p>' : '') +
-      '<label class="nhan-o" for="mkMoi">Mật khẩu mới <small>(ít nhất 8 ký tự, có cả chữ và số)</small></label>' +
-      '<div class="o-mk"><input type="password" id="mkMoi" autocomplete="new-password"><button type="button" class="xem-mk" data-mk="mkMoi">Hiện</button></div>' +
-      '<label class="nhan-o" for="mkLai">Nhập lại mật khẩu mới</label><div class="o-mk"><input type="password" id="mkLai" autocomplete="new-password"></div>' +
-      '<p class="loi-dn" id="mkLoi" role="alert"></p>';
-    $('hopCuoi').innerHTML = (batBuoc ? '<button type="button" class="lien trai" id="mkThoat">Đăng xuất</button>' : '<button type="button" class="nut" data-dong>Hủy</button>') +
-      '<button type="button" class="nut chinh" id="mkLuu">Lưu mật khẩu</button>';
-  }, function (el) {
-    if (!el) return;
-    if (el.id === 'mkThoat') { dangXuat(); return; }
-    if (el.id !== 'mkLuu') return;
-    var a = $('mkMoi').value, b = $('mkLai').value;
-    var loi = a.length < 8 ? 'Mật khẩu phải có ít nhất 8 ký tự.' : !/[A-Za-z]/.test(a) || !/[0-9]/.test(a) ? 'Mật khẩu phải có cả chữ và số.' : a !== b ? 'Hai lần nhập không khớp.' : '';
-    if (loi) { $('mkLoi').textContent = loi; return; }
-    el.disabled = true;
-    MC.ham('doi-mat-khau', {password: a}).then(function () { MC.phien().phaiDoi = false; dongHop(); bao('Đã đổi mật khẩu.'); }, function (e) {
-      el.disabled = false;
-      if (e.dangNhap) { hetPhien(); return; }
-      $('mkLoi').textContent = e.mang ? 'Không kết nối được máy chủ.' : e.message;
-    });
-  }, null, false, batBuoc);
-}
-
-// mật khẩu ban đầu ngẫu nhiên, dễ đọc qua điện thoại: một chữ + 5 số (vd Sen48273)
-var TU_MK = ['Mai', 'Lan', 'Cuc', 'Dao', 'Sen', 'Tre', 'Sao', 'Song', 'Nui', 'Hoa', 'Bien', 'Gio', 'May', 'Nang', 'Lua', 'Trang'];
-function taoMatKhau() {
-  var a = new Uint32Array(2);
-  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else { a[0] = Math.random() * 4e9; a[1] = Math.random() * 4e9; }
-  return TU_MK[a[0] % TU_MK.length] + String(10000 + a[1] % 90000);
-}
-var tkDs = null, tkKetQua = null, tkNhap = null;
-function moTaiKhoan() {
-  tkDs = null; tkKetQua = null; tkNhap = null;
-  moHop('Tài khoản', veTaiKhoan, bamTaiKhoan, doiTaiKhoan, true);
-  taiDsTk();
-}
-function taiDsTk() {
-  MC.ham('danh-sach').then(function (j) {
-    tkDs = j.nhan_su || [];
-    if (hopVe === veTaiKhoan) { var c = $('hopThan'), y = c.scrollTop; veTaiKhoan(); c.scrollTop = y; }
-  }, function (e) { if (e.dangNhap) return hetPhien(); tkDs = []; bao('Không tải được danh sách tài khoản: ' + esc(e.message)); });
-}
-// các bác sĩ trên lịch chưa có tài khoản (theo tên ngắn; "Thanh/Hải" thành hai người).
-// Theo yêu cầu 28/11/2026: chỉ BS Hoàn (quản trị) và BS Khoa xếp lịch, còn lại chỉ xem.
-function goiYTaiKhoan() {
-  var co = {}, dong = [];
-  (tkDs || []).forEach(function (r) { co[String(r.ma_dang_nhap).toLowerCase().split('@')[0]] = 1; });
-  var homNay = LT.ngayISO(new Date());
-  du.cd.bs.forEach(function (b) {
-    if (b.den && b.den < homNay) return;   // đã rời khoa
-    String(b.ngan || '').split('/').forEach(function (ten) {
-      ten = ten.trim();
-      var ma = boDau(ten).replace(/[^a-z0-9]/g, '');
-      if (!ten || ma.length < 2 || co[ma]) return;
-      co[ma] = 1;
-      dong.push('BS ' + ten + ' | ' + ma + ' | ' + (b.id === 'khoa' ? 'xep' : 'xem'));
-    });
-  });
-  return dong.join('\n');
-}
-function veTaiKhoan() {
-  var h = [];
-  if (tkKetQua) {
-    h.push('<div class="ket-qua-tk"><b>' + (tkKetQua.datLai ? 'Mật khẩu mới' : 'Kết quả tạo tài khoản') + '</b>' +
-      '<p class="nhac">Mật khẩu chỉ hiện lần này. Chép rồi gửi riêng cho từng người; lần đăng nhập đầu họ phải đổi mật khẩu.</p><table><tr><th>Họ tên</th><th>Mã đăng nhập</th><th>Mật khẩu ban đầu</th></tr>' +
-      tkKetQua.map(function (r) {
-        return '<tr><td>' + esc(r.ho_ten) + '</td><td>' + esc(r.ma) + '</td><td>' + (r.mk ? '<span class="mk-moi">' + esc(r.mk) + '</span>' : '<span class="trang-thai loi">' + esc(r.loi) + '</span>') + '</td></tr>';
-      }).join('') + '</table><div class="hang-nut"><button type="button" class="nut" id="chepTk">Chép danh sách</button><button type="button" class="lien" id="anKq">Ẩn</button></div></div>');
-  }
-  h.push('<section class="cd-muc"><h3>Danh sách tài khoản</h3><p class="nhac">Khám sức khỏe: <b>Xem</b> = chỉ xem; <b>Nhập</b> = thêm và sửa. ' +
-    'Xóa người khỏi danh sách khám sức khỏe: chỉ quản trị viên và người <b>Xếp lịch</b> (cần quyền Xem hoặc Nhập ở cột Khám sức khỏe). ' +
-    'Tính % chuyên môn: <b>Dùng</b> = đọc bảng chấm công, điền file Excel; <b>Sửa quy tắc</b> = dùng và sửa quy tắc tính giờ theo ký hiệu; <b>Không</b> = không mở được công cụ.</p>');
-  if (!tkDs) h.push('<p class="nhac">Đang tải…</p>');
-  else {
-    h.push('<div class="cuon-nho"><table class="bang-cd" style="min-width:1040px"><thead><tr><th>Họ tên</th><th>Mã đăng nhập</th><th>Lịch tuần</th><th>Khám sức khỏe</th><th>Tính % chuyên môn</th><th>Đăng nhập lần cuối</th><th></th></tr></thead><tbody>');
-    tkDs.forEach(function (r) {
-      var qt = r.vai_tro === 'admin';
-      h.push('<tr data-uid="' + esc(r.user_id) + '"><td' + (r.hoat_dong ? '' : ' class="tk-khoa"') + '>' + esc(r.ho_ten) + '</td><td>' + esc(r.ma_dang_nhap) + '</td><td>' +
-        (qt ? 'Quản trị' : '<select data-vai aria-label="Vai trò của ' + esc(r.ho_ten) + '">' + ['xep', 'xem'].map(function (v) {
-          return '<option value="' + v + '"' + (r.vai_tro === v ? ' selected' : '') + '>' + (v === 'xep' ? 'Xếp lịch' : 'Chỉ xem') + '</option>';
-        }).join('') + '</select>') + '</td><td>' +
-        (qt ? 'Nhập' : '<select data-ksk aria-label="Quyền khám sức khỏe của ' + esc(r.ho_ten) + '">' + [['', 'Không'], ['xem', 'Xem'], ['nhap', 'Nhập']].map(function (v) {
-          return '<option value="' + v[0] + '"' + ((r.ksk || '') === v[0] ? ' selected' : '') + '>' + v[1] + '</option>';
-        }).join('') + '</select>') + '</td><td>' +
-        (qt ? 'Sửa quy tắc' : '<select data-cc aria-label="Quyền tính % chuyên môn của ' + esc(r.ho_ten) + '">' + [['', 'Không'], ['dung', 'Dùng'], ['sua', 'Sửa quy tắc']].map(function (v) {
-          return '<option value="' + v[0] + '"' + ((r.cc || '') === v[0] ? ' selected' : '') + '>' + v[1] + '</option>';
-        }).join('') + '</select>') + '</td><td>' + (r.dang_nhap_cuoi ? ngayGio(r.dang_nhap_cuoi) : 'chưa đăng nhập') +
-        (r.phai_doi_mk && !qt ? '<br><small>chưa đổi mật khẩu ban đầu</small>' : '') + (r.hoat_dong ? '' : '<br><small>đã khóa</small>') + '</td><td>' +
-        (qt ? '' : '<button type="button" class="lien" data-tk="mk">Đặt lại mật khẩu</button> · <button type="button" class="lien" data-tk="khoa">' + (r.hoat_dong ? 'Khóa' : 'Mở khóa') +
-          '</button> · <button type="button" class="lien" data-tk="xoa">Xóa</button>') + '</td></tr>');
-    });
-    h.push('</tbody></table></div>');
-  }
-  h.push('</section><section class="cd-muc"><h3>Tạo tài khoản</h3><p class="nhac">Mỗi dòng một người: <b>Họ tên | mã đăng nhập | vai trò | khám sức khỏe | tính % chuyên môn</b> (vai trò ở lịch tuần: xep = xếp lịch, xem = chỉ xem; khám sức khỏe: nhap, xem; tính % chuyên môn: dung, sua; bỏ trống = không vào được). ' +
-    'Danh sách lấy sẵn các bác sĩ trên lịch chưa có tài khoản; sửa hoặc xóa dòng nếu cần. Mật khẩu ban đầu do máy tạo ngẫu nhiên trên máy này, chỉ hiện một lần.</p>' +
-    '<textarea id="dsTaoTk" spellcheck="false" aria-label="Danh sách tài khoản cần tạo">' + esc(tkNhap != null ? tkNhap : tkDs ? goiYTaiKhoan() : '') + '</textarea>' +
-    '<div class="hang-nut"><button type="button" class="nut chinh" id="taoTk"' + (tkDs ? '' : ' disabled') + '>Tạo các tài khoản này</button></div></section>');
-  $('hopThan').innerHTML = h.join('');
-  nutXong();
-}
-function dongTk(el) { var tr = el.closest('tr[data-uid]'); if (!tr) return null; var id = tr.getAttribute('data-uid'); return (tkDs || []).filter(function (r) { return r.user_id === id; })[0]; }
-function bamTaiKhoan(el) {
-  if (!el) return;
-  var r = dongTk(el), loiHam = function (e) { if (e.dangNhap) return hetPhien(); bao(esc(e.message)); taiDsTk(); };
-  if (el.id === 'taoTk') taoTaiKhoan(el);
-  else if (el.id === 'anKq') { tkKetQua = null; veTaiKhoan(); }
-  else if (el.id === 'chepTk') {
-    var chu = 'Lịch làm việc tuần – ' + location.href.split('#')[0] + '\n' + tkKetQua.filter(function (x) { return x.mk; }).map(function (x) {
-      return x.ho_ten + ': mã đăng nhập ' + x.ma + ', mật khẩu ' + (tkKetQua.datLai ? 'mới ' : 'ban đầu ') + x.mk;
-    }).join('\n') + '\nLần đăng nhập đầu phải đổi mật khẩu.';
-    chep(chu, function (ok) { bao(ok ? 'Đã chép. Gửi riêng cho từng người.' : 'Không chép được, hãy chép tay.'); });
-  } else if (r && el.getAttribute('data-tk') === 'mk') {
-    if (!confirm('Đặt lại mật khẩu cho ' + r.ho_ten + '? Mật khẩu cũ sẽ không dùng được nữa.')) return;
-    var mk = taoMatKhau();
-    MC.ham('dat-lai-mat-khau', {user_id: r.user_id, password: mk}).then(function () {
-      tkKetQua = [{ho_ten: r.ho_ten, ma: r.ma_dang_nhap, mk: mk}]; tkKetQua.datLai = true; veTaiKhoan(); taiDsTk();
-    }, loiHam);
-  } else if (r && el.getAttribute('data-tk') === 'khoa') {
-    MC.ham('sua', {user_id: r.user_id, hoat_dong: !r.hoat_dong}).then(function () { bao((r.hoat_dong ? 'Đã khóa ' : 'Đã mở khóa ') + esc(r.ho_ten) + '.'); taiDsTk(); }, loiHam);
-  } else if (r && el.getAttribute('data-tk') === 'xoa') {
-    if (!confirm('Xóa hẳn tài khoản ' + r.ho_ten + ' (' + r.ma_dang_nhap + ')? Lịch không bị ảnh hưởng.')) return;
-    MC.ham('xoa', {user_id: r.user_id}).then(function () { bao('Đã xóa tài khoản ' + esc(r.ho_ten) + '.'); taiDsTk(); }, loiHam);
-  }
-}
-function doiTaiKhoan(el) {
-  var r = dongTk(el);
-  if (r && el.hasAttribute('data-ksk')) {
-    MC.ham('sua', {user_id: r.user_id, ksk: el.value}).then(function () {
-      bao('Khám sức khỏe – ' + esc(r.ho_ten) + ': ' + ({'': 'không vào được', xem: 'chỉ xem', nhap: 'được nhập'})[el.value] + '.'); taiDsTk();
-    }, function (e) { if (e.dangNhap) return hetPhien(); bao(esc(e.message)); taiDsTk(); });
-  }
-  if (r && el.hasAttribute('data-cc')) {
-    MC.ham('sua', {user_id: r.user_id, cc: el.value}).then(function () {
-      bao('Tính % chuyên môn – ' + esc(r.ho_ten) + ': ' + ({'': 'không mở được', dung: 'được dùng', sua: 'được dùng và sửa quy tắc'})[el.value] + '.'); taiDsTk();
-    }, function (e) { if (e.dangNhap) return hetPhien(); bao(esc(e.message)); taiDsTk(); });
-  }
-  if (r && el.hasAttribute('data-vai')) {
-    MC.ham('sua', {user_id: r.user_id, vai_tro: el.value}).then(function () {
-      bao('Đã đổi vai trò của ' + esc(r.ho_ten) + ' thành ' + (el.value === 'xep' ? 'xếp lịch' : 'chỉ xem') + '.'); taiDsTk();
-    }, function (e) { if (e.dangNhap) return hetPhien(); bao(esc(e.message)); taiDsTk(); });
-  }
-}
-$('nenHop').addEventListener('input', function (e) { if (e.target.id === 'dsTaoTk') tkNhap = e.target.value; });
-function taoTaiKhoan(nut) {
-  var dong = $('dsTaoTk').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean), ds = [], sai = '';
-  dong.forEach(function (s, i) {
-    var p = s.split('|').map(function (x) { return x.trim(); }), vai = boDau(p[2] || 'xem').replace(/\s+/g, ''), ma = (p[1] || '').toLowerCase();
-    vai = /^xep/.test(vai) ? 'xep' : /xem$/.test(vai) ? 'xem' : '';
-    var ksk = boDau(p[3] || '').replace(/\s+/g, ''), kskOk = !ksk || /^(nhap|xem|khong)$/.test(ksk);
-    var cc = boDau(p[4] || '').replace(/\s+/g, ''), ccOk = !cc || /^(dung|sua|khong)$/.test(cc);
-    if (!p[0] || !/^[a-z0-9._-]{2,40}$/.test(ma) || !vai || !kskOk || !ccOk) { if (!sai) sai = 'Dòng ' + (i + 1) + ' chưa đúng mẫu "Họ tên | mã | xep/xem | nhap/xem | dung/sua": ' + s; }
-    else ds.push({ho_ten: p[0], ma_dang_nhap: ma, vai_tro: vai, ksk: ksk === 'khong' ? '' : ksk, cc: cc === 'khong' ? '' : cc});
-  });
-  if (sai) { bao(esc(sai)); return; }
-  if (!ds.length || !confirm('Tạo ' + ds.length + ' tài khoản?')) return;
-  nut.disabled = true; nut.textContent = 'Đang tạo…';
-  var kq = [];
-  ds.reduce(function (p, x) {
-    return p.then(function () {
-      var mk = taoMatKhau();
-      return MC.ham('tao', {ho_ten: x.ho_ten, ma_dang_nhap: x.ma_dang_nhap, vai_tro: x.vai_tro, ksk: x.ksk, cc: x.cc, password: mk}).then(
-        function () { kq.push({ho_ten: x.ho_ten, ma: x.ma_dang_nhap, mk: mk}); },
-        function (e) { kq.push({ho_ten: x.ho_ten, ma: x.ma_dang_nhap, loi: e.message}); });
-    });
-  }, Promise.resolve()).then(function () { tkKetQua = kq; tkNhap = null; tkDs = null; veTaiKhoan(); taiDsTk(); });
-}
-
-if (MC.bat) {
-  document.body.setAttribute('data-chu-cuoi', 'Lịch lưu trên máy chủ của khoa; đăng nhập để xem, chỉ bác sĩ xếp lịch được sửa.');
-  $('ungDung').hidden = true;
-  if (MC.phien() && MC.phien().refresh) batDau(); else hienDangNhap();
-} else ve();
+$('nutTaiKhoan').addEventListener('click', function () {
+  if (laQuanTri()) location.href = '../tai-khoan/';
+});
+$('nutDoiMk').onclick = function () { location.href = linkDangNhap('lich-tuan', true); };
+batDau();
 </script>
 </body>
 </html>

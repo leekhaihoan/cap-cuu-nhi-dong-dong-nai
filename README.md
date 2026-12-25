@@ -1,6 +1,15 @@
 # Công cụ hỗ trợ bác sĩ – Khoa Cấp cứu, Bệnh viện Nhi Đồng Đồng Nai
 
-Trang web tĩnh, không cần máy chủ, không lưu thông tin người bệnh. Chạy trên trình duyệt máy tính, iPad, điện thoại.
+GitHub Pages phục vụ giao diện, Supabase xác thực và lưu dữ liệu nội bộ. Các file chấm công được xử lý trên thiết bị.
+
+## Đăng nhập và phân quyền từ bản 2.0
+
+- Mở [trang đăng nhập](https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/dang-nhap/) hoặc chọn **Tiếp tục với tư cách khách** để tra ICD-10 và tra thuốc.
+- Sau khi xác minh hồ sơ, trang chủ chỉ hiện thêm công cụ được cấp. Tài khoản cần đổi mật khẩu phải hoàn thành bước này trước khi xem dữ liệu nội bộ.
+- Quản trị viên mở **Quản lý tài khoản** từ trang chủ hoặc từ Lịch tuần. Ba quyền nội bộ được lưu ở `nhan_su.lich` kết hợp với `vai_tro`, `nhan_su.ksk` và `nhan_su.cc`. Tài khoản cũ giữ quyền lịch khi nâng cấp. Quản trị viên luôn được dùng tất cả công cụ.
+- Nâng cấp máy chủ 1.9 bằng `lich-tuan/supabase/nang-cap-quyen-lich.sql`, sau đó `cham-cong/supabase/thiet-lap.sql`. Triển khai lại hàm `tai-khoan` từ `lich-tuan/supabase/tai-khoan/index.ts` với cấu hình xác thực hiện có. Chạy các tệp `thu-phan-quyen.sql` trên bản thử nghiệm để kiểm tra chính sách.
+- Nếu chưa triển khai, giao diện nhận diện máy chủ 1.9 và giữ quyền xem lịch trước đây. Quy tắc mẫu mới khi đó chỉ đọc từ mặc định.
+
 
 - Trang các công cụ: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/
 - Tra mã ICD-10: https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/tra-icd/
@@ -60,7 +69,6 @@ Chữ viết tắt thống nhất theo bảng pha của khoa Dược: **TTM = ti
 - `lich-tuan/index.html`: bảng lịch, hộp chọn ô, cài đặt, in, tải ảnh, sao lưu.
 - Mỗi ô `{a: sáng, b: chiều, t: ghi thêm, ga/gb: 1 = người dùng tự chọn}`. Máy chỉ xếp các buổi chưa tự chọn của bác sĩ có mức khám (TK) và không để "cố định".
 - Quy tắc nằm ở hai nơi: cài đặt từng bác sĩ (mức khám, chỉ đúng mức, cố định, số buổi phòng khám, X, ra trực, ngày ra trực cố định, tăng cường) và điểm phạt `W` trong `danhGia()`. Đổi quy tắc thì sửa `danhGia()` rồi chạy `tao-du-lieu/kiem-thu-lich.html` (bộ kiểm trong trang đó viết lại từ quy tắc của bác sĩ, phải sửa theo).
-- Bản một máy (khi `MAY_CHU` trong `may-chu.js` để trống): lưu trong `localStorage` khóa `capcuu.lichTuan.v1` = `{cd: cài đặt, tuan: {"yyyy-mm-dd" (thứ 2): tuần}}`.
 - Bác sĩ theo thời gian: `tu` (vào khoa), `den` (rời khoa), `coDinhTu`/`coDinhDen` (việc cố định có thời hạn, vd đi học H). Tuần nào chỉ hiện bác sĩ có mặt tuần đó (`bsTrongTuan`); ngày đi học/rời khoa thì máy không xếp; ít ngày làm thì số buổi phòng khám, X, RT tự giảm.
 - Điều kiện thêm (Cài đặt): `cd.dk` cho từng bác sĩ (không xếp / hạn chế / ưu tiên / luôn xếp một việc vào thứ, buổi, có thể giới hạn từ ngày – đến ngày) và `cd.dkBuoi` (ít nhất / nhiều nhất bao nhiêu bác sĩ làm một việc trong một buổi). Bộ xếp và phần kiểm tra đều dùng.
 
@@ -87,14 +95,15 @@ Chữ viết tắt thống nhất theo bảng pha của khoa Dược: **TTM = ti
 Theo công văn 9072/BYT-TCCB (bảng thống kê phụ cấp ưu đãi nghề theo NĐ 350). Từ bản 1.9 phải đăng nhập (cùng tài khoản Lịch làm việc tuần) và được cấp quyền `nhan_su.cc` ('dung' = dùng, 'sua' = dùng + sửa quy tắc; quản trị viên luôn sửa được) ở mục Tài khoản. Người dùng chọn 2 file, mọi việc làm trên máy:
 
 - File PDF bảng chấm công (Mẫu C01a-HD, có lớp chữ): đọc bằng pdf.js 3.11.174 (cdnjs, tải khi chọn file). `cham-cong/tinh.js` (`CC.docBang`) xếp chữ theo vị trí: hàng số ngày 01…31 cho tâm từng cột ngày; số TT ở cột trái là mốc từng dòng người, chữ khác ở cột trái (". HỢP ĐỒNG…", "Ký hiệu chấm công") là hết dòng; ghép các mẩu chữ (pdf.js tách ở ký tự có dấu, ô xuống dòng như "-/H/T" + "D").
-- Quy tắc giờ: danh sách dòng `{ky: 'TN, +, Tr', gio: {N: 8}}` (các cột N, L, J, H, I, K; ký hiệu so không phân biệt hoa thường, dấu); thêm `boT7CN: true` thì ngày thứ 7, chủ nhật ghi ký hiệu đó không tính giờ (TS; thứ tính theo tháng/năm đầu bảng chấm công). Lưu trên máy chủ ở bảng `cc_quy_tac` (một dòng, lưu kèm `phien_ban` để hai máy không ghi đè nhau; SQL ở `cham-cong/supabase/thiet-lap.sql`, thử quyền bằng `thu-phan-quyen.sql`); máy chủ chưa có thì dùng `CC.MAC_DINH`. `CC.lapBang` kiểm ký hiệu trùng, giờ 0–24, cả khi tải về. Ký hiệu chưa có quy tắc thì không tính và được liệt kê.
-- File Excel bảng thống kê: `cham-cong/excel.js` (`XL`) mở bằng JSZip 3.10.1, tìm trang có hàng mã cột "(A)…(N)" và cột "Họ và tên", dòng người = các dòng có STT là số. Ghép tên (không phân biệt dấu cách, cách gõ dấu; không khớp thì so không dấu). Điền bằng cách sửa thẳng XML của trang đó: chỉ đổi giá trị các ô H, I, J, K, L, N; ô có công thức không đụng; bỏ giá trị cũ lưu sẵn của ô công thức và bật `fullCalcOnLoad` để Excel tính lại khi mở. Định dạng, ô gộp, trang khác giữ nguyên.
+- Mẫu cũ tính N/G. Quy tắc giờ là danh sách dòng `{ky: 'TN, +, Tr', gio: {N: 8}}` (các cột N, L, J, H, I, K; ký hiệu so không phân biệt hoa thường, dấu); thêm `boT7CN: true` thì ngày thứ 7, chủ nhật ghi ký hiệu đó không tính giờ (TS; thứ tính theo tháng/năm đầu bảng chấm công). Lưu trên máy chủ ở bảng `cc_quy_tac` (một dòng, lưu kèm `phien_ban` để hai máy không ghi đè nhau; SQL ở `cham-cong/supabase/thiet-lap.sql`, thử quyền bằng `thu-phan-quyen.sql`); máy chủ chưa có thì dùng `CC.MAC_DINH`. `CC.lapBang` kiểm ký hiệu trùng, giờ 0–24, cả khi tải về. Ký hiệu chưa có quy tắc thì không tính và được liệt kê.
+- File Excel mẫu cũ dùng `cham-cong/excel.js` (`XL`) mở bằng JSZip 3.10.1, tìm trang có hàng mã cột "(A)…(N)" và cột "Họ và tên", dòng người = các dòng có STT là số. Ghép tên (không phân biệt dấu cách, cách gõ dấu; không khớp thì so không dấu). Điền bằng cách sửa thẳng XML của trang đó: chỉ đổi giá trị các ô H, I, J, K, L, N; ô có công thức không đụng; bỏ giá trị cũ lưu sẵn của ô công thức và bật `fullCalcOnLoad` để Excel tính lại khi mở. Định dạng, ô gộp, trang khác giữ nguyên.
+- Mẫu mới NĐ 350 được tự nhận diện hoặc chọn thủ công. Quy tắc riêng trong `cc_quy_tac_moi` điền H và K, giữ L và công thức của mẫu bệnh viện. Cột M tính K/J, cột N tính L/K, cả hai trả 0 khi mẫu số bằng 0. Nếu toàn bộ cột tên trống, phần mềm điền tên theo thứ tự PDF và thêm dòng nếu cần. Kiểm tra lại tên, giờ G và L, các ký hiệu chưa xác định trước khi dùng kết quả.
 - Kiểm thử: `tao-du-lieu/kiem-thu-cc.html` (cần mạng để tải JSZip). File chấm công, bảng thống kê thật có tên nhân viên: không đưa vào kho.
 
 ## Thêm công cụ mới
 
 1. Tạo thư mục `<ten-cong-cu>/index.html`, chép phần đầu của `tra-icd/index.html` (dùng `../chung/khung.css`, `../chung/khung.js`, `<body data-goc="../" data-cong-cu="<ten-cong-cu>">`, `<header id="dau">`, `<footer id="cuoi">`).
-2. Thêm một dòng vào `CONG_CU` trong `chung/khung.js` – trang chủ và đầu trang mọi công cụ tự cập nhật.
+2. Thêm một dòng vào `CONG_CU` trong `chung/khung.js`. Khai báo quyền trong `duocVao`. Với công cụ nội bộ, dùng `vaoCongCu` trước khi tải dữ liệu và thiết lập quyền tương ứng trên máy chủ.
 3. Dữ liệu dùng chung (vd danh mục ICD) để ở `du-lieu/`, công cụ khác nạp lại được.
 
 ## Cấu trúc

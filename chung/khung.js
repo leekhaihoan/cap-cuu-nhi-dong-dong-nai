@@ -1,6 +1,6 @@
 /* Khung chung cho mọi công cụ: đầu trang (logo, tên khoa), chân trang, danh sách công cụ và vài hàm dùng chung.
    Thêm công cụ mới: tạo thư mục <ten-cong-cu>/index.html theo mẫu tra-icd/index.html, rồi thêm một dòng vào CONG_CU. */
-var PHIEN_BAN = '1.9', NGAY_PHIEN_BAN = '15/12/2026';
+var PHIEN_BAN = '2.0', NGAY_PHIEN_BAN = '25/12/2026';
 
 var CONG_CU = [
   {id: 'tra-icd', ten: 'Tra mã ICD-10', duong: 'tra-icd/',
@@ -17,7 +17,10 @@ var CONG_CU = [
     hinh: '<path fill-rule="evenodd" d="M9 2h6v2h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3zm0 2v2h6V4zm2 6v3H8v2h3v3h2v-3h3v-2h-3v-3z"/>'},
   {id: 'cham-cong', ten: 'Tính % thời gian chuyên môn', duong: 'cham-cong/',
     mo: 'Đọc bảng chấm công (PDF), cộng giờ theo ký hiệu từng ngày (quy tắc sửa được) và điền vào bảng thống kê (Excel) theo công văn 9072/BYT-TCCB; giữ nguyên công thức của bảng. Cần tài khoản được cấp quyền.',
-    hinh: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-1 3h2v5.4l3.6 2.1-1 1.7L11 13.6z"/>'}
+    hinh: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-1 3h2v5.4l3.6 2.1-1 1.7L11 13.6z"/>'},
+  {id: 'tai-khoan', ten: 'Quản lý tài khoản', duong: 'tai-khoan/',
+    mo: 'Tạo tài khoản, đặt lại mật khẩu và phân quyền sử dụng từng công cụ.',
+    hinh: '<path fill-rule="evenodd" d="M9 2a5 5 0 1 0 0 10A5 5 0 1 0 9 2zm0 2a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM1 21v-2c0-8 16-8 16 0v2h-2v-2c0-5-12-5-12 0v2zm17-9V9h-3V7h3V4h2v3h3v2h-3v3z"/>'}
 ];
 
 function $(id) { return document.getElementById(id); }
@@ -62,19 +65,68 @@ function hinhCongCu(c, lop) {
 // <body data-goc="../" data-cong-cu="tra-icd">: data-goc = đường về thư mục gốc; data-chu-cuoi (tùy chọn) thay câu ở chân trang
 function veKhung() {
   var b = document.body, goc = b.getAttribute('data-goc') || '', id = b.getAttribute('data-cong-cu') || '';
+  var ve = goc + (congKhai(id) ? '?khach=1' : '');
   var cc = null;
   CONG_CU.forEach(function (c) { if (c.id === id) cc = c; });
   var dau = $('dau');
-  if (dau) dau.innerHTML =
-    '<a class="dau-logo" href="' + goc + '" title="Về trang các công cụ">' +
+  if (dau && id !== 'dang-nhap') dau.innerHTML =
+    '<a class="dau-logo" href="' + ve + '" title="Về trang các công cụ">' +
       '<img src="' + goc + 'chung/logo-bv.png" alt="Bệnh viện Nhi Đồng Đồng Nai" width="600" height="142"></a>' +
     '<div class="dau-khoa"><b>Khoa Cấp cứu</b><span>' + (cc ? esc(cc.ten) : 'Công cụ hỗ trợ bác sĩ') + '</span></div>' +
-    '<div class="dau-tac-gia"><span>Tác giả: <b>' + esc(TAC_GIA) + '</b></span>' +
-      '<span>Liên hệ: <a href="mailto:' + esc(EMAIL_TAC_GIA) + '">' + esc(EMAIL_TAC_GIA) + '</a></span></div>' +
-    (cc ? '<a class="dau-ve" href="' + goc + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Các công cụ</a>' : '');
+    (cc ? '<a class="dau-ve" aria-label="Các công cụ" href="' + ve + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Các công cụ</a>' : '');
+  if (dau && id === 'tai-khoan') {
+    dau.insertAdjacentHTML('beforeend', '<a class="nut" href="../dang-nhap/?doi=1&ve=tai-khoan">Đổi mật khẩu</a><button class="nut" id="thoatQuanTri">Đăng xuất</button>');
+    $('thoatQuanTri').onclick = function () { thoatCongCu(); };
+  }
   var cuoi = $('cuoi');
   if (cuoi) cuoi.innerHTML = (cuoi.innerHTML ? cuoi.innerHTML + ' · ' : '') +
+    '<b>' + esc(TAC_GIA) + '</b> · <a href="mailto:' + EMAIL_TAC_GIA + '">' + EMAIL_TAC_GIA + '</a> · ' +
     'Phiên bản ' + PHIEN_BAN + ' (' + NGAY_PHIEN_BAN + '). ' +
     esc(b.getAttribute('data-chu-cuoi') || 'Công cụ hỗ trợ tra cứu cho bác sĩ, không thay thế quy định chuyên môn và mã hóa chính thức.');
 }
 document.addEventListener('DOMContentLoaded', veKhung);
+
+
+function congKhai(id) { return id === 'tra-icd' || id === 'pha-thuoc'; }
+
+function duocVao(id, p) {
+  if (congKhai(id)) return true;
+  if (!p || p.phaiDoi) return false;
+  if (id === 'tai-khoan') return p.vaiTro === 'admin';
+  if (id === 'lich-tuan') return p.lich === true;
+  if (id === 'kham-suc-khoe') return p.ksk === 'xem' || p.ksk === 'nhap';
+  if (id === 'cham-cong') return p.cc === 'dung' || p.cc === 'sua';
+  return false;
+}
+
+function linkDangNhap(id, doi) {
+  var tuan = id === 'lich-tuan' && /^#\d{4}-\d{2}-\d{2}$/.test(location.hash) ? location.hash : '';
+  return (document.body.dataset.goc || '') + 'dang-nhap/?ve=' + encodeURIComponent(id) + (doi ? '&doi=1' : '') + tuan;
+}
+function thoatCongCu(loi) {
+  var id = document.body.dataset.congCu || '';
+  MC.dangXuat();
+  document.body.hidden = true;
+  location.replace(loi ? linkDangNhap(id) + (location.hash ? '' : '&het=1') : (document.body.dataset.goc || '') + 'dang-nhap/');
+}
+
+// Chỉ mở công cụ sau khi kiểm tra lại hồ sơ trên máy chủ, kể cả khi vào bằng liên kết trực tiếp.
+function vaoCongCu(id, mo) {
+  var goc = document.body.dataset.goc || '', tai = $('dangTai');
+  if (!MC.bat || !MC.phien() || !MC.phien().refresh) {
+    location.replace(linkDangNhap(id));
+    return;
+  }
+  if (tai) { tai.hidden = false; tai.textContent = 'Đang kiểm tra quyền truy cập…'; }
+  return MC.toi().then(function (p) {
+    if (p.phaiDoi) return location.replace(linkDangNhap(id, true));
+    if (id && !duocVao(id, p)) return location.replace(goc + '?tuChoi=1');
+    return mo(p);
+  }, function (e) {
+    if (e.tuChoi || e.dangNhap) return thoatCongCu(true);
+    if (!tai) return;
+    tai.innerHTML = 'Không thể kiểm tra quyền truy cập. <button class="nut" id="kiemLai">Thử lại</button> <button class="nut" id="roiTrang">Đăng xuất</button>';
+    $('kiemLai').onclick = function () { vaoCongCu(id, mo); };
+    $('roiTrang').onclick = function () { thoatCongCu(); };
+  });
+}

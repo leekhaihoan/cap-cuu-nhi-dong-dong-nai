@@ -3,6 +3,12 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 2.0 – 25/12/2026
+
+- Trang đăng nhập chung, chế độ khách chỉ có tra mã ICD-10 và tra thuốc. Kiểm tra quyền cả khi mở liên kết trực tiếp.
+- Quản lý tài khoản từ trang chủ, cấp riêng quyền lịch tuần, khám sức khỏe và chấm công. Giữ lối tắt từ lịch cho quản trị viên.
+- Tính giờ theo mẫu cũ hoặc mẫu NĐ 350. Mẫu mới ghi H, K và giữ nguyên công thức N = L/K. Có thể đối chiếu từng ngày trước khi xuất Excel.
+
 ## 1.9 – 15/12/2026
 
 **Có gì mới (Tính % thời gian chuyên môn), theo yêu cầu 15/12/2026:** tùy chỉnh quy tắc tính giờ theo ký hiệu, và giới hạn người dùng theo tài khoản.

@@ -7,7 +7,7 @@
 <title>Khám sức khỏe dịch vụ – Khoa Cấp cứu – Bệnh viện Nhi Đồng Đồng Nai</title>
 <link rel="icon" href="../chung/bieu-tuong-64.png">
 <link rel="apple-touch-icon" href="../chung/bieu-tuong-180.png">
-<link rel="stylesheet" href="../chung/khung.css">
+<link rel="stylesheet" href="../chung/khung.css?v=2.0">
 <style>
 .ks { width: 100%; max-width: 1280px; margin: 0 auto; padding: 18px 20px 28px; }
 .thanh-nguoi { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: -4px 0 10px; font-size: 14px; color: var(--chu-phu); }
@@ -51,11 +51,6 @@
 .vung-tk tfoot td { border-bottom: 0; font-weight: 700; }
 .vung-tk .nhat { color: #9aa39e; font-weight: 400; }
 /* đăng nhập */
-.dang-nhap { max-width: 400px; margin: 30px auto; padding: 22px 22px 14px; border: 1px solid var(--vien); border-radius: 14px; background: var(--trang); box-shadow: var(--bong); }
-.dang-nhap h1 { margin: 0 0 4px; font-size: 22px; color: var(--xanh-dam); }
-.dang-nhap label, .nhan-o { display: block; margin: 12px 0 4px; font-size: 14.5px; font-weight: 600; }
-.dang-nhap input, .o-mk input, .o-nhap { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--vien); border-radius: 8px; background: var(--trang); font-size: 16px; }
-.dang-nhap input:focus, .o-mk input:focus, .o-nhap:focus, .ds-dau input:focus { outline: none; border-color: var(--xanh); box-shadow: 0 0 0 3px rgba(1, 145, 62, .15); }
 .o-mk { position: relative; }
 .o-mk input { padding-right: 66px; }
 .xem-mk { position: absolute; right: 5px; top: 50%; height: 34px; margin-top: -17px; padding: 0 10px; border: 0; border-radius: 6px; background: var(--nen); font-size: 13.5px; }
@@ -118,31 +113,18 @@
   .co-sua .bang tbody tr:hover td { background: none; }
 }
 </style>
-<script src="../chung/khung.js"></script>
-<script src="../lich-tuan/may-chu.js"></script>
+<script src="../chung/khung.js?v=2.0"></script>
+<script src="../lich-tuan/may-chu.js?v=2.0"></script>
 <script src="tach.js"></script>
 </head>
 <body data-goc="../" data-cong-cu="kham-suc-khoe" data-chu-cuoi="Danh sách lưu trên máy chủ của khoa, phải đăng nhập. Ảnh phiếu được đọc ngay trên máy đang dùng, không gửi đi đâu và không lưu lại.">
 <header id="dau"></header>
 <main class="ks">
-  <section class="dang-nhap" id="dangNhap" hidden>
-    <form id="formDangNhap" autocomplete="on">
-      <h1>Khám sức khỏe dịch vụ</h1>
-      <p class="nhac">Đăng nhập bằng mã do quản trị viên cấp (cùng tài khoản với Lịch làm việc tuần).</p>
-      <label for="dnMa">Mã đăng nhập</label>
-      <input id="dnMa" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-      <label for="dnMk">Mật khẩu</label>
-      <div class="o-mk"><input id="dnMk" type="password" name="password" autocomplete="current-password" required><button type="button" class="xem-mk" data-mk="dnMk">Hiện</button></div>
-      <p class="loi-dn" id="dnLoi" role="alert"></p>
-      <button class="nut chinh rong" id="dnNut">Đăng nhập</button>
-      <p class="nhac">Quên mật khẩu: báo quản trị viên đặt lại.</p>
-    </form>
-  </section>
   <p class="dang-tai" id="dangTai" hidden>Đang tải…</p>
   <div id="ungDung" hidden>
     <div class="thanh-nguoi">
       <span><b id="tenNguoi"></b> <span class="vai-tro" id="vaiTro"></span></span>
-      <span class="nut-nguoi"><a class="lien" href="../lich-tuan/">Lịch làm việc tuần</a><button type="button" class="lien" id="nutDoiMk">Đổi mật khẩu</button><button type="button" class="lien" id="nutDangXuat">Đăng xuất</button></span>
+      <span class="nut-nguoi"><a class="lien" id="denLich" hidden href="../lich-tuan/">Lịch làm việc tuần</a><button type="button" class="lien" id="nutDoiMk">Đổi mật khẩu</button><button type="button" class="lien" id="nutDangXuat">Đăng xuất</button></span>
     </div>
     <div class="thanh">
       <div class="chon-thang">
@@ -215,65 +197,30 @@ document.addEventListener('click', function (e) {
 });
 
 /* ---------- đăng nhập (dùng chung phiên với Lịch làm việc tuần) ---------- */
-function hienDangNhap(loi) {
-  $('dangNhap').hidden = false; $('ungDung').hidden = true; $('dangTai').hidden = true;
-  $('dnLoi').textContent = loi || ''; $('dnNut').disabled = false;
-}
-$('formDangNhap').addEventListener('submit', function (e) {
-  e.preventDefault();
-  $('dnLoi').textContent = ''; $('dnNut').disabled = true;
-  MC.dangNhap($('dnMa').value, $('dnMk').value).then(function () { $('dnMk').value = ''; batDau(); }, function (e) {
-    $('dnNut').disabled = false;
-    if (e.tuChoi) { MC.dangXuat(); $('dnLoi').textContent = e.message; return; }
-    $('dnLoi').textContent = e.mang ? 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'
-      : e.status === 400 || e.status === 401 ? 'Mã đăng nhập hoặc mật khẩu không đúng.' : 'Không đăng nhập được: ' + e.message;
-  });
-});
-function dangXuat(loi) { MC.dangXuat(); ds = []; thongKe = {}; if (!$('nenHop').hidden) dongHop(); hienDangNhap(loi); }
+function dangXuat(loi) { thoatCongCu(loi); }
 function hetPhien() { dangXuat('Phiên đăng nhập đã hết hạn, xin đăng nhập lại.'); }
 function batDau() {
-  $('dangNhap').hidden = true; $('ungDung').hidden = true; $('dangTai').hidden = false; $('dangTai').textContent = 'Đang tải…';
-  MC.toi().then(function (p) {
-    if (!quyen()) { var e = new Error('Tài khoản ' + (p.ma || '') + ' chưa được cấp quyền vào mục Khám sức khỏe. Xin báo quản trị viên.'); e.tuChoi = true; throw e; }
-    document.body.classList.toggle('chi-xem', quyen() !== 'nhap');
-    document.body.classList.toggle('co-sua', quyen() === 'nhap');
-    $('tenNguoi').textContent = p.ten || p.ma || '';
-    $('vaiTro').textContent = (quyen() === 'nhap' ? 'được nhập' : 'chỉ xem') + (duocXoa() ? ', được xóa' : '');
-    return taiTatCa(true);
-  }).then(function () {
-    $('dangTai').hidden = true; $('ungDung').hidden = false;
-    if (MC.phien().phaiDoi) moDoiMatKhau(true);
-  }).catch(function (e) {
-    if (e.tuChoi || e.dangNhap) { dangXuat(e.tuChoi ? e.message : 'Phiên đăng nhập đã hết hạn, xin đăng nhập lại.'); return; }
-    $('dangTai').innerHTML = esc(e.mang ? 'Không kết nối được máy chủ.' : 'Không tải được: ' + e.message) + ' <button type="button" class="lien" id="thuLai">Thử lại</button>';
+  $('ungDung').hidden = true; $('dangTai').hidden = false; $('dangTai').textContent = 'Đang tải…';
+  vaoCongCu('kham-suc-khoe', function (p) {
+    $('denLich').hidden = !p.lich;
+    return Promise.resolve().then(function () {
+      if (!quyen()) { var e = new Error('Tài khoản ' + (p.ma || '') + ' chưa được cấp quyền vào mục Khám sức khỏe. Xin báo quản trị viên.'); e.tuChoi = true; throw e; }
+      document.body.classList.toggle('chi-xem', quyen() !== 'nhap');
+      document.body.classList.toggle('co-sua', quyen() === 'nhap');
+      $('tenNguoi').textContent = p.ten || p.ma || '';
+      $('vaiTro').textContent = (quyen() === 'nhap' ? 'được nhập' : 'chỉ xem') + (duocXoa() ? ', được xóa' : '');
+      return taiTatCa(true);
+    }).then(function () {
+      $('dangTai').hidden = true; $('ungDung').hidden = false;
+    }).catch(function (e) {
+      if (e.tuChoi || e.dangNhap) { dangXuat(e.tuChoi ? e.message : 'Phiên đăng nhập đã hết hạn, xin đăng nhập lại.'); return; }
+      $('dangTai').innerHTML = esc(e.mang ? 'Không kết nối được máy chủ.' : 'Không tải được: ' + e.message) + ' <button type="button" class="lien" id="thuLai">Thử lại</button>';
+    });
   });
 }
 document.addEventListener('click', function (e) { if (e.target.id === 'thuLai') batDau(); });
 $('nutDangXuat').addEventListener('click', function () { dangXuat(); });
-$('nutDoiMk').addEventListener('click', function () { moDoiMatKhau(false); });
-function moDoiMatKhau(batBuoc) {
-  moHop(batBuoc ? 'Đặt mật khẩu của anh/chị' : 'Đổi mật khẩu',
-    (batBuoc ? '<p class="nhac">Lần đăng nhập đầu: anh/chị đặt mật khẩu riêng thay cho mật khẩu ban đầu được cấp.</p>' : '') +
-    '<label class="nhan-o" for="mkMoi">Mật khẩu mới <small>(ít nhất 8 ký tự, có cả chữ và số)</small></label>' +
-    '<div class="o-mk"><input type="password" id="mkMoi" autocomplete="new-password"><button type="button" class="xem-mk" data-mk="mkMoi">Hiện</button></div>' +
-    '<label class="nhan-o" for="mkLai">Nhập lại mật khẩu mới</label><div class="o-mk"><input type="password" id="mkLai" autocomplete="new-password"></div>' +
-    '<p class="loi-dn" id="mkLoi" role="alert"></p>',
-    (batBuoc ? '<button type="button" class="lien trai" id="mkThoat">Đăng xuất</button>' : '<button type="button" class="nut" data-dong>Hủy</button>') +
-    '<button type="button" class="nut chinh" id="mkLuu">Lưu mật khẩu</button>',
-    function (el) {
-      if (el.id === 'mkThoat') { dangXuat(); return; }
-      if (el.id !== 'mkLuu') return;
-      var a = $('mkMoi').value, b = $('mkLai').value;
-      var loi = a.length < 8 ? 'Mật khẩu phải có ít nhất 8 ký tự.' : !/[A-Za-z]/.test(a) || !/[0-9]/.test(a) ? 'Mật khẩu phải có cả chữ và số.' : a !== b ? 'Hai lần nhập không khớp.' : '';
-      if (loi) { $('mkLoi').textContent = loi; return; }
-      el.disabled = true;
-      MC.ham('doi-mat-khau', {password: a}).then(function () { MC.phien().phaiDoi = false; dongHop(); bao('Đã đổi mật khẩu.'); }, function (e) {
-        el.disabled = false;
-        if (e.dangNhap) { hetPhien(); return; }
-        $('mkLoi').textContent = e.mang ? 'Không kết nối được máy chủ.' : e.message;
-      });
-    }, false, batBuoc);
-}
+$('nutDoiMk').onclick = function () { location.href = linkDangNhap('kham-suc-khoe', true); };
 
 /* ---------- tải và vẽ danh sách, thống kê ---------- */
 function loiTai(e) { if (e.dangNhap) return hetPhien(); bao('Không tải được: ' + esc(e.message)); }
@@ -535,9 +482,7 @@ $('nutXuat').addEventListener('click', function () {
 });
 $('nutIn').addEventListener('click', function () { $('oTim').value = ''; ve(); window.print(); });
 
-if (!MC.bat) $('dangTai').hidden = false, $('dangTai').textContent = 'Công cụ này cần máy chủ của khoa nhưng chưa được cấu hình.';
-else if (MC.phien() && MC.phien().refresh) batDau();
-else hienDangNhap();
+batDau();
 </script>
 </body>
 </html>

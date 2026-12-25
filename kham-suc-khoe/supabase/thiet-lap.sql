@@ -11,7 +11,7 @@ alter table public.nhan_su add column if not exists ksk text not null default ''
 create or replace function private.quyen_ksk() returns text
 language sql stable security definer set search_path = '' as $$
   select case when vai_tro = 'admin' then 'nhap' else ksk end
-  from public.nhan_su where user_id = (select auth.uid()) and hoat_dong
+  from public.nhan_su where user_id = (select auth.uid()) and hoat_dong and not phai_doi_mk
 $$;
 revoke all on function private.quyen_ksk() from public;
 grant execute on function private.quyen_ksk() to authenticated;

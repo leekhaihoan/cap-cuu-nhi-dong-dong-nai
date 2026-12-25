@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Quản lý tài khoản – Khoa Cấp cứu – Bệnh viện Nhi Đồng Đồng Nai</title>
+  <link rel="icon" href="../chung/bieu-tuong-64.png">
+  <link rel="apple-touch-icon" href="../chung/bieu-tuong-180.png">
+  <link rel="stylesheet" href="../chung/khung.css?v=2.0">
+  <link rel="stylesheet" href="tai-khoan.css?v=2.0">
+  <script src="../chung/khung.js?v=2.0"></script>
+  <script src="../lich-tuan/may-chu.js?v=2.0"></script>
+</head>
+<body data-goc="../" data-cong-cu="tai-khoan" data-chu-cuoi="Chỉ quản trị viên mới được quản lý tài khoản.">
+<header id="dau"></header>
+<p id="dangTai" role="status">Đang tải…</p>
+<main class="tk" id="ungDung" hidden>
+  <div class="tk-hang">
+    <h1>Quản lý tài khoản</h1>
+    <span class="tk-nhan">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3 9 8 11 5-2 8-6 8-11V5zM8 12l3 3 5-6"/></svg>
+      Quản trị viên
+    </span>
+  </div>
+  <p class="tk-mo">Phân quyền cho 3 công cụ nội bộ. Mọi người đều có thể tra mã ICD-10 và tra thuốc.</p>
+  <p class="tk-canh" id="mayChuCu" hidden>Máy chủ chưa hỗ trợ tắt riêng quyền xem lịch. Mọi tài khoản hoạt động đều có thể xem lịch tuần cho đến khi máy chủ được cập nhật.</p>
+  <div class="tk-hang tk-loc">
+    <label class="tk-tim">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="search" id="timTk" autocomplete="off" placeholder="Tìm tên hoặc mã tài khoản" aria-label="Tìm tên hoặc mã tài khoản">
+    </label>
+    <select id="locTk" aria-label="Lọc theo trạng thái">
+      <option value="">Tất cả trạng thái</option>
+      <option value="mo">Đang hoạt động</option>
+      <option value="khoa">Đã khóa</option>
+    </select>
+    <button type="button" class="nut chinh" id="themTk" aria-controls="taoTk" aria-expanded="false" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tạo tài khoản
+    </button>
+  </div>
+  <section class="tk-hop tk-dem" id="taoTk" aria-label="Tạo tài khoản" hidden>
+    <div class="tk-hang tk-che-do">
+      <button type="button" class="nut" id="taoMot" aria-pressed="true">Một tài khoản</button>
+      <button type="button" class="nut" id="taoNhieu" aria-pressed="false">Tạo hàng loạt</button>
+    </div>
+    <div id="taoDon"></div>
+    <form id="taoLoat" hidden>
+      <label for="dsTaoTk">Họ tên | Mã đăng nhập | Lịch tuần | Khám sức khỏe | Chấm công</label>
+      <p class="tk-mo" id="mauTk">Mỗi người một dòng. Lịch tuần dùng <b>xem</b> hoặc <b>xep</b><span id="mauKhong"> hoặc <b>khong</b></span>. Khám sức khỏe dùng <b>xem</b> hoặc <b>nhap</b>. Chấm công dùng <b>dung</b> hoặc <b>sua</b>. Bỏ trống quyền lịch sẽ cấp quyền xem. Bỏ trống hai quyền còn lại sẽ không cấp quyền.</p>
+      <textarea id="dsTaoTk" rows="5" aria-describedby="mauTk" placeholder="Nguyễn Văn An | vanan | xem | nhap | dung" spellcheck="false"></textarea>
+      <div class="tk-hang">
+        <button class="nut" id="goiY" type="button">Gợi ý từ lịch tuần</button>
+        <small id="nhacGoiY" role="status"></small>
+      </div>
+      <p class="tk-canh" id="canhLoat" role="status" hidden></p>
+      <div class="tk-hang tk-cuoi">
+        <button type="button" class="nut" data-viec="huy">Hủy</button>
+        <button class="nut chinh" type="submit">Tạo các tài khoản</button>
+      </div>
+    </form>
+  </section>
+  <section class="tk-hop tk-dem" id="ketQuaTk" tabindex="-1" hidden>
+    <h2 id="tenKq"></h2>
+    <p class="tk-mo">Mật khẩu tạm chỉ hiện lần này. Hãy gửi riêng cho từng người. Họ phải đổi mật khẩu khi đăng nhập.</p>
+    <div id="dsKq"></div>
+    <div class="tk-hang tk-cuoi">
+      <button class="nut" type="button" id="chepTk">Chép danh sách</button>
+      <button class="nut chinh" type="button" id="anKq">Đóng kết quả</button>
+    </div>
+    <small id="baoChep" role="status"></small>
+  </section>
+  <div id="loiTk" class="tk-canh" role="alert" hidden>
+    <span id="baoLoiTk"></span>
+    <button type="button" id="taiLai" class="nut">Tải lại</button>
+  </div>
+  <p class="tk-mo" id="tienDo" role="status"></p>
+  <div id="dsTk" class="tk-hop" aria-label="Danh sách tài khoản"></div>
+  <p id="demTk" role="status" class="tk-mo"></p>
+</main>
+<footer id="cuoi"></footer>
+<script src="tai-khoan.js?v=2.0"></script>
+</body>
+</html>

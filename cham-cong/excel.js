@@ -20,11 +20,32 @@ var XL = (function () {
     return v ? v.textContent : '';
   }
 
+  // Dòng tiêu đề và công thức phân biệt hai mẫu có cùng mã cột, kể cả khi tên còn trống.
+  function congThuc(o, a) {
+    var f = o[a] && o[a].f && the(o[a].el, 'f')[0];
+    return f ? f.textContent.toUpperCase().replace(/[\s$]/g, '') : '';
+  }
+  function mauBang(o, cot, hang) {
+    function t(k) { return boDau((o[cot[k] + (hang - 1)] || {}).v); }
+    var d = hang + 1, f = congThuc(o, cot.N + d), m = congThuc(o, cot.M + d);
+    var moi = /so ngay truc/.test(t('H')) || /ty le thoi gian/.test(t('N')) ||
+      f.indexOf('L' + d + '/K' + d) >= 0 || m.indexOf('K' + d + '/J' + d) >= 0;
+    if (!moi) {
+      if (o[cot.N + d] && o[cot.N + d].f) throw new Error('Không nhận ra mẫu có công thức ở cột N. Kiểm tra lại file Excel.');
+      return 'cu';
+    }
+    if ('ABGHIJKLMNOPQR'.split('').some(function (k) { return k !== cot[k]; }) ||
+      !/^ho (va )?ten/.test(t('B')) || f.indexOf('L' + d + '/K' + d) < 0 || m.indexOf('K' + d + '/J' + d) < 0)
+      throw new Error('Mẫu mới cần đúng các cột B, G–R và công thức M = K/J, N = L/K. Hãy chọn file mẫu gốc.');
+    return 'moi';
+  }
+
   // tìm bảng: hàng mã cột "(A) (B) … (N)", cột "Họ và tên" phía trên; dòng người = các dòng ngay dưới có STT là số
   function timBang(o) {
     var maCot = {}, hangMa = 0, cotTen = '', thang = 0, nam = 0;
     Object.keys(o).forEach(function (a) {
       var m = /^\(([A-Z])\)$/.exec(String(o[a].v).trim()), p = oCua(a);
+      if (p && String(o[a].v).trim() === '®') m = ['', 'R']; // Excel tự đổi (R) thành ®
       if (m && p) { (maCot[p.r] = maCot[p.r] || {})[m[1]] = p.c; }
     });
     Object.keys(maCot).forEach(function (r) { if (maCot[r].N && (!hangMa || Object.keys(maCot[r]).length > Object.keys(maCot[hangMa]).length)) hangMa = +r; });
@@ -38,15 +59,34 @@ var XL = (function () {
     cotTen = cotTen || cot.B;
     var cotStt = cot.A, dong = [];
     if (!cotTen || !cotStt) return null;
+    var mau = mauBang(o, cot, hangMa);
     for (var r = hangMa + 1; o[cotStt + r] && /^\d+$/.test(String(o[cotStt + r].v).trim()); r++) {
       var ten = String((o[cotTen + r] || {}).v || '').trim();
-      if (ten) dong.push({dong: r, ten: ten, g: cot.G && o[cot.G + r] ? parseFloat(o[cot.G + r].v) || 0 : 0});
+      if (mau === 'cu') {
+        if (ten) dong.push({dong: r, ten: ten, g: cot.G && o[cot.G + r] ? parseFloat(o[cot.G + r].v) || 0 : 0});
+      } else {
+        var g = (o['G' + r] || {}).v, l = (o['L' + r] || {}).v;
+        // Các ô dùng chung công thức chỉ chứa nội dung ở đầu nhóm.
+        // Từ chối bản chỉnh sai phép chia để phần xem nhanh không khác file tải về.
+        var sai = ['M','N'].some(function (k) {
+          var f = congThuc(o, k + r), tyLe = k === 'M' ? 'K' + r + '/J' + r : 'L' + r + '/K' + r;
+          return f && f !== tyLe && f !== 'IFERROR(' + tyLe + ',0)';
+        });
+        if (sai || 'IJMNOPQR'.split('').some(function (k) { return !o[k + r] || !o[k + r].f; }) ||
+            ['H','K'].some(function (k) { return o[k + r] && o[k + r].f; }))
+          throw new Error('Cấu trúc công thức không đúng mẫu mới ở dòng ' + r + '. Hãy chọn lại file mẫu gốc.');
+        if ((g && (!isFinite(+g) || +g < 0)) || (l && (!isFinite(+l) || +l < 0)))
+          throw new Error('Kiểm tra số giờ ở G' + r + ' và L' + r + '.');
+        if (!ten && o['B' + r] && o['B' + r].f) throw new Error('Ô tên B' + r + ' có công thức. Hãy dùng mẫu gốc hoặc điền danh sách trước.');
+        dong.push({dong: r, ten: ten, g: g ? +g : null, l: +l || 0});
+      }
     }
-    return {cot: cot, cotTen: cotTen, hangMa: hangMa, dong: dong, thang: thang, nam: nam};
+    if (!dong.length) return null;
+    return {mau: mau, cot: cot, cotTen: cotTen, hangMa: hangMa, dong: dong, thang: thang, nam: nam};
   }
 
   // buf (ArrayBuffer file .xlsx) → {zip, duong, sheet (DOM), o (các ô), bang, tenTrang}; không thấy bảng thì ném lỗi
-  function doc(buf) {
+  function doc(buf, mau) {
     var kq = {};
     return JSZip.loadAsync(buf).then(function (zip) {
       kq.zip = zip;
@@ -70,19 +110,20 @@ var XL = (function () {
             var sd = xml(s), o = {};
             the(sd, 'c').forEach(function (c) { o[c.getAttribute('r')] = {el: c, v: chu(c, ss), f: the(c, 'f').length > 0}; });
             var bang = timBang(o);
-            return bang ? {duong: duong, sheet: sd, o: o, bang: bang, tenTrang: sh.getAttribute('name')} : null;
+            return bang ? {chiSo: trang.indexOf(sh), duong: duong, sheet: sd, o: o, bang: bang, tenTrang: sh.getAttribute('name')} : null;
           }) : null;
         });
       }, Promise.resolve(null));
     }).then(function (x) {
       if (!x) throw new Error('không thấy bảng có hàng mã cột (A)…(N) và cột "Họ và tên"');
+      if (mau && mau !== 'auto' && mau !== x.bang.mau) throw new Error('Mẫu đã chọn không khớp với file Excel. Hãy dùng Tự nhận diện hoặc đổi mẫu.');
       for (var k in x) kq[k] = x[k];
       return kq;
     });
   }
 
   // ghi số vào ô (tạo ô nếu chưa có, lấy định dạng ô cùng cột dòng trên); ô có công thức thì không đụng, trả false
-  function ghiSo(kq, dia, so) {
+  function ghiSo(kq, dia, so, laTen) {
     var o = kq.o[dia], sd = kq.sheet, c;
     if (o && o.f) return false;
     if (o) { c = o.el; c.removeAttribute('t'); while (c.firstChild) c.removeChild(c.firstChild); }
@@ -100,18 +141,108 @@ var XL = (function () {
       hang.insertBefore(c, sauO || null);
       kq.o[dia] = {el: c, v: '', f: false};
     }
-    var v = sd.createElementNS(NS, 'v'); v.textContent = String(so); c.appendChild(v);
+    var v = sd.createElementNS(NS, laTen ? 'is' : 'v');
+    c.appendChild(v);
+    if (laTen) {
+      c.setAttribute('t', 'inlineStr'); // tên luôn là văn bản, kể cả khi bắt đầu bằng dấu =
+      v = v.appendChild(sd.createElementNS(NS, 't'));
+    }
+    v.textContent = String(so);
     kq.o[dia].v = String(so);
     return true;
+  }
+
+  // Mẫu H/K có sẵn 8 dòng và nhiều công thức dùng chung. Dòng bổ sung dùng
+  // công thức độc lập theo dòng đầu, không sao chép chỉ số nhóm (si) của Excel.
+  function moRong(kq, cuoi) {
+    var ds = kq.bang.dong, dau = ds[0].dong, chot = ds[ds.length - 1].dong, so = cuoi - chot;
+    if (so <= 0) return;
+    var sd = kq.sheet, o = kq.o, hang = the(sd, 'row'), mau = hang.filter(function (h) { return +h.getAttribute('r') === chot; })[0];
+    var than = mau.previousElementSibling, nguon = {};
+    if (!than || chot - dau < 2) than = mau;
+    'IJMNOPQR'.split('').forEach(function (k) {
+      var f = the(o[k + dau].el, 'f')[0].textContent;
+      if (!f) throw new Error('Thiếu công thức gốc ở ô ' + k + dau + '.');
+      nguon[k] = f;
+    });
+    function dich(s, keoDai) {
+      return s.replace(/(\$?[A-Z]+\$?)(\d+)/g, function (a, c, r) {
+        return +r > chot || (keoDai && +r === chot) ? c + (+r + so) : a;
+      });
+    }
+    // Dời khối chữ ký và ghi chú, gồm cả địa chỉ trong bản đồ ô để tránh ghi đè.
+    hang.slice().reverse().forEach(function (h) {
+      var r = +h.getAttribute('r');
+      if (r <= chot) return;
+      h.setAttribute('r', r + so);
+      the(h, 'c').forEach(function (c) {
+        var a = c.getAttribute('r'), b = dich(a);
+        c.setAttribute('r', b); o[b] = o[a]; delete o[a];
+      });
+    });
+    ['mergeCell','dimension','autoFilter','conditionalFormatting','dataValidation','hyperlink'].forEach(function (k) {
+      var attr = k === 'conditionalFormatting' || k === 'dataValidation' ? 'sqref' : 'ref';
+      the(sd, k).forEach(function (e) {
+        if (e.hasAttribute(attr)) e.setAttribute(attr, dich(e.getAttribute(attr), k !== 'mergeCell' && k !== 'hyperlink'));
+      });
+    });
+    the(kq.wbXml, 'definedName').forEach(function (e) {
+      if (+e.getAttribute('localSheetId') !== kq.chiSo || !/^_xlnm\.(Print_Area|_FilterDatabase)$/.test(e.getAttribute('name'))) return;
+      e.textContent = e.textContent.replace(/![^!,]+/g, function (v) { return dich(v, true); });
+    });
+    // Giữ đường viền chân bảng ở dòng cuối. Dòng mới không kế thừa
+    // thông tin cá nhân hoặc giờ quản lý L của người ở dòng trước.
+    var cuoiMau = mau.cloneNode(true), sau = mau.nextSibling;
+    var kieu = {};
+    the(than, 'c').forEach(function (c) { kieu[oCua(c.getAttribute('r')).c] = c.getAttribute('s'); });
+    the(mau, 'c').forEach(function (c) {
+      var s = kieu[oCua(c.getAttribute('r')).c];
+      if (s) c.setAttribute('s', s);
+    });
+    var coChung = ds.every(function (d) { return (o['T' + d.dong] || {}).v === (o['T' + dau] || {}).v; });
+    for (var n = chot + 1; n <= cuoi; n++) {
+      var row = (n === cuoi ? cuoiMau : than).cloneNode(true);
+      row.setAttribute('r', n);
+      the(row, 'c').forEach(function (c) {
+        var k = oCua(c.getAttribute('r')).c, a = k + n, f = nguon[k];
+        c.setAttribute('r', a);
+        if (k === 'T' && coChung && !the(c, 'f').length) return;
+        c.removeAttribute('t'); c.textContent = '';
+        if (f) {
+          var el = sd.createElementNS(NS, 'f');
+          el.textContent = f.replace(/\b([A-Z]+)(\d+)\b/g, function (v, cot, r) { return +r === dau ? cot + n : v; });
+          c.appendChild(el);
+        }
+        o[a] = {el: c, v: '', f: !!f};
+      });
+      mau.parentNode.insertBefore(row, sau);
+      ghiSo(kq, 'A' + n, +o['A' + chot].v + n - chot);
+      if (ds[0].g != null) ghiSo(kq, 'G' + n, ds[0].g);
+    }
   }
 
   // dien: [{dong, gio: {N: 160, …}}] → Blob .xlsx; trả kèm danh sách ô có công thức đã bỏ qua.
   // Giá trị cũ lưu sẵn của các ô công thức bị xóa (công thức giữ nguyên) và bật "tính lại khi mở"
   // để Excel tự tính tỷ lệ theo số mới, không hiện số cũ.
-  function dien(kq, dsDien) {
-    var boQua = [];
+  function dien(kq, dsDien, mau) {
+    var boQua = [], b = kq.bang, moi = b.mau === 'moi';
+    if (mau && mau !== 'auto' && mau !== b.mau) throw new Error('Mẫu đã chọn không khớp với file Excel.');
+    if (moi) {
+      var cuoi = b.dong[b.dong.length - 1].dong, coTen = b.dong.some(function (d) { return d.ten; });
+      dsDien.forEach(function (x) {
+        if (!Number.isInteger(x.dong) || x.dong <= b.hangMa || x.dong > b.hangMa + Math.max(b.dong.length, dsDien.length))
+          throw new Error('Dòng Excel không hợp lệ.');
+        if (coTen && !(kq.o['B' + x.dong] || {}).v) throw new Error('Không thể điền vào dòng chưa ghép tên.');
+        cuoi = Math.max(cuoi, x.dong);
+      });
+      moRong(kq, cuoi);
+    }
     dsDien.forEach(function (x) {
+      if (moi && !coTen) {
+        if (!x.ten || !ghiSo(kq, 'B' + x.dong, x.ten, true)) throw new Error('Không điền được tên tại dòng ' + x.dong + '.');
+      }
       Object.keys(x.gio).forEach(function (k) {
+        if (moi && k !== 'H' && k !== 'K') return;
         var cot = kq.bang.cot[k];
         if (cot && !ghiSo(kq, cot + x.dong, x.gio[k])) boQua.push(cot + x.dong);
       });

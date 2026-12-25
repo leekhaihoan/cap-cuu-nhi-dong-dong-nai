@@ -11,11 +11,26 @@ var MC = (function () {
   var cfg = (function () {
     var c = MAY_CHU;
     // máy chủ thử (chỉ đặt được bằng công cụ của trình duyệt trên chính máy đó)
-    try { var o = JSON.parse(localStorage.getItem('capcuu.lichTuan.mayChuThu') || 'null'); if (o && o.url && o.key) c = o; } catch (e) {}
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+      try { var o = JSON.parse(localStorage.getItem('capcuu.lichTuan.mayChuThu') || 'null'); if (o && o.url && o.key) c = o; } catch (e) {}
+    }
     return c && c.url && c.key ? {url: String(c.url).replace(/\/+$/, ''), key: c.key} : null;
   })();
   var phien = null, giaHan = null;
   try { phien = JSON.parse(localStorage.getItem(KHO_PHIEN) || 'null'); } catch (e) {}
+  // Đăng xuất, chuyển tài khoản hoặc thay đổi quyền ở thẻ khác.
+  window.addEventListener('storage', function (ev) {
+    if (ev.key !== KHO_PHIEN && ev.key !== null) return;
+    var moi = null;
+    try { moi = JSON.parse(localStorage.getItem(KHO_PHIEN) || 'null'); } catch (e) {}
+    if (!phien && !moi) return;
+    if (!phien || !moi || ['uid', 'phaiDoi', 'vaiTro', 'lich', 'cc', 'ksk'].some(function (k) { return phien[k] !== moi[k]; })) {
+      phien = null; du = null;
+      document.documentElement.hidden = true;
+      location.reload();
+    } else phien = moi;
+  });
+  window.addEventListener('pageshow', function (ev) { if (ev.persisted) location.reload(); });
 
   /* ---------- gọi máy chủ ---------- */
   function http(method, path, body, token, them) {
@@ -24,7 +39,7 @@ var MC = (function () {
     if (them) Object.keys(them).forEach(function (k) { h[k] = them[k]; });
     var ctl = window.AbortController ? new AbortController() : null;
     var hen = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : null;
-    return fetch(cfg.url + path, {method: method, headers: h, body: body == null ? undefined : JSON.stringify(body), signal: ctl ? ctl.signal : undefined})
+    return fetch(cfg.url + path, {method: method, headers: h, keepalive: path === '/auth/v1/logout', body: body == null ? undefined : JSON.stringify(body), signal: ctl ? ctl.signal : undefined})
       .then(function (r) {
         return r.text().then(function (t) {
           clearTimeout(hen);
@@ -52,7 +67,7 @@ var MC = (function () {
     if (phien.exp - 60 > Date.now() / 1000) return Promise.resolve(phien.access);
     if (!giaHan) {
       giaHan = http('POST', '/auth/v1/token?grant_type=refresh_token', {refresh_token: phien.refresh}).then(
-        function (j) { giaHan = null; nhanToken(j); return phien.access; },
+        function (j) { giaHan = null; if (!phien || phien.uid !== j.user.id) throw new Error('Phiên đã thay đổi'); nhanToken(j); return phien.access; },
         function (e) { giaHan = null; if (!e.mang) e.dangNhap = true; throw e; });
     }
     return giaHan;
@@ -76,9 +91,11 @@ var MC = (function () {
   function toi() {
     return api('GET', '/rest/v1/nhan_su?select=*&user_id=eq.' + encodeURIComponent(phien.uid)).then(function (r) {
       var e;
-      if (!r || !r.length) { e = new Error('Tài khoản này chưa được cấp quyền xem lịch. Xin báo quản trị viên.'); e.tuChoi = true; throw e; }
+      if (!r || !r.length || !phien || r[0].user_id !== phien.uid) { e = new Error('Tài khoản chưa được cấp quyền. Vui lòng liên hệ quản trị viên.'); e.tuChoi = true; throw e; }
       if (r[0].hoat_dong === false) { e = new Error('Tài khoản này đã bị khóa. Xin báo quản trị viên.'); e.tuChoi = true; throw e; }
       phien.ten = r[0].ho_ten; phien.vaiTro = r[0].vai_tro; phien.ma = r[0].ma_dang_nhap; phien.phaiDoi = !!r[0].phai_doi_mk;
+      // Máy chủ 1.9 cấp lịch cho cả hai vai trò xem và xếp. Bản 2.0 có cờ riêng.
+      phien.lich = phien.vaiTro === 'admin' || (['xem', 'xep'].includes(phien.vaiTro) && (r[0].lich === true || !('lich' in r[0])));
       phien.ksk = r[0].vai_tro === 'admin' ? 'nhap' : (r[0].ksk || '');   // quyền ở công cụ Khám sức khỏe
       phien.cc = r[0].vai_tro === 'admin' ? 'sua' : (r[0].cc || '');      // quyền ở công cụ Tính % thời gian chuyên môn
       ghiPhien();
@@ -89,7 +106,7 @@ var MC = (function () {
     var t = phien && phien.access;
     if (t) http('POST', '/auth/v1/logout', null, t).catch(function () {});
     phien = null; ghiPhien();
-    goc = {}; ver = {}; daHoi = {}; clearTimeout(henDay); hangDoi = false;
+    goc = {}; ver = {}; daHoi = {}; clearTimeout(henDay); hangDoi = false; du = null;
   }
   function ham(viec, them) {
     var b = {action: viec};
@@ -141,7 +158,7 @@ var MC = (function () {
   }
   function canDay() {
     var ds = [];
-    if (bao.chiDoc) return ds;   // người chỉ xem: không bao giờ gửi gì lên
+    if (!du || bao.chiDoc) return ds;   // người chỉ xem: không bao giờ gửi gì lên
     if (JSON.stringify(du.cd) !== goc.cd) ds.push('cd');
     Object.keys(du.tuan).forEach(function (k) { if (JSON.stringify(du.tuan[k]) !== goc[k]) ds.push(k); });
     return ds;

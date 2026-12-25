@@ -4,27 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Khoa Cấp cứu – Bệnh viện Nhi Đồng Đồng Nai – Công cụ hỗ trợ bác sĩ</title>
+<title>Công cụ hỗ trợ bác sĩ – Khoa Cấp cứu – Bệnh viện Nhi Đồng Đồng Nai</title>
 <link rel="icon" href="chung/bieu-tuong-64.png">
 <link rel="apple-touch-icon" href="chung/bieu-tuong-180.png">
-<link rel="stylesheet" href="chung/khung.css">
-<script src="chung/khung.js"></script>
+<link rel="stylesheet" href="chung/khung.css?v=2.0">
+<link rel="stylesheet" href="chung/cong.css?v=2.0">
+<script src="chung/khung.js?v=2.0"></script>
+<script src="lich-tuan/may-chu.js?v=2.0"></script>
 </head>
-<body data-goc="">
+<body data-goc="" class="trang" data-chu-cuoi="Công cụ hỗ trợ bác sĩ.">
 <header id="dau"></header>
-<main class="trang-chu">
-  <h1>Công cụ hỗ trợ bác sĩ</h1>
-  <p>Khoa Cấp cứu – Bệnh viện Nhi Đồng Đồng Nai. Chọn một công cụ để bắt đầu.</p>
-  <div class="ds-cong-cu" id="dsCongCu"></div>
+<p id="dangTai" role="status">Đang mở công cụ…</p>
+<main id="trangChu" hidden>
+  <div class="tai-khoan">
+    <h1 id="chao"></h1>
+    <div id="phien"></div>
+  </div>
+  <p id="tuChoi" role="status" hidden>Tài khoản này chưa có quyền mở liên kết vừa chọn. Vui lòng liên hệ quản trị viên nếu cần cấp quyền.</p>
+  <section>
+    <h2>Tra cứu</h2>
+    <div class="luoi" id="traCuu"></div>
+  </section>
+  <section id="noiBo" hidden>
+    <h2>Công việc nội bộ</h2>
+    <div class="luoi" id="congViec"></div>
+  </section>
+  <section id="quanTri" hidden>
+    <h2>Quản trị</h2>
+    <div class="luoi" id="quanLy"></div>
+  </section>
 </main>
 <footer id="cuoi"></footer>
-<script>
-$('dsCongCu').innerHTML = CONG_CU.map(function (c) {
-  return '<a class="the-cc" href="' + c.duong + '">' + hinhCongCu(c, 'hinh') +
-    '<div><b>' + esc(c.ten) + '</b><span>' + esc(c.mo) + '</span></div></a>';
-}).join('') +
-  '<div class="the-cc sap"><svg class="hinh" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>' +
-  '<div><b>Công cụ khác</b><span>Sẽ được bổ sung dần theo nhu cầu của khoa.</span></div></div>';
-</script>
+<script src="chung/trang-chu.js?v=2.0"></script>
 </body>
 </html>

@@ -32,6 +32,15 @@ var CC = (function () {
     {ky: 'RT/-/TD', gio: {J: 4, N: 8}},
     {ky: 'P/TD', gio: {H: 8, N: 8}}
   ];
+  // Mẫu mới: một ô là một ký hiệu trọn vẹn, kể cả tổ hợp trực đêm.
+  var MAU_MOI = [
+    {ky: 'Tr, TD', gio: {H: 8}},
+    {ky: '+, TN, TN/TD', gio: {K: 8}},
+    {ky: '-/H, H/-', gio: {K: 4}},
+    {ky: 'H, NL, CT, RT, P, Pc, TS, VS, CO, Ố, DS, No, N, Nb, O/P', gio: {}},
+    {ky: '-/RT, RT/-, -/P, P/-, O/-, -/O, -/CT, CT/-, -/No, No/-, H/-/TD, -/H/TD, -/RT/TD, RT/-/TD, CT/-/TD, -/CT/TD', gio: {K: 4}},
+    {ky: 'H/TD, P/TD, RT/TD, CT/TD', gio: {H: 8}}
+  ];
   // dòng quy tắc → {bang: {khóa ký hiệu: {cột: giờ}}, loi: [...]}. Kiểm cả quy tắc tải từ máy chủ: chỉ nhận 6 cột, giờ 0–24, ký hiệu không trùng.
   function lapBang(dong) {
     var bang = {}, loi = [], o = {};
@@ -45,7 +54,7 @@ var CC = (function () {
         else if (v) g[c] = v;
       });
       if (d && d.boT7CN === true) g.boT7CN = true;
-      String(d && d.ky || '').split(',').forEach(function (k) {
+      String(d && d.ky || '').split(/[,;]/).forEach(function (k) {
         var kk = khoa(k);
         if (!kk) return;
         if (o[kk]) loi.push('Ký hiệu "' + k.trim() + '" có ở cả dòng ' + o[kk] + ' và dòng ' + (i + 1) + '.');
@@ -110,18 +119,20 @@ var CC = (function () {
   // ký hiệu theo ngày → giờ từng cột (bang = lapBang(...).bang, mặc định QUY_TAC); ký hiệu chưa có quy tắc thì không tính, ghi vào la.
   // thang, nam để biết thứ của ngày (quy tắc boT7CN); không có thì vẫn tính mọi ngày và trả khongRoThu = true để trang nhắc.
   function tinhGio(ngay, bang, thang, nam) {
-    var g = {N: 0, L: 0, J: 0, H: 0, I: 0, K: 0}, la = [], khongRoThu = false;
+    var g = {N: 0, L: 0, J: 0, H: 0, I: 0, K: 0}, la = [], chiTiet = [], khongRoThu = false;
     bang = bang || QUY_TAC;
     Object.keys(ngay).forEach(function (d) {
       var q = bang[khoa(ngay[d])];
+      var ct = {ngay: +d, kh: ngay[d], gio: {}, la: !q};
+      chiTiet.push(ct);
       if (!q) { la.push({ngay: +d, kh: ngay[d]}); return; }
       if (q.boT7CN) {
         if (!thang || !nam) khongRoThu = true;
         else { var t = new Date(nam, thang - 1, +d).getDay(); if (t === 0 || t === 6) return; }
       }
-      COT.forEach(function (c) { if (q[c]) g[c] += q[c]; });
+      COT.forEach(function (c) { if (q[c]) { g[c] += q[c]; ct.gio[c] = q[c]; } });
     });
-    return {gio: g, la: la, khongRoThu: khongRoThu};
+    return {gio: g, la: la, chiTiet: chiTiet, khongRoThu: khongRoThu};
   }
 
   // so tên: bỏ khác biệt dấu cách, hoa thường, cách viết dấu (NFC); không khớp thì so không dấu
@@ -141,6 +152,24 @@ var CC = (function () {
     return dsExcel.filter(function (e) { return !daDung[e.dong]; });
   }
 
-  return {MAC_DINH: MAC_DINH, lapBang: lapBang, QUY_TAC: QUY_TAC, COT: COT, khoa: khoa, docBang: docBang, tinhGio: tinhGio, ghepTen: ghepTen, ghep: ghep};
+  // Giữ nguyên mẫu đã có danh sách. Chỉ xếp theo thứ tự PDF khi mẫu mới còn trống toàn bộ tên.
+  function ghepBang(nguoi, bang) {
+    if (bang.mau !== 'moi' || bang.dong.some(function (d) { return d.ten; })) {
+      return ghepTen(nguoi, bang.dong.filter(function (d) { return d.ten; }));
+    }
+    nguoi.forEach(function (p, i) { p.dong = bang.hangMa + 1 + i; });
+    return [];
+  }
+
+  // Phản ánh đúng công thức của bảng tính. Hai tỷ lệ M và N có mẫu số khác nhau.
+  function xemMoi(g, h, k, l) {
+    var j = k + l, i = g == null ? null : g - h;
+    return {G: g, H: h, I: i, J: j, K: k, L: l, M: j ? k / j : 0, N: k ? l / k : 0,
+      O: g == null ? null : g / 2, P: i == null ? null : i / 2,
+      Q: g == null ? null : j >= g / 2, R: i == null ? null : j >= i / 2};
+  }
+
+  return {MAU_MOI: MAU_MOI, QUY_TAC_MOI: lapBang(MAU_MOI).bang, ghepBang: ghepBang, xemMoi: xemMoi,
+    MAC_DINH: MAC_DINH, lapBang: lapBang, QUY_TAC: QUY_TAC, COT: COT, khoa: khoa, docBang: docBang, tinhGio: tinhGio, ghepTen: ghepTen, ghep: ghep};
 })();
 if (typeof module !== 'undefined') module.exports = CC;
