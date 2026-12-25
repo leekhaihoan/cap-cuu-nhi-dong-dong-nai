@@ -59,7 +59,7 @@ var XL = (function () {
     cotTen = cotTen || cot.B;
     var cotStt = cot.A, dong = [];
     if (!cotTen || !cotStt) return null;
-    var mau = mauBang(o, cot, hangMa);
+    var mau = mauBang(o, cot, hangMa), nhomJ = {};
     for (var r = hangMa + 1; o[cotStt + r] && /^\d+$/.test(String(o[cotStt + r].v).trim()); r++) {
       var ten = String((o[cotTen + r] || {}).v || '').trim();
       if (mau === 'cu') {
@@ -72,8 +72,14 @@ var XL = (function () {
           var f = congThuc(o, k + r), tyLe = k === 'M' ? 'K' + r + '/J' + r : 'L' + r + '/K' + r;
           return f && f !== tyLe && f !== 'IFERROR(' + tyLe + ',0)';
         });
+        // J là công thức của bệnh viện. Chỉ chấp nhận K+L hoặc ô thuộc cùng nhóm công thức.
+        var j = o['J' + r], fJ = j && j.f && the(j.el, 'f')[0], nd = congThuc(o, 'J' + r);
+        var nhom = fJ && fJ.getAttribute('t') === 'shared' ? fJ.getAttribute('si') : null;
+        if (nd === 'K' + r + '+L' + r) {
+          if (nhom !== null) nhomJ[nhom] = true;
+        } else if (nd || nhom === null || !nhomJ[nhom]) sai = true;
         if (sai || 'IJMNOPQR'.split('').some(function (k) { return !o[k + r] || !o[k + r].f; }) ||
-            ['H','K'].some(function (k) { return o[k + r] && o[k + r].f; }))
+            ['H','K','L'].some(function (k) { return o[k + r] && o[k + r].f; }))
           throw new Error('Cấu trúc công thức không đúng mẫu mới ở dòng ' + r + '. Hãy chọn lại file mẫu gốc.');
         if ((g && (!isFinite(+g) || +g < 0)) || (l && (!isFinite(+l) || +l < 0)))
           throw new Error('Kiểm tra số giờ ở G' + r + ' và L' + r + '.');
@@ -221,6 +227,13 @@ var XL = (function () {
     }
   }
 
+  // Giữ L cũ khi không nhập lịch học. Các dòng mở rộng không lấy L của dòng mẫu.
+  function gioHoc(kq, x) {
+    if (Object.prototype.hasOwnProperty.call(x.gio, 'L')) return x.gio.L;
+    var dong = kq.bang.dong.find(function (d) { return d.dong === x.dong; });
+    return dong ? dong.l : 0;
+  }
+
   // dien: [{dong, gio: {N: 160, …}}] → Blob .xlsx; trả kèm danh sách ô có công thức đã bỏ qua.
   // Giá trị cũ lưu sẵn của các ô công thức bị xóa (công thức giữ nguyên) và bật "tính lại khi mở"
   // để Excel tự tính tỷ lệ theo số mới, không hiện số cũ.
@@ -233,6 +246,9 @@ var XL = (function () {
         if (!Number.isInteger(x.dong) || x.dong <= b.hangMa || x.dong > b.hangMa + Math.max(b.dong.length, dsDien.length))
           throw new Error('Dòng Excel không hợp lệ.');
         if (coTen && !(kq.o['B' + x.dong] || {}).v) throw new Error('Không thể điền vào dòng chưa ghép tên.');
+        var l = gioHoc(kq, x);
+        if (![x.gio.H, x.gio.J, l].every(function (v) { return Number.isFinite(v) && v >= 0; }) || l > x.gio.J)
+          throw new Error('Kiểm tra giờ H, J và L ở dòng ' + x.dong + '. Giờ học không thể lớn hơn tổng giờ.');
         cuoi = Math.max(cuoi, x.dong);
       });
       moRong(kq, cuoi);
@@ -241,8 +257,16 @@ var XL = (function () {
       if (moi && !coTen) {
         if (!x.ten || !ghiSo(kq, 'B' + x.dong, x.ten, true)) throw new Error('Không điền được tên tại dòng ' + x.dong + '.');
       }
+      if (moi) {
+        // Tính ngược một lần trong ứng dụng. Giữ nguyên J = K + L của mẫu,
+        // tuyệt đối không đặt công thức K = J − L trong file nộp.
+        var l = gioHoc(kq, x);
+        ghiSo(kq, 'H' + x.dong, x.gio.H);
+        ghiSo(kq, 'K' + x.dong, x.gio.J - l);
+        if (Object.prototype.hasOwnProperty.call(x.gio, 'L')) ghiSo(kq, 'L' + x.dong, l);
+        return;
+      }
       Object.keys(x.gio).forEach(function (k) {
-        if (moi && k !== 'H' && k !== 'K') return;
         var cot = kq.bang.cot[k];
         if (cot && !ghiSo(kq, cot + x.dong, x.gio[k])) boQua.push(cot + x.dong);
       });

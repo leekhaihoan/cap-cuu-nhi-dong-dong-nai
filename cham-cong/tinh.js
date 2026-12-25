@@ -33,12 +33,13 @@ var CC = (function () {
     {ky: 'P/TD', gio: {H: 8, N: 8}}
   ];
   // Mẫu mới: một ô là một ký hiệu trọn vẹn, kể cả tổ hợp trực đêm.
+  // H là giờ trực, J là tổng giờ chuyên môn trước khi tách phần L.
   var MAU_MOI = [
     {ky: 'Tr, TD', gio: {H: 8}},
-    {ky: '+, TN, TN/TD', gio: {K: 8}},
-    {ky: '-/H, H/-', gio: {K: 4}},
+    {ky: '+, TN, TN/TD', gio: {J: 8}},
+    {ky: '-/H, H/-', gio: {J: 4}},
     {ky: 'H, NL, CT, RT, P, Pc, TS, VS, CO, Ố, DS, No, N, Nb, O/P', gio: {}},
-    {ky: '-/RT, RT/-, -/P, P/-, O/-, -/O, -/CT, CT/-, -/No, No/-, H/-/TD, -/H/TD, -/RT/TD, RT/-/TD, CT/-/TD, -/CT/TD', gio: {K: 4}},
+    {ky: '-/RT, RT/-, -/P, P/-, O/-, -/O, -/CT, CT/-, -/No, No/-, H/-/TD, -/H/TD, -/RT/TD, RT/-/TD, CT/-/TD, -/CT/TD', gio: {J: 4}},
     {ky: 'H/TD, P/TD, RT/TD, CT/TD', gio: {H: 8}}
   ];
   // dòng quy tắc → {bang: {khóa ký hiệu: {cột: giờ}}, loi: [...]}. Kiểm cả quy tắc tải từ máy chủ: chỉ nhận 6 cột, giờ 0–24, ký hiệu không trùng.
@@ -54,6 +55,7 @@ var CC = (function () {
         else if (v) g[c] = v;
       });
       if (d && d.boT7CN === true) g.boT7CN = true;
+      if (d && d.boLe === true) g.boLe = true;
       String(d && d.ky || '').split(/[,;]/).forEach(function (k) {
         var kk = khoa(k);
         if (!kk) return;
@@ -96,9 +98,13 @@ var CC = (function () {
       tenTu = Math.min.apply(null, tt.map(function (i) { return i.x + i.w; })) + 3;
       var moc = it.filter(function (i) { return i.y > yNgay + 5 && (i.x < tenTu || (i.x < tenDen && /^\s*\./.test(i.s))); })
         .map(function (i) { return i.y; }).sort(function (a, b) { return a - b; });
-      if (!kq.thang) {
-        var m = /th[aá]ng\s*(\d{1,2})\s*n[aă]m\s*(\d{4})/i.exec(ghep(it.filter(function (i) { return i.y < yNgay; }), true));
-        if (m) { kq.thang = +m[1]; kq.nam = +m[2]; }
+      // PDF đôi khi tách dấu, khoảng trắng hoặc ghi Tháng 01/2027.
+      var tieuDe = khoa(ghep(it.filter(function (i) { return i.y < yNgay; }), true));
+      var m = /THANG[:.]?(\d{1,2})(?:NAM|[\/-])(\d{4})/.exec(tieuDe);
+      if (m) {
+        if (+m[1] < 1 || +m[1] > 12 || +m[2] < 1900) kq.loi = 'Tháng hoặc năm trên bảng chấm công không hợp lệ.';
+        if (kq.thang && (kq.thang !== +m[1] || kq.nam !== +m[2])) kq.loi = 'PDF chứa nhiều tháng. Hãy chọn bảng chấm công của một tháng.';
+        kq.thang = +m[1]; kq.nam = +m[2];
       }
       tt.sort(function (a, b) { return a.y - b.y; }).forEach(function (a) {
         var tu = a.y - 4, den = (moc.filter(function (y) { return y > a.y + 1; })[0] || 1e9) - 4;
@@ -116,23 +122,50 @@ var CC = (function () {
     return kq;
   }
 
+  // Lịch dành cho đơn vị sự nghiệp công lập, theo 9441/TB-BNV (2026),
+  // 11483/TB-BNV (2027), NQ 28/2026/QH16 và Luật 52/2026/QH16.
+  // Ngày nghỉ bù/hoán đổi không phải ngày lễ. Không suy diễn lịch cho năm chưa cập nhật.
+  var LICH_LE = {
+    2026: {tet: 16, gioTo: 26, quocKhanh: 1},
+    2027: {tet: 4, gioTo: 16, quocKhanh: 3}
+  };
+  function ngayLe(thang, nam) {
+    var lich = LICH_LE[nam], ds = {};
+    if (!lich || !Number.isInteger(thang) || thang < 1 || thang > 12) return null;
+    if (thang === 1) ds[1] = 'Tết Dương lịch';
+    if (thang === 2) for (var d = lich.tet; d < lich.tet + 5; d++) ds[d] = 'Tết Nguyên đán';
+    if (thang === 4) { ds[lich.gioTo] = 'Giỗ Tổ Hùng Vương'; ds[30] = 'Ngày Chiến thắng'; }
+    if (thang === 5) ds[1] = 'Quốc tế Lao động';
+    if (thang === 7 && nam >= 2027) ds[27] = 'Ngày Tổ quốc tri ân – Ngày Thương binh, liệt sĩ';
+    if (thang === 9) ds[2] = ds[lich.quocKhanh] = 'Quốc khánh';
+    if (thang === 11) ds[24] = 'Ngày Văn hóa Việt Nam';
+    return ds;
+  }
+
   // ký hiệu theo ngày → giờ từng cột (bang = lapBang(...).bang, mặc định QUY_TAC); ký hiệu chưa có quy tắc thì không tính, ghi vào la.
   // thang, nam để biết thứ của ngày (quy tắc boT7CN); không có thì vẫn tính mọi ngày và trả khongRoThu = true để trang nhắc.
   function tinhGio(ngay, bang, thang, nam) {
     var g = {N: 0, L: 0, J: 0, H: 0, I: 0, K: 0}, la = [], chiTiet = [], khongRoThu = false;
+    var le = ngayLe(thang, nam), khongRoLe = false;
     bang = bang || QUY_TAC;
     Object.keys(ngay).forEach(function (d) {
       var q = bang[khoa(ngay[d])];
       var ct = {ngay: +d, kh: ngay[d], gio: {}, la: !q};
+      ct.le = le && le[+d] || '';
       chiTiet.push(ct);
       if (!q) { la.push({ngay: +d, kh: ngay[d]}); return; }
+      if (q.boLe && !le) khongRoLe = true;
+      if (q.boLe && ct.le) { ct.boQua = 'Ngày lễ'; return; }
       if (q.boT7CN) {
         if (!thang || !nam) khongRoThu = true;
-        else { var t = new Date(nam, thang - 1, +d).getDay(); if (t === 0 || t === 6) return; }
+        else {
+          var t = new Date(nam, thang - 1, +d).getDay();
+          if (t === 0 || t === 6) { ct.boQua = t === 0 ? 'Chủ nhật' : 'Thứ Bảy'; return; }
+        }
       }
       COT.forEach(function (c) { if (q[c]) { g[c] += q[c]; ct.gio[c] = q[c]; } });
     });
-    return {gio: g, la: la, chiTiet: chiTiet, khongRoThu: khongRoThu};
+    return {gio: g, la: la, chiTiet: chiTiet, khongRoThu: khongRoThu, khongRoLe: khongRoLe};
   }
 
   // so tên: bỏ khác biệt dấu cách, hoa thường, cách viết dấu (NFC); không khớp thì so không dấu
@@ -162,14 +195,15 @@ var CC = (function () {
   }
 
   // Phản ánh đúng công thức của bảng tính. Hai tỷ lệ M và N có mẫu số khác nhau.
-  function xemMoi(g, h, k, l) {
-    var j = k + l, i = g == null ? null : g - h;
+  function xemMoi(g, h, j, l) {
+    if (l == null) l = 0;
+    var k = j - l, i = g == null ? null : g - h;
     return {G: g, H: h, I: i, J: j, K: k, L: l, M: j ? k / j : 0, N: k ? l / k : 0,
       O: g == null ? null : g / 2, P: i == null ? null : i / 2,
       Q: g == null ? null : j >= g / 2, R: i == null ? null : j >= i / 2};
   }
 
-  return {MAU_MOI: MAU_MOI, QUY_TAC_MOI: lapBang(MAU_MOI).bang, ghepBang: ghepBang, xemMoi: xemMoi,
+  return {ngayLe: ngayLe, MAU_MOI: MAU_MOI, QUY_TAC_MOI: lapBang(MAU_MOI).bang, ghepBang: ghepBang, xemMoi: xemMoi,
     MAC_DINH: MAC_DINH, lapBang: lapBang, QUY_TAC: QUY_TAC, COT: COT, khoa: khoa, docBang: docBang, tinhGio: tinhGio, ghepTen: ghepTen, ghep: ghep};
 })();
 if (typeof module !== 'undefined') module.exports = CC;

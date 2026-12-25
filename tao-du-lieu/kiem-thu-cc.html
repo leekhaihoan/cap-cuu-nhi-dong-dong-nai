@@ -8,8 +8,9 @@
 Chữ mẫu dựng theo vị trí chữ trong file PDF chấm công thật (Mẫu C01a-HD, pdf.js tách chữ ở ký tự có dấu, ô xuống dòng), tên là tên giả.</p>
 <ol id="kq"></ol>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="../cham-cong/tinh.js"></script>
-<script src="../cham-cong/excel.js"></script>
+<script src="../cham-cong/tinh.js?v=2.1"></script>
+<script src="../cham-cong/excel.js?v=2.1"></script>
+<script src="../cham-cong/hoc.js?v=2.1"></script>
 <script>
 var dem = {dat: 0, sai: 0};
 function ghi(ok, t) { var li = document.createElement('li'); li.className = ok ? 'd' : 's'; li.textContent = (ok ? 'ĐẠT – ' : 'SAI – ') + t; document.getElementById('kq').appendChild(li); dem[ok ? 'dat' : 'sai']++; }
@@ -75,7 +76,7 @@ ghi(g({1: 'ts', 2: 'Ố', 3: 'cô', 4: 'tn / td'}) === 'N8 L0 J0 H0 I24 K0', 'kh
 ghi(g({1: 'Abc', 2: 'TN'}) === 'N8 L0 J0 H0 I0 K0 la:Abc', 'ký hiệu lạ: không tính, báo ra');
 ghi(g(p2.ngay) === 'N40 L0 J8 H8 I0 K0 la:Abc', 'tính giờ cả dòng người 2 từ bảng đọc được');
 
-/* ---------- mẫu mới H/K ---------- */
+/* ---------- mẫu mới H/J ---------- */
 var nhomMoi = [
   ['Tr TD H/TD P/TD RT/TD CT/TD', 8, 0],
   ['+ TN TN/TD', 0, 8],
@@ -87,18 +88,51 @@ ghi(!moi.loi.length && Object.keys(moi.bang).length === 42, 'mẫu mới có đ�
 nhomMoi.forEach(function (nhom) {
   ghi(nhom[0].split(' ').every(function (ky) {
     var t = CC.tinhGio({1: ky}, CC.QUY_TAC_MOI);
-    return !t.la.length && !t.khongRoThu && t.gio.H === nhom[1] && t.gio.K === nhom[2] &&
-      !t.gio.I && !t.gio.J && !t.gio.L && !t.gio.N;
-  }), 'mẫu mới ' + nhom[1] + ' giờ H, ' + nhom[2] + ' giờ K cho ' + nhom[0]);
+    return !t.la.length && !t.khongRoThu && t.gio.H === nhom[1] && t.gio.J === nhom[2] &&
+      !t.gio.I && !t.gio.K && !t.gio.L && !t.gio.N;
+  }), 'mẫu mới ' + nhom[1] + ' giờ H, ' + nhom[2] + ' giờ J cho ' + nhom[0]);
 });
 var tMoi = CC.tinhGio({1: 'ts', 2: 'cô', 3: 'O', 4: 'tn / td', 5: 'H/TD', 6: 'RT/-/TD', 7: 'Abc'}, CC.QUY_TAC_MOI);
-ghi(tMoi.gio.H === 8 && tMoi.gio.K === 12 && tMoi.la.length === 1 && tMoi.la[0].kh === 'Abc' &&
-  tMoi.chiTiet[5].gio.K === 4 && !tMoi.chiTiet[1].la && tMoi.chiTiet[6].la, 'mẫu mới phân biệt ký hiệu 0 giờ và ký hiệu lạ, tính trọn từng tổ hợp trực');
-var xm = CC.xemMoi(160, 16, 60, 12);
-ghi(xm.I === 144 && xm.J === 72 && xm.M === 60/72 && xm.N === 12/60 && xm.O === 80 && xm.P === 72 && !xm.Q && xm.R,
-  'mẫu mới tính M = K/J, N = L/K, ngưỡng Q và R độc lập, bằng ngưỡng thì đạt');
-ghi(CC.xemMoi(160, 0, 0, 0).M === 0 && CC.xemMoi(160, 0, 0, 12).N === 0, 'mẫu mới giữ IFERROR khi mẫu số bằng 0');
-ghi(CC.lapBang([{ky:'hn; HN', gio:{K:8}}]).loi.length === 1, 'chấp nhận dấu chấm phẩy và báo ký hiệu trùng');
+ghi(tMoi.gio.H === 8 && tMoi.gio.J === 12 && tMoi.la.length === 1 && tMoi.la[0].kh === 'Abc' &&
+  tMoi.chiTiet[5].gio.J === 4 && !tMoi.chiTiet[1].la && tMoi.chiTiet[6].la, 'mẫu mới phân biệt ký hiệu 0 giờ và ký hiệu lạ, tính trọn từng tổ hợp trực');
+var xm = CC.xemMoi(160, 16, 72, 3 * 4);
+ghi(xm.I === 144 && xm.J === 72 && xm.K === 60 && xm.L === 12 && xm.M === 60/72 && xm.N === 12/60 && xm.O === 80 && xm.P === 72 && !xm.Q && xm.R,
+  'mẫu mới tính K = J − L, M = K/J, N = L/K, ngưỡng Q và R độc lập, bằng ngưỡng thì đạt');
+ghi(CC.xemMoi(160, 0, 0, 0).M === 0 && CC.xemMoi(160, 0, 12, 12).N === 0, 'mẫu mới giữ IFERROR khi mẫu số bằng 0');
+ghi(CC.lapBang([{ky:'hn; HN', gio:{J:8}}]).loi.length === 1, 'chấp nhận dấu chấm phẩy và báo ký hiệu trùng');
+
+/* ---------- lịch lễ, loại ngày theo từng ký hiệu ---------- */
+var le = CC.lapBang([{ky:'TN', gio:{J:8}, boLe:true}, {ky:'TD', gio:{H:8}}]).bang;
+var cuoiTuan = CC.lapBang([{ky:'TN', gio:{J:8}, boT7CN:true}]).bang;
+var dauNam = CC.tinhGio({1:'TN', 2:'TN'}, le, 1, 2027);
+ghi(dauNam.gio.J === 8 && !dauNam.khongRoLe && /dương lịch/i.test(dauNam.chiTiet[0].le) &&
+  !!dauNam.chiTiet[0].boQua && !dauNam.chiTiet[1].boQua,
+  '01/01/2027 là Tết Dương lịch, bỏ ngày lễ nhưng vẫn tính thứ Bảy 02/01 khi chỉ chọn bỏ lễ');
+ghi(CC.ngayLe(2, 2026)[16] && [4, 5, 6, 7, 8].every(function (d) { return !!CC.ngayLe(2, 2027)[d]; }),
+  'lịch Tết có ngày 16/02/2026 và đủ 04–08/02/2027');
+ghi(CC.ngayLe(11, 2026)[24] && CC.ngayLe(11, 2027)[24] && !CC.ngayLe(7, 2026)[27] && CC.ngayLe(7, 2027)[27],
+  'có lễ 24/11 cả hai năm, áp dụng 27/07 từ năm 2027');
+var trung = CC.tinhGio({1:'TN', 3:'TN'}, le, 5, 2027);
+var thuBay = CC.tinhGio({1:'TN', 3:'TN'}, cuoiTuan, 5, 2027);
+var caHai = CC.lapBang([{ky:'TN', gio:{J:8}, boLe:true, boT7CN:true}]).bang;
+ghi(trung.gio.J === 8 && thuBay.gio.J === 8 && trung.chiTiet[0].boQua && thuBay.chiTiet[0].boQua &&
+  !trung.chiTiet[1].boQua && !thuBay.chiTiet[1].boQua && CC.tinhGio({1:'TN', 3:'TN'}, caHai, 5, 2027).gio.J === 8,
+  '01/05/2027 trùng thứ Bảy, bỏ khi chọn một hoặc cả hai tùy chọn. Ngày nghỉ bù 03/05 vẫn tính');
+ghi(CC.tinhGio({1:'TN'}, CC.QUY_TAC_MOI, 5, 2027).gio.J === 8 &&
+  CC.tinhGio({1:'TD'}, le, 5, 2027).gio.H === 8 && CC.tinhGio({1:'TN'}, cuoiTuan, 1, 2027).gio.J === 8,
+  'không tự bỏ giờ H hoặc J nếu chưa chọn, chỉ bỏ cuối tuần thì vẫn tính ngày lễ thứ Sáu');
+var namLa = CC.tinhGio({1:'TN'}, le, 1, 2028);
+ghi(CC.ngayLe(1, 2028) === null && namLa.khongRoLe && namLa.gio.J === 8 &&
+  !CC.tinhGio({1:'TN'}, CC.QUY_TAC_MOI, 1, 2028).khongRoLe,
+  'ngoài 2026–2027, giữ giờ và cảnh báo thiếu lịch khi dùng quy tắc bỏ lễ');
+
+/* ---------- tên trong lịch học ---------- */
+ghi(Hoc.ghep('Nguyễn Thị An', [{ten:'An'}, {ten:'NGUYỄN  THỊ AN'}]) === 1 &&
+  Hoc.ghep('Nguyễn Thị An', [{ten:'Thị An'}]) === 0 && Hoc.ghep('Trần Hà', [{ten:'Ha'}]) === 0,
+  'lịch học ưu tiên họ tên đầy đủ, nhận tên rút gọn theo từ và tên không dấu');
+ghi(Hoc.ghep('Lê Thanh', [{ten:'Anh'}]) === -1 && Hoc.ghep('Lê Minh', [{ten:'Minh'}, {ten:'Minh'}]) === -1 &&
+  Hoc.ghep('Lê Hà', [{ten:'Ha'}, {ten:'Hà'}]) === 1,
+  'không ghép một phần của từ, không chọn bừa tên trùng và ưu tiên đúng dấu');
 
 /* ---------- quy tắc tùy chỉnh (bản 1.9) ---------- */
 var md = CC.lapBang(CC.MAC_DINH);
@@ -186,6 +220,7 @@ zip.generateAsync({type: 'arraybuffer'}).then(function (buf) {
       var v = {A:n - 10, G:160, L:12}[k];
       var f = ct[k] ? '<f>' + ct[k].replace(/#/g, n) + '</f>' : '';
       if (k === 'O') f = n === 11 ? '<f t="shared" ref="O11:O12" si="0">G11*50%</f>' : '<f t="shared" si="0"/>';
+      if (k === 'J') f = n === 11 ? '<f t="shared" ref="J11:J12" si="1">K11+L11</f>' : '<f t="shared" si="1"/>';
       return '<c r="' + k + n + '" s="3">' + (v ? '<v>' + v + '</v>' : f) + '</c>';
     }).join('') + '</row>';
   }
@@ -201,17 +236,33 @@ zip.generateAsync({type: 'arraybuffer'}).then(function (buf) {
 }).then(function (buf) {
   return XL.doc(buf, 'cu').then(function () { ghi(false, 'cho phép chọn sai mẫu'); }, function (e) {
     ghi(/không khớp/.test(e.message), 'chặn chọn sai mẫu khi file Excel dùng mẫu mới');
-  }).then(function () { return XL.doc(buf); });
+  }).then(function () { return XL.doc(buf); }).then(function (kq) {
+    return XL.dien(kq, [{dong:11, ten:'Tên Một', gio:{H:8, J:60}}], 'moi');
+  }).then(function (r) { return r.blob.arrayBuffer(); }).then(function (b) { return XL.doc(b); }).then(function (kq) {
+    var c = kq.o.J12.el.getElementsByTagName('f')[0];
+    ghi(kq.o.J11.f && kq.o.K11.v === '48' && !kq.o.K11.f && !kq.o.K12.v && c.getAttribute('si') === '1' &&
+      kq.o.J11.el.getElementsByTagName('f')[0].textContent === 'K11+L11',
+      'chỉ điền một dòng trong nhóm J dùng chung, giữ nguyên công thức và dòng không ghép');
+    var chan = false;
+    try { XL.dien(kq, [{dong:11, gio:{H:0, J:8, L:12}}], 'moi'); } catch (e) { chan = true; }
+    ghi(chan, 'không xuất khi giờ học vượt tổng giờ');
+    return XL.doc(buf);
+  });
 }).then(function (kq) {
-  var ds = ['Tên Một', 'Tên Hai', '=Tên Ba'].map(function (ten) { return {ten: ten, gio:{H:16, K:60, L:999, N:999}}; });
+  var ds = ['Tên Một', 'Tên Hai', '=Tên Ba'].map(function (ten) { return {ten: ten, gio:{H:16, J:72, K:999, N:999}}; });
+  ds[1].gio.L = 0;
+  ds[2].gio.L = 2 * 4;
   ghi(kq.bang.mau === 'moi' && kq.bang.cot.R === 'R' && kq.bang.dong.length === 2 && !kq.bang.dong[0].ten, 'nhận diện mẫu có ® và cột tên trống');
   CC.ghepBang(ds, kq.bang);
   return XL.dien(kq, ds, 'moi');
 }).then(function (r) { return r.blob.arrayBuffer(); }).then(function (buf) { return XL.doc(buf); }).then(function (kq) {
   var o = kq.o;
   ghi(kq.bang.dong.length === 3 && o.B13.v === '=Tên Ba' && !o.B13.f && o.G13.v === '160' && o.H13.v === '16' &&
-    o.K13.v === '60' && !o.L13.v && o.L11.v === '12' && o.N11.f, 'tự điền tên dạng văn bản và chỉ H, K, giữ G, L, không chép L sang người khác');
+    o.K13.v === '64' && o.L13.v === '8' && o.L12.v === '0' && o.L11.v === '12' && o.N11.f, 'tự điền tên, H và K. L giữ nguyên khi thiếu, ghi cả số 0 và số giờ đã xác nhận');
   function f(k) { return o[k].el.getElementsByTagName('f')[0].textContent; }
+  ghi([11,12,13].every(function (r) { return o['J'+r].f && !o['K'+r].f && +o['K'+r].v + +o['L'+r].v === 72; }) &&
+    f('J11') === 'K11+L11' && f('J13') === 'K13+L13',
+    'K là số, giữ nguyên J = K + L, không tạo tham chiếu vòng kể cả dòng bổ sung');
   ghi(f('N13') === 'IFERROR(L13/K13,0)' && f('M13') === 'IFERROR(K13/J13,0)' && f('O13') === 'G13*50%' &&
     f('Q13').indexOf('J13>=O13') > 0 && f('R13').indexOf('J13>=P13') > 0, 'thêm dòng với công thức độc lập đúng địa chỉ');
   ghi(o.B15.v === 'Ký tên' && kq.sheet.getElementsByTagName('mergeCell')[0].getAttribute('ref') === 'B15:D15' &&
@@ -219,6 +270,37 @@ zip.generateAsync({type: 'arraybuffer'}).then(function (buf) {
   var ds = [{ten:'Tên Hai'}, {ten:'Chưa có'}];
   CC.ghepBang(ds, kq.bang);
   ghi(ds[0].dong === 12 && !ds[1].dong, 'giữ danh sách đã có tên, không tự chèn người không khớp');
+}).then(function () {
+  // Lịch học giả. Đặt tháng cần đọc ở AA để kiểm tra cả tên cột nhiều chữ cái.
+  var lich = new JSZip();
+  function oChu(a, s) { return '<c r="' + a + '" t="inlineStr"><is><t>' + s + '</t></is></c>'; }
+  function oSo(a, v) { return '<c r="' + a + '"><v>' + v + '</v></c>'; }
+  function tao(dau, tiet) {
+    var trang = '<worksheet ' + M + '><sheetData>' +
+      '<row r="2">' + oChu('A2', 'Họ tên') + oChu('B2', dau) + oChu('AA2', 'Tháng 11') + '</row>' +
+      '<row r="3">' + oChu('A3', 'An') + oSo('B3', 99) + oSo('AA3', tiet) + '</row>' +
+      '<row r="4">' + oChu('A4', 'Minh') + oSo('AA4', 0) + '</row>' +
+      '<row r="5">' + oChu('A5', 'Hà') + '</row></sheetData></worksheet>';
+    lich.file('xl/worksheets/sheet1.xml', trang);
+    return lich.generateAsync({type: 'arraybuffer'});
+  }
+  function tuChoi(buf, thang, lyDo, ten) {
+    return Hoc.doc(buf, thang).then(function () { ghi(false, ten); }, function (e) { ghi(lyDo.test(e.message), ten); });
+  }
+  lich.file('xl/workbook.xml', '<workbook ' + M + '><sheets><sheet name="Lịch" sheetId="1" r:id="rId1"/></sheets></workbook>');
+  lich.file('xl/_rels/workbook.xml.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>');
+  return tao('Tháng 10', 3).then(function (buf) {
+    return Hoc.doc(buf, 11).then(function (kq) {
+      var ds = kq.ds;
+      ghi(kq.thang === 11 && ds.length === 3 && ds[0].dong === 3 && ds[0].ten === 'An' &&
+        ds[0].tiet * 4 === 12 && ds[1].tiet === 0 && ds[2].tiet === null,
+        'đọc đúng cột Tháng 11, ba tiết thành 12 giờ, phân biệt 0 với ô trống');
+      return tuChoi(buf, 12, /Tháng 12/, 'báo thiếu tháng trong lịch học');
+    });
+  }).then(function () { return tao('Tháng 11', 3); })
+    .then(function (buf) { return tuChoi(buf, 11, /nhiều cột/, 'báo tháng trùng trong lịch học'); })
+    .then(function () { return tao('Tháng 10', -1); })
+    .then(function (buf) { return tuChoi(buf, 11, /AA3/, 'báo đúng ô có số tiết âm'); });
 }).catch(function (e) { ghi(false, 'lỗi: ' + e.message); }).then(xong);
 </script>
 </body>

@@ -3,6 +3,12 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 2.1 – 25/12/2026
+
+- Tính giờ theo từng ký hiệu với hai lựa chọn độc lập **Bỏ T7, CN** và **Bỏ ngày lễ**. Lịch 2026 và 2027 dùng tháng, năm trong PDF, không tự loại ngày nghỉ bù hay ngày hoán đổi.
+- Mẫu mới nhận thêm bảng Excel số tiết học tại bệnh viện. Đối chiếu tên trước khi điền L, mỗi tiết 4 giờ và ô trống tính 0 giờ. Không chọn bảng học thì giữ nguyên L.
+- Ứng dụng lấy tổng giờ J từ chấm công và ghi số giờ K bằng J trừ L. File nộp giữ các công thức J = K + L, M = K/J và N = L/K.
+
 ## 2.0 – 25/12/2026
 
 - Trang đăng nhập chung, chế độ khách chỉ có tra mã ICD-10 và tra thuốc. Kiểm tra quyền cả khi mở liên kết trực tiếp.
