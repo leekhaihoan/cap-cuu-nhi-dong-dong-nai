@@ -4,6 +4,7 @@
 
   const trang = $('ungDung');
   let danhSach = [], uid, coQuyenLich = false, ketQua = [], dangLam = false;
+  let khach = null;
   const canhXoa = 'Quyền xếp lịch kèm quyền xem hoặc nhập Khám sức khỏe cho phép xóa hồ sơ khám.';
   const congCu = [
     ['lich', 'Lịch tuần', [['', 'Không truy cập'], ['xem', 'Xem lịch'], ['xep', 'Xếp lịch']]],
@@ -12,6 +13,47 @@
   ];
 
   function laQuanTri(r) { return r.vai_tro === 'admin' || r.user_id === uid; }
+  function docKhach() {
+    return {icd: $('khachIcd').checked, thuoc: $('khachThuoc').checked, lich: $('khachLich').checked};
+  }
+  function xemKhach() {
+    const ds = tenQuyenKhach(docKhach());
+    $('xemTruocKhach').textContent = ds.length ? 'Khách sẽ thấy ' + ds.join(' · ') : 'Mọi công cụ sẽ yêu cầu đăng nhập.';
+  }
+  function hienKhach(q) {
+    khach = q;
+    $('khachIcd').checked = q.icd;
+    $('khachThuoc').checked = q.thuoc;
+    $('khachLich').checked = q.lich;
+    $('tomTatKhach').textContent = tenQuyenKhach(q).join(' · ') || 'Đã tắt truy cập khách';
+    $('formKhach').hidden = false;
+    $('loiKhach').hidden = true;
+    xemKhach();
+  }
+  async function taiKhach() {
+    try { hienKhach(await MC.quyenKhach()); }
+    catch (e) {
+      khach = null;
+      $('tomTatKhach').textContent = 'Không thể tải';
+      $('formKhach').hidden = true;
+      $('loiKhach').hidden = false;
+    }
+  }
+  function luuKhach(e) {
+    e.preventDefault();
+    if (!khach || dangLam) return;
+    const q = docKhach();
+    if (Object.keys(q).every(k => q[k] === khach[k])) return bao('Chưa có thay đổi.');
+    const ds = tenQuyenKhach(q);
+    if (!confirm(ds.length ? 'Cho phép mọi người sử dụng các công cụ sau mà không đăng nhập?\n' + ds.join('\n') :
+      'Tắt truy cập khách và yêu cầu đăng nhập vào tất cả công cụ?')) return;
+    thucHien('Đang lưu quyền khách…', async () => {
+      hienKhach(await MC.api('POST', '/rest/v1/rpc/luu_quyen_khach', {
+        p_icd:q.icd, p_thuoc:q.thuoc, p_lich:q.lich, p_ban:khach.ban
+      }));
+      bao('Đã lưu quyền khách.');
+    });
+  }
   function lichCua(r) {
     if (r.vai_tro === 'xep' || laQuanTri(r)) return 'xep';
     return r.lich === false ? '' : 'xem';
@@ -56,9 +98,17 @@
     const j = await MC.ham('danh-sach');
     if (!j || !Array.isArray(j.nhan_su) || !j.nhan_su.length) throw new Error('Chưa tải được danh sách tài khoản.');
     danhSach = j.nhan_su;
-    const sv = await MC.api('GET','/rest/v1/nhan_su?select=user_id&y6_sv=eq.true').catch(() => []);
+    const [sv, ganDot] = await Promise.all([
+      MC.api('GET','/rest/v1/nhan_su?select=user_id&y6_sv=eq.true').catch(() => null),
+      MC.api('POST','/rest/v1/rpc/tai_khoan_y6_gan_dot',{}).catch(() => null)
+    ]);
     const ids = new Set((Array.isArray(sv) ? sv : []).map(x => x.user_id));
-    danhSach.forEach(r => { r.y6_sv = ids.has(r.user_id); });
+    const dungY6 = new Set(Array.isArray(ganDot) ? ganDot : []);
+    danhSach.forEach(r => {
+      r.y6_sv = ids.has(r.user_id);
+      r.ganDot = Array.isArray(ganDot) ? dungY6.has(r.user_id) : null;
+      r.daKiemTra = Array.isArray(sv) && Array.isArray(ganDot);
+    });
     // Máy chủ 1.9 bỏ qua trường lich khi ghi. Không cho phép chọn "Không truy cập" trên máy chủ này.
     coQuyenLich = danhSach.every(r => typeof r.lich === 'boolean');
     $('mayChuCu').hidden = coQuyenLich;
@@ -90,17 +140,37 @@
       '<span class="tk-quyen">' + quyen + '</span>' +
       '<span class="tk-nhan' + (r.hoat_dong ? '">Hoạt động' : ' tk-khoa">Đã khóa') + '</span>' +
       '<button type="button" class="tk-sua" data-viec="mo" aria-expanded="false" aria-controls="bangTk' + i +
-      '" aria-label="' + (qt ? 'Xem thông tin ' : 'Phân quyền cho ') + esc(r.ho_ten) + '">' +
-      (qt ? 'Thông tin' : 'Phân quyền') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>' +
+      '" aria-label="' + (qt ? 'Đổi tên ' : 'Chỉnh sửa và phân quyền cho ') + esc(r.ho_ten) + '">' +
+      (qt ? 'Đổi tên' : 'Chỉnh sửa') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>' +
       '<div class="tk-bang" id="bangTk' + i + '" hidden><small>' + esc(cuoi) +
       (r.phai_doi_mk ? ' · Chưa đổi mật khẩu tạm' : '') + '</small>' +
-      (qt ? '<p class="tk-mo">Quản trị viên có toàn quyền. Không thể sửa hoặc khóa tài khoản này tại đây.</p>' :
-        '<div class="tk-form"></div>') + '</div></section>';
+      '<div class="tk-form"></div></div></section>';
   }
   function nut(viec, chu, mauDo) {
     return '<button type="button" class="nut' + (mauDo ? ' tk-do' : '') + '" data-viec="' + viec + '">' + chu + '</button>';
   }
+  function tenQuanTri(vung, r) {
+    vung.innerHTML = '<form autocomplete="off"><label>Tên hiển thị<input name="ho_ten" maxlength="120" required></label>' +
+      '<p class="tk-mo">Thay đổi tên không ảnh hưởng đến mã đăng nhập và quyền quản trị. Không thể khóa hoặc xóa quản trị viên tại đây.</p>' +
+      '<div class="tk-hang tk-cuoi">' + nut('huy','Hủy') + '<button class="nut chinh" type="submit">Lưu thay đổi</button></div></form>';
+    const form = vung.querySelector('form');
+    form.elements.ho_ten.value = r.ho_ten;
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const ten = form.elements.ho_ten.value.trim().replace(/\s+/g, ' ');
+      if (!ten) return thongBaoLoi('Hãy nhập tên hiển thị.', false);
+      if (ten === r.ho_ten) return bao('Chưa có thay đổi.');
+      thucHien('Đang đổi tên…', async () => {
+        const moi = await MC.api('POST', '/rest/v1/rpc/doi_ten_quan_tri', {p_uid:r.user_id,p_ten:ten,p_cu:r.ho_ten});
+        dongBang();
+        if (r.user_id === uid) await MC.toi();
+        bao('Đã đổi tên thành ' + esc(moi) + '.');
+        await taiDsTk();
+      });
+    });
+  }
   function veForm(vung, r) {
+    if (r && laQuanTri(r)) return tenQuanTri(vung, r);
     const giaTri = r ? {lich: lichCua(r), ksk: r.ksk, cc: r.cc} : {lich: coQuyenLich ? '' : 'xem'};
     vung.innerHTML = '<form autocomplete="off"><div class="tk-cot doi">' +
       '<label class="' + (r ? 'tk-ho' : '') + '">Họ tên<input name="ho_ten" value="' + esc(r && r.ho_ten) + '" maxlength="120" required></label>' +
@@ -112,13 +182,18 @@
         }).join('') + '</select></label>';
       }).join('') + '</div><p role="status" class="tk-canh" hidden>' + canhXoa + '</p>' +
       '<div class="tk-hang tk-cuoi">' + (r ? '<div class="tk-tac-vu">' +
-      nut('mk', 'Đặt lại mật khẩu') + nut('khoa', r.hoat_dong ? 'Khóa' : 'Mở khóa') + nut('xoa', 'Xóa', true) + '</div>' : '') +
+      nut('mk', 'Đặt lại mật khẩu') + nut('khoa', r.hoat_dong ? 'Khóa' : 'Mở khóa') +
+      (r.daKiemTra && !r.ganDot ? nut('xoa', 'Xóa tài khoản', true) : '') + '</div>' : '') +
       nut('huy', 'Hủy') + '<button class="nut chinh" type="submit">' + (r ? 'Lưu thay đổi' : 'Tạo tài khoản') + '</button></div></form>';
     const form = vung.querySelector('form');
     if (r && r.y6_sv) {
       form.querySelectorAll('select').forEach(el => { el.closest('label').hidden = true; });
-      form.querySelector('[data-viec="xoa"]').hidden = true;
       form.insertAdjacentHTML('afterbegin','<p>Sinh viên chỉ được phân công theo đợt tại <a href="../thuc-tap-y6/?muc=members">Thực tập Y6</a>.</p>');
+    }
+    if (r && (!r.daKiemTra || r.ganDot)) {
+      const lyDo = !r.daKiemTra ? 'Chưa kiểm tra được liên kết Y6. Hãy tải lại trước khi xóa tài khoản.' :
+        'Tài khoản còn trong đợt Y6. Hãy khóa để giữ lịch sử. Chỉ gỡ khỏi đợt khi chưa có dữ liệu, rồi mới xóa tài khoản.';
+      form.querySelector('.tk-cuoi').insertAdjacentHTML('beforebegin', '<p class="tk-mo">' + lyDo + '</p>');
     }
     function canhBao() {
       form.querySelector('.tk-canh').hidden = !(form.elements.lich.value === 'xep' && form.elements.ksk.value);
@@ -170,7 +245,7 @@
     el.setAttribute('aria-expanded', 'true');
     bang.hidden = false;
     if (r) {
-      if (!laQuanTri(r)) veForm(bang.querySelector('.tk-form'), r);
+      veForm(bang.querySelector('.tk-form'), r);
     } else {
       veForm($('taoDon'));
       cheDoTao(false);
@@ -224,7 +299,7 @@
         ghi('sua', {user_id:r.user_id, hoat_dong:!r.hoat_dong}, 'Đã ' + chu.toLowerCase() + ' tài khoản ' + ai + '.');
       }
     }
-    if (viec === 'xoa' && confirm('Xóa vĩnh viễn tài khoản ' + ai + '? Lịch vẫn được giữ nguyên.')) {
+    if (viec === 'xoa' && r.daKiemTra && !r.ganDot && confirm('Xóa vĩnh viễn tài khoản ' + ai + '? Thao tác này không thể hoàn tác. Có thể chọn Khóa để giữ tài khoản.')) {
       ghi('xoa', {user_id:r.user_id}, 'Đã xóa tài khoản ' + ai + '.');
     }
   }
@@ -352,13 +427,17 @@
   }
   function taiLai() {
     dongBang();
-    thucHien('Đang tải danh sách…', taiDsTk);
+    thucHien('Đang tải danh sách…', () => Promise.all([taiDsTk(),taiKhach()]));
   }
   vaoCongCu('tai-khoan', function (p) {
     if (!p || p.vaiTro !== 'admin') return;
     uid = p.uid;
     $('dangTai').hidden = true;
     trang.hidden = false;
+    $('formKhach').addEventListener('change', xemKhach);
+    $('formKhach').addEventListener('submit', luuKhach);
+    $('taiKhach').addEventListener('click', taiKhach);
+    $('huyKhach').addEventListener('click', () => { if (khach) hienKhach(khach); });
     $('timTk').addEventListener('input', locDanhSach);
     $('locTk').addEventListener('change', locDanhSach);
     $('themTk').addEventListener('click', () => moBang($('themTk')));

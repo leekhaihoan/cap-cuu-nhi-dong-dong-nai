@@ -7,10 +7,17 @@
 <title>Công cụ hỗ trợ bác sĩ – Khoa Cấp cứu – Bệnh viện Nhi Đồng Đồng Nai</title>
 <link rel="icon" href="chung/bieu-tuong-64.png">
 <link rel="apple-touch-icon" href="chung/bieu-tuong-180.png">
-<link rel="stylesheet" href="chung/khung.css?v=2.0">
+<link rel="stylesheet" href="chung/khung.css?v=2.4">
 <link rel="stylesheet" href="chung/cong.css?v=2.0">
-<script src="chung/khung.js?v=2.3"></script>
-<script src="lich-tuan/may-chu.js?v=2.2"></script>
+<style>
+#lichKhach {margin-top:16px;border:1px solid var(--vien);border-radius:16px;background:var(--trang);box-shadow:var(--bong);padding:18px}
+#lichKhach summary {cursor:pointer;font-weight:650;color:var(--nhan);min-height:32px;line-height:32px}
+#lichKhach table {width:100%;border-collapse:collapse;text-align:left;font-size:15px}
+#lichKhach th,#lichKhach td {padding:9px 6px;border-bottom:1px solid var(--vien)}
+#lichKhach p {margin-top:10px;font-size:14px;color:var(--chu-phu)}
+</style>
+<script src="chung/khung.js?v=2.4"></script>
+<script src="lich-tuan/may-chu.js?v=2.4"></script>
 </head>
 <body data-goc="" class="trang" data-chu-cuoi="Công cụ hỗ trợ bác sĩ.">
 <header id="dau"></header>
@@ -24,6 +31,14 @@
   <section>
     <h2>Tra cứu</h2>
     <div class="luoi" id="traCuu"></div>
+    <details id="lichKhach" hidden>
+      <summary>Lịch tuần công khai</summary>
+      <table aria-label="Buổi có phân công khám trong tuần">
+        <thead><tr><th>Ngày</th><th>Sáng</th><th>Chiều</th></tr></thead>
+        <tbody id="buoiKhach"></tbody>
+      </table>
+      <p>Dấu ✓ cho biết buổi có phân công khám. Dấu — cho biết chưa có dữ liệu phù hợp. Bảng này không thể hiện giờ mở cửa hoặc lịch trực cấp cứu.</p>
+    </details>
   </section>
   <section id="noiBo" hidden>
     <h2>Công việc nội bộ</h2>
@@ -35,6 +50,6 @@
   </section>
 </main>
 <footer id="cuoi"></footer>
-<script src="chung/trang-chu.js?v=2.0"></script>
+<script src="chung/trang-chu.js?v=2.4"></script>
 </body>
 </html>

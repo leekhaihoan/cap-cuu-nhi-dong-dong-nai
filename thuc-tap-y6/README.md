@@ -9,6 +9,13 @@
 5. Tại **Lịch học và trực**, dùng **Xếp nhanh** lần lượt cho ca sáng theo nhóm và trực học theo tổ. Kiểm tra bác sĩ, ngày nghỉ, lịch ngoài khoa, thời gian nghỉ và buổi định hướng hoặc thi trước khi công bố. Có thể thêm và sửa từng ca trong ngày, gồm cuối tuần. Ca có điểm danh hoặc nhật ký sẽ được giữ nguyên.
 6. Tại **Sổ chỉ tiêu**, kiểm tra 14 mức đề xuất và chỉnh theo đề cương được duyệt. Hai chỉ tiêu đầu tính theo từng buổi sáng đã xếp. Nhật ký mặc định có mục tiêu 3 trẻ mỗi sáng. Bệnh án học tập ở giai đoạn này chỉ ghi số lần được xác nhận.
 
+## Thiết lập và dùng lại cấu hình
+
+- **Thiết lập đợt** cho phép sửa tên và khoảng ngày trước khi khóa sổ. Nếu thu hẹp thời gian, phải xử lý trước các ca còn hiệu lực nằm ngoài khoảng mới.
+- Trong **Thành viên**, chọn **Sửa phân công** để gán nhiều nhóm và tổ cho cùng một bác sĩ. Khi xếp nhanh khám sáng, các nhóm trùng bác sĩ được gộp thành một ca dùng chung QR. Muốn gộp tổ thủ công, vào **Thêm ca** rồi chọn lần lượt các tổ. Lịch đã có không tự thay đổi.
+- Trong **Sổ chỉ tiêu**, chọn **Sửa định mức** để thêm và đổi tên mặt bệnh. Mức 0 không bắt buộc số ca. Ẩn một mặt bệnh để ngừng ghi mới mà giữ lại nhật ký cũ.
+- Sau khi lưu các mục, vào **Thiết lập đợt → Lưu mẫu**, đặt tên riêng rồi chọn mẫu tại **Tạo đợt**. Mẫu giữ thời lượng, chỉ tiêu và phân công bác sĩ, không mang theo sinh viên, ca cụ thể, điểm danh hay nhật ký. Kiểm tra lại danh sách bác sĩ trước khi công bố.
+
 ## Trong đợt
 
 - Bác sĩ mở đúng ca trong **Điểm danh**, mở QR trong ngày học và cho sinh viên quét bằng màn hình điểm danh của chính họ. Mã thay mỗi 60 giây. Có thể nhập mã khi không dùng được camera. Đóng phiên khi xong. Bác sĩ cập nhật danh sách và xác nhận hiện diện. Nếu nhập thủ công hoặc sửa trạng thái, chọn lý do đối soát.
@@ -18,6 +25,6 @@
 
 ## Máy chủ và kiểm thử
 
-Áp dụng sau bản 2.1 đã có quyền lịch, khám sức khỏe, chấm công và hàm tai-khoan. Chạy trọn tệp `supabase/thiet-lap.sql` trong một giao dịch. Bảy bảng nằm trong schema riêng y6_kho, không đưa vào danh sách schema công khai. Chỉ cấp quyền gọi RPC cho người dùng đã đăng nhập. Hàm kiểm tra lại hồ sơ và phạm vi từng thao tác. Không cấp quyền dịch vụ trong trình duyệt. Không lưu dữ liệu sinh viên thật trong kho mã. Trước khi dùng dữ liệu thật cần thực hiện quy trình duyệt của trường và bệnh viện.
+Áp dụng sau bản 2.1 đã có quyền lịch, khám sức khỏe, chấm công và hàm tai-khoan. Chạy trọn tệp `supabase/thiet-lap.sql` trong một giao dịch. Tám bảng nằm trong schema riêng y6_kho, không đưa vào danh sách schema công khai. Chỉ cấp quyền gọi RPC cho người dùng đã đăng nhập. Hàm kiểm tra lại hồ sơ và phạm vi từng thao tác. Không cấp quyền dịch vụ trong trình duyệt. Không lưu dữ liệu sinh viên thật trong kho mã. Trước khi dùng dữ liệu thật cần thực hiện quy trình duyệt của trường và bệnh viện.
 
 Bộ kiểm thử PostgreSQL chạy trong bộ nhớ, không kết nối Supabase. Từ thư mục gốc của bản sao thử nghiệm, cài `@electric-sql/pglite@0.6.4` vào thư mục kiểm thử riêng ngoài kho, sao chép tệp `supabase/kiem-thu.mjs` vào đó và chạy Node.js với đường dẫn tệp vừa sao chép. Bộ kiểm thử dùng các tệp SQL tương đối so với thư mục gốc hiện tại. Xem giấy phép thư viện QR ở `vendor/LICENSES.txt`.

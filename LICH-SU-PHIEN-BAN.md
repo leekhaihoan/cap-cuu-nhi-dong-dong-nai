@@ -3,6 +3,13 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 2.4 – 26/12/2026
+
+- Làm rõ thao tác chỉnh sửa, khóa và xóa tài khoản. Quản trị viên có thể đổi tên hiển thị của tài khoản quản trị. Bổ sung nút mắt ở cả ba ô mật khẩu.
+- Quản trị viên chọn công cụ dành cho khách. Giữ mặc định ICD-10 và tra thuốc. Tùy chọn lịch khám công khai chỉ hiển thị buổi có phân công trong tuần, không công khai lịch nội bộ.
+- Thực tập Y6 có trang Ca hôm nay, lịch tuần, bảng chỉ tiêu theo mặt bệnh và duyệt nhật ký trên điện thoại. Cho phép sửa đợt, phân nhiều nhóm và tổ cho một bác sĩ, lưu mẫu đợt mới.
+- Nâng cấp máy chủ theo thứ tự `thuc-tap-y6/supabase/thiet-lap.sql` và `lich-tuan/supabase/khach-v24.sql`. Giữ dữ liệu học tập và quyền các đợt cũ.
+
 ## 2.3 – 25/12/2026
 
 - Đặt công thức với số hoặc cột, áp dụng chung hoặc theo tên, xem trước thay đổi và đặt ngoại lệ theo từng ký hiệu.

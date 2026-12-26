@@ -43,6 +43,12 @@
   }
   function options(a,selected){return a.map(x=>'<option'+(x===selected?' selected':'')+'>'+x+'</option>').join('');}
   function fields(m){
+    if(m.role==='bs'){
+      const pick=(label,key,opts,chosen)=>'<fieldset><legend>'+label+'</legend><div class="row checklist">'+opts.map(x=>
+        '<label><input type="checkbox" name="'+key+'" value="'+x+'"'+(chosen.includes(x)?' checked':'')+'>'+x+'</label>').join('')+'</div></fieldset>';
+      return pick('Nhóm học phụ trách','nhoms',['A','B','C'],m.nhoms||[m.nhom])+pick('Tổ trực phụ trách','tos',[1,2,3,4,5],m.tos||[])+
+        '<p class="muted">Chọn một hoặc nhiều nhóm và tổ để điền sẵn khi xếp nhanh. Bỏ trống nếu chỉ phân công từng ca.</p>';
+    }
     return '<div class="grid2"><label>Nhóm học<select name="nhom">'+options(['A','B','C'],m.nhom)+'</select></label>'+
       (m.role==='sv'?'<label>Tổ trực<select name="to">'+options([1,2,3,4,5],m.to)+'</select></label>':'')+'</div>';
   }
@@ -53,8 +59,10 @@
     const member=(m,i)=>{
       const used=c.shifts.some(x=>!x.huy&&(x.bs===m.uid||x.sv.includes(m.uid)));
       return '<div class="list-row"><div class="grow"><b>'+esc(m.ten)+'</b> · '+esc(m.ma)+
-        '<div class="muted">'+(m.nhom?'Nhóm '+esc(m.nhom):'Hướng dẫn')+(m.role==='sv'?' · Tổ '+m.to:'')+(m.active?'':' · Tài khoản đã khóa')+'</div></div>'+
-        (open&&m.active?'<button class="small" data-edit="'+i+'">Sửa nhóm</button>':'')+
+        '<div class="muted">'+(m.role==='sv'?'Nhóm '+esc(m.nhom)+' · Tổ '+m.to:
+          esc([(m.nhoms||[m.nhom]).filter(Boolean).length?'Nhóm '+(m.nhoms||[m.nhom]).join(', '):'',m.tos?.length?'Tổ '+m.tos.join(', '):''].filter(Boolean).join(' · ')||'Theo từng ca'))+
+          (m.active?'':' · Tài khoản đã khóa')+'</div></div>'+
+        (open&&m.active?'<button class="small" data-edit="'+i+'">'+(m.role==='bs'?'Sửa phân công':'Sửa nhóm')+'</button>':'')+
         (open&&!used?'<button class="small danger" data-remove="'+i+'">Gỡ khỏi đợt</button>':'')+'</div>';
     };
     const list=(role,title)=>'<section class="panel"><h3>'+title+'</h3>'+
@@ -131,7 +139,9 @@
         c.run(async()=>{
           const uid=current?m.uid:f.elements.uid.value;
           if(!current&&role==='sv'&&!confirm('Xác nhận đây là tài khoản sinh viên. Tài khoản này sẽ không thể cấp quyền nhân viên, kể cả sau khi gỡ khỏi đợt.'))return;
-          await c.api('member',{uid,role,nhom:f.elements.nhom.value,to:role==='sv'?+f.elements.to.value:null});
+          const data=new FormData(f);
+          await c.api('member',{uid,role,...(role==='sv'?{nhom:data.get('nhom'),to:Number(data.get('to'))}:
+            {nhoms:data.getAll('nhoms'),tos:data.getAll('tos').map(Number)})});
           await c.refresh('Đã lưu thành viên.');
         });
       };

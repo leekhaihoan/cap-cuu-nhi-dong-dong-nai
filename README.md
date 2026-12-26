@@ -6,6 +6,12 @@ GitHub Pages phục vụ giao diện, Supabase xác thực và lưu dữ liệu 
 
 [Hướng dẫn cho khoa và cách cài máy chủ](thuc-tap-y6/README.md). Quản trị viên tạo đợt và phân công tại [Thực tập Y6](https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/thuc-tap-y6/). Quyền hướng dẫn và quyền sinh viên được quản lý riêng theo đợt.
 
+## Tài khoản và thực tập Y6 từ bản 2.4
+
+- Trong **Quản lý tài khoản**, quản trị viên chọn **Đổi tên** với hồ sơ quản trị hoặc **Chỉnh sửa** với nhân viên và sinh viên. Không xóa quản trị viên hoặc người còn trong đợt thực tập. Chọn **Khóa** để dừng sử dụng và giữ lịch sử.
+- **Quyền khách** cho phép bật hoặc tắt tra mã ICD-10, tra thuốc và lịch công khai theo buổi trong tuần này. Mặc định tắt lịch. Không trả tên nhân viên, nội dung lịch nội bộ hoặc dữ liệu Y6 cho khách. Tra cứu dùng dữ liệu tĩnh đã xuất bản trên GitHub Pages, ẩn một công cụ không thu hồi bản sao các tệp công khai.
+- Cài đặt sau các quyền nền hiện có bằng [SQL Y6](thuc-tap-y6/supabase/thiet-lap.sql) rồi [SQL quản lý khách](lich-tuan/supabase/khach-v24.sql). Tham khảo [hướng dẫn thực tập](thuc-tap-y6/README.md) để thiết lập và dùng lại mẫu đợt.
+
 ## Đăng nhập và phân quyền từ bản 2.0
 
 - Mở [trang đăng nhập](https://leekhaihoan.github.io/cap-cuu-nhi-dong-dong-nai/dang-nhap/) hoặc chọn **Tiếp tục với tư cách khách** để tra ICD-10 và tra thuốc.

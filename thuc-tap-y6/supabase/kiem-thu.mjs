@@ -27,7 +27,7 @@ try {
  must((await q("select to_regclass('y6_kho.ca') n"))[0].n,null);
  const stats=(await db.exec(sql())).at(-2).rows[0];
  console.log(stats);
- must(stats.so_bang,7); must(stats.bat_rls,7);
+ must(stats.so_bang,8); must(stats.bat_rls,8);
  must(stats.dang_nhap,true);must(stats.khach,false);
  await db.exec(sql());
  const U=['admin','bs','bs2','sv','sv2','sv3','sv4','other','staff','guest','expired'];const users=[];
@@ -165,6 +165,92 @@ try {
  must((await get(bs)).logs.length,4);
  must((await get(bs)).logs.map(x=>x.key),['kham','short','cex','hs']);
  must((await q("select count(*) n from y6_kho.vet where viec='review'"))[0].n,2);
+ // 2.4. Đổi tên và ngày không làm mất hoặc di chuyển lịch và nhật ký.
+ const oldTerm={ten:'Test',tu:day(-5),den:day(22)};
+ const newTerm={ten:'  Y6   thử ',tu:day(-2),den:day(15),previous_term:oldTerm};
+ for(const person of [bs,sv,other]){
+   for(const action of ['update_term','templates','save_template']){
+     await deny(run(person,action,{...newTerm,name:'Mẫu 1'}),/quản trị/);
+   }
+ }
+ await deny(run(admin,'update_term',{...newTerm,tu:day()}),/bỏ sót ca/);
+ await deny(run(admin,'update_term',{...newTerm,den:day(1)}),/bỏ sót ca/);
+ await deny(run(admin,'update_term',{...newTerm,den:null}),/ngày/);
+ await deny(run(admin,'update_term',{...newTerm,ten:'  '}),/Tên đợt/);
+ await run(admin,'update_term',newTerm);
+ await deny(run(admin,'update_term',newTerm),/tải lại/);
+ const updatedTerm=(await nav(sv)).find(t=>t.id===dot);
+ must([updatedTerm.ten,updatedTerm.tu,updatedTerm.den],['Y6 thử',day(-2),day(15)]);
+ must((await get(admin)).logs.length,4);
+ // Một người phụ trách nhiều nhóm, tổ, nhưng không được xếp ca trùng giờ.
+ await enroll(bs,'bs',{nhoms:['C','B','A'],tos:[1,'3',5]});
+ const advisor=async(who=admin)=> (await get(who)).members.find(m=>m.uid===bs);
+ must((await advisor()).nhom,'C');must((await advisor()).nhoms,['C','B','A']);
+ must((await advisor(bs)).tos,[1,3,5]);must((await advisor(sv)).tos,[]);
+ await deny(enroll(bs,'bs',{nhom:'B'}),/tải lại/);
+ await enroll(bs2,'bs',{nhoms:[],tos:[2,4]});
+ must((await get(admin)).members.find(m=>m.uid===bs2).nhom,null);
+ for(const err of [{nhoms:['B','B']},{nhoms:[null]},{nhoms:['D']},{nhoms:'A'},{tos:[0]},{tos:[1,1]},{tos:[6]},{tos:null},{tos:[null]}]){
+   await deny(enroll(bs,'bs',{nhoms:['B'],tos:[3],...err}));
+ }
+ await deny(step([aug({loai:'truc',sv:[sv3]})]),/Trùng/);
+ // Lưu và ẩn chủ đề theo ID. Không sửa nhật ký hoặc cho SV tự thêm mặt bệnh.
+ const topics=(await get(admin)).diseases;
+ must(topics.map(t=>t.id),['hohap','tuanhoan','matnuoc','trigiac','sot','chanthuong','khac']);
+ const custom={id:'d_'+randomUUID(),name:'Tiêu hóa',target:4,active:true};
+ const setTopics=(diseases,extra={})=>run(admin,'targets',{targets:{},diseases,...extra});
+ await deny(run(sv,'targets',{targets:{},diseases:[custom]}),/quản trị/);
+ await deny(setTopics([custom]),/đã có nhật ký/);
+ for(const patch of [{id:'hohap'},{id:'constructor'},{id:'thieu'},{id:''},{name:null},{name:'   '},{name:'x'.repeat(61)},{name:'  Hô   hấp  '},
+    {id:'1111'},{active:1},{active:undefined},{target:'3'},{target:1.2},{target:-1},{target:1000}]){
+   await deny(setTopics([...topics,{...custom,...patch}]));
+ }
+ for(const v of [null,[],{},topics.map(t=>({...t,active:false})),Array(51).fill(custom)])await deny(setTopics(v));
+ await deny(run(admin,'targets',{targets:{gd:4},previous_targets:{gd:3}}),/tải lại/);
+ await deny(setTopics(topics,{previous_diseases:[]}),/tải lại/);
+ const diseases=[...topics.map(t=>t.id==='hohap'?{...t,name:'Hô hấp nhi',target:3,active:false}:t),custom];
+ await setTopics(diseases,{previous_diseases:topics});
+ must((await get(sv)).diseases,diseases);must((await get(sv)).logs[0].topic,'hohap');
+ await deny(log({topic:'hohap'}),/chủ đề/);
+ await deny(log({topic:'tieuhoa'}),/chủ đề/);
+ await deny(log({key:'short',topic:custom.id}),/chủ đề/);
+ await deny(run(admin,'targets',{targets:{kham:8},diseases:[]}),/mặt bệnh/);
+ must((await get(sv)).targets.kham,5);
+ // Dùng mẫu chỉ sao chép cấu hình và BS. Bỏ qua tài khoản đã khóa khi tạo.
+ must(await rpc(admin,'templates'),[]);
+ for (const name of ['',null,'a'.repeat(101)])await deny(run(admin,'save_template',{name}),/Tên mẫu/);
+ await deny(rpc(admin,'create',{...oldTerm,template_id:randomUUID()}),/mẫu/);
+ const tpl=await run(admin,'save_template',{name:'  Y6   HIU '});must(tpl.name,'Y6 HIU');
+ await deny(run(admin,'save_template',{name:'y6 hiu'}),/đã có/);
+ must(await rpc(admin,'templates'),[{...tpl,bs_count:3,days:18,disease_count:1}]);
+ await setTopics(topics); // Mẫu không thay đổi theo đợt gốc.
+ await q('update nhan_su set hoat_dong=false where user_id=$1',[bs2]);
+ const copy=await rpc(admin,'create',{...oldTerm,ten:'Đợt mới',template_id:tpl.id});
+ await q('update nhan_su set hoat_dong=true where user_id=$1',[bs2]);
+ must(copy.bs_count,2);must(copy.skipped,1);
+ const copied=(who,action,body)=>rpc(who,action,{dot:copy.id,...body});
+ const snapshot=await copied(admin,'get');
+ must(snapshot.diseases,diseases);must(snapshot.targets,(await get(admin)).targets);
+ must(snapshot.members.map(m=>m.uid).sort(),[admin,bs].sort());
+ must(snapshot.members.find(m=>m.uid===bs).tos,[1,3,5]);
+ must(snapshot.members.find(m=>m.uid===bs).nhoms,['C','B','A']);
+ must([snapshot.shifts,snapshot.attendance,snapshot.logs],[[],[],[]]);
+ await deny(copied(sv,'get'),/quyền/);await deny(copied(bs2,'get'),/quyền/);
+ await copied(admin,'member',{uid:sv4,role:'sv',nhom:'C',to:5});
+ await copied(admin,'shifts',{shifts:[aug({sv:[sv4],tu:'12:00',den:'13:00'})]});
+ const newShift=(await copied(sv4,'get')).shifts[0].id;
+ await copied(sv4,'log',{...record,shift:newShift,topic:custom.id});
+ const customLog=(await copied(bs,'get')).logs[0];
+ must(customLog.topic,custom.id);
+ await copied(bs,'review',{id:customLog.id,version:1,status:'approved'});
+ await deny(copied(admin,'targets',{targets:{},diseases:topics}),/đã có nhật ký/);
+ await copied(admin,'targets',{targets:{},diseases:[...topics,{...custom,active:false}]});
+ must((await copied(sv4,'get')).logs[0].status,'approved');
+ await deny(copied(sv4,'log',{...record,shift:newShift,topic:custom.id}),/chủ đề/);
+ await copied(admin,'close');
+ await deny(copied(admin,'update_term',oldTerm),/chốt/);
+ await deny(copied(admin,'targets',{targets:{kham:9}}),/chốt/);
+ must((await copied(admin,'save_template',{name:'Đã chốt'})).name,'Đã chốt');
  await enroll(sv,'sv',{dot:olddot});
  await enroll(sv,'sv',{dot:otherdot});await enroll(bs,'bs',{dot:otherdot});
  await deny(run(admin,'shifts',{dot:otherdot,shifts:[aug({sv:[sv]})]}),/Trùng/);
@@ -175,12 +261,19 @@ try {
  await q("update nhan_su set hoat_dong=true where user_id=$1",[sv]);
  await db.exec(sql());
  must((await get(bs)).logs.length,4);
+ must((await advisor()).nhoms,['C','B','A']);must((await advisor()).tos,[1,3,5]);
+ must((await rpc(admin,'templates')).length,2);
+ must((await copied(admin,'get')).diseases.at(-1).active,false);
  await q("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:sv})]);
  await q('set role authenticated');
- for (const t of ['tv','so','ca','dot','qr','vet','dd'])await deny(q('select * from y6_kho.'+t),/permission denied/);
+ for (const t of ['tv','so','ca','dot','qr','vet','dd','mau'])await deny(q('select * from y6_kho.'+t),/permission denied/);
+ await deny(q('delete from y6_kho.mau'),/permission denied/);
+ await deny(q('update y6_kho.dot set diseases=null'),/permission denied/);
  must((await q('select * from public.nhan_su')).length,1);
  must((await q('select private.quyen_lich() q'))[0].q,null);must((await q('select private.quyen_ksk() q'))[0].q,'');must((await q('select private.quyen_cc() q'))[0].q,'');
  await q('reset role');await q('set role anon');
+ await deny(q("select * from y6_kho.mau"),/permission denied/);
+ await deny(q("select y6_kho.xu_ly('templates','{}')"),/permission denied/);
  await deny(q("select public.y6('list')"),/permission denied/);await q('reset role');
  await run(admin,'close');
  await deny(get(sv));await deny(get(bs));await deny(log());await deny(open());

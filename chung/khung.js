@@ -1,6 +1,6 @@
 /* Khung chung cho mọi công cụ: đầu trang (logo, tên khoa), chân trang, danh sách công cụ và vài hàm dùng chung.
    Thêm công cụ mới: tạo thư mục <ten-cong-cu>/index.html theo mẫu tra-icd/index.html, rồi thêm một dòng vào CONG_CU. */
-var PHIEN_BAN = '2.3', NGAY_PHIEN_BAN = '25/12/2026';
+var PHIEN_BAN = '2.4', NGAY_PHIEN_BAN = '26/12/2026';
 
 var CONG_CU = [
   {id: 'tra-icd', ten: 'Tra mã ICD-10', duong: 'tra-icd/',
@@ -68,7 +68,7 @@ function hinhCongCu(c, lop) {
 // <body data-goc="../" data-cong-cu="tra-icd">: data-goc = đường về thư mục gốc; data-chu-cuoi (tùy chọn) thay câu ở chân trang
 function veKhung() {
   var b = document.body, goc = b.getAttribute('data-goc') || '', id = b.getAttribute('data-cong-cu') || '';
-  var ve = goc + (congKhai(id) ? '?khach=1' : '');
+  var ve = goc + (laTraCuu(id) ? '?khach=1' : '');
   var cc = null;
   CONG_CU.forEach(function (c) { if (c.id === id) cc = c; });
   var dau = $('dau');
@@ -90,11 +90,12 @@ function veKhung() {
 document.addEventListener('DOMContentLoaded', veKhung);
 
 
-function congKhai(id) { return id === 'tra-icd' || id === 'pha-thuoc'; }
+function laTraCuu(id) { return id === 'tra-icd' || id === 'pha-thuoc'; }
 
-function duocVao(id, p) {
-  if (congKhai(id)) return true;
-  if (!p || p.phaiDoi) return false;
+function duocVao(id, p, khach) {
+  if (!p) return !!khach && ((id === 'tra-icd' && khach.icd === true) || (id === 'pha-thuoc' && khach.thuoc === true));
+  if (p.phaiDoi) return false;
+  if (laTraCuu(id)) return true;
   if (id === 'thuc-tap-y6') return p.vaiTro === 'admin' || p.y6 === true;
   if (p.sinhVien) return false;
   if (id === 'tai-khoan') return p.vaiTro === 'admin';
@@ -102,6 +103,43 @@ function duocVao(id, p) {
   if (id === 'kham-suc-khoe') return p.ksk === 'xem' || p.ksk === 'nhap';
   if (id === 'cham-cong') return p.cc === 'dung' || p.cc === 'sua';
   return false;
+}
+
+function tenQuyenKhach(q) {
+  return [q.icd && 'Tra mã ICD-10', q.thuoc && 'Tra thuốc', q.lich && 'Lịch tuần công khai'].filter(Boolean);
+}
+
+// Kiểm tra cả liên kết trực tiếp trước khi nạp dữ liệu tra cứu từ GitHub Pages.
+// Phân quyền này điều khiển webapp. Các tệp tra cứu tĩnh không chứa dữ liệu nội bộ.
+function vaoTraCuu(tep, khoiDong) {
+  var id = document.body.dataset.congCu, tai = $('dangTai');
+  function mo() {
+    tai.textContent = 'Đang tải dữ liệu tra cứu…';
+    return Promise.all(tep.map(function (src) {
+      return new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.async = false; s.src = src; s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    })).then(function () {
+      $('traCuu').hidden = false;
+      if ($('thanhDuoi')) $('thanhDuoi').hidden = false;
+      khoiDong();
+      tai.hidden = true;
+    }).catch(function () {
+      $('traCuu').hidden = true;
+      tai.innerHTML = 'Không tải được dữ liệu tra cứu. <button class="nut" id="taiLaiTraCuu">Tải lại</button>';
+      $('taiLaiTraCuu').onclick = function () { location.reload(); };
+    });
+  }
+  if (MC.phien() && MC.phien().refresh) return vaoCongCu(id, mo);
+  return MC.quyenKhach().then(function (q) {
+    if (!duocVao(id, null, q)) return location.replace(linkDangNhap(id));
+    return mo();
+  }, function () {
+    tai.innerHTML = 'Không kiểm tra được quyền khách. <button class="nut" id="kiemLaiKhach">Thử lại</button> <a class="nut" href="' + linkDangNhap(id) + '">Đăng nhập</a>';
+    $('kiemLaiKhach').onclick = function () { location.reload(); };
+  });
 }
 
 function linkDangNhap(id, doi) {

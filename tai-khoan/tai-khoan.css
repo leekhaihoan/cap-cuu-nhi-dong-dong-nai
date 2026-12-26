@@ -30,7 +30,7 @@
 .tk-hop { background: var(--trang); border: 1px solid var(--vien); border-radius: 15px; }
 .tk-dem { padding: 18px; margin-bottom: 15px; }
 .tk-the + .tk-the, .tk-kq + .tk-kq { border-top: 1px solid var(--vien); }
-.tk-nguoi { display: grid; grid-template-columns: minmax(0, 2.4fr) 1fr 1fr 128px; align-items: center; gap: 12px; padding: 13px 16px; }
+.tk-nguoi { display: grid; grid-template-columns: minmax(0, 2.4fr) 1fr 1fr 140px; align-items: center; gap: 12px; padding: 13px 16px; }
 .tk-ten, .tk-kq { overflow-wrap: anywhere; }
 .tk-avatar {
   display: grid; place-items: center; flex: none; width: 38px; height: 38px;
@@ -57,6 +57,19 @@
 .tk-kq { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 10px 0; }
 .tk-kq code { user-select: all; font-size: 16px; }
 .tk #demTk { margin-top: 12px; }
+.tk-khach { padding-block: 10px; }
+.tk-khach summary { cursor: pointer; padding-block: 10px; font-weight: 650; color: var(--nhan); }
+.tk-khach summary span { display: inline-block; margin-left: .5em; font-weight: 400; font-size: 14px; color: var(--chu-phu); }
+.tk-khach form { border-top: 1px solid var(--vien); padding: 10px 0 6px; }
+.tk-khach label { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 12px; border: 1px solid var(--vien); border-radius: 12px; cursor: pointer; }
+.tk-khach label:has(:checked) { background: var(--xanh-nhat); border-color: var(--nhan); color: var(--nhan); }
+.tk-khach input[type=checkbox] { margin: 0; width: 20px; min-height: 20px; height: 20px; accent-color: var(--xanh); }
+#xemTruocKhach { font-size: 14px; margin-right: auto; }
+.tk .tk-bang small { margin-bottom: 10px; }
+.tk .tk-sua { color: var(--nhan); }
+.tk .tk-nhan { color: var(--nhan); }
+.tk .tk-nhan.tk-khoa { color: var(--vang); }
+.tk .tk-tac-vu .tk-do { border-color: var(--do); }
 @media (max-width: 750px) {
   .tk { padding: 18px 12px; }
   .tk-nguoi { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 12px; }

@@ -128,6 +128,15 @@ var MC = (function () {
     for (var k in them) b[k] = them[k];
     return api('POST', HAM, b);
   }
+  // Không dùng token nhân viên khi hỏi cấu hình khách.
+  function quyenKhach() {
+    if (!cfg) return Promise.reject(new Error('Chưa cấu hình máy chủ.'));
+    return http('POST', '/rest/v1/rpc/quyen_khach', {}).then(function (q) {
+      if (!q || !['icd', 'thuoc', 'lich'].every(function (k) { return typeof q[k] === 'boolean'; }) ||
+          !Number.isInteger(q.ban)) throw new Error('Không đọc được quyền khách.');
+      return q;
+    });
+  }
 
   /* ---------- đồng bộ lịch ----------
      du = {cd, tuan} như bản một máy. goc[khóa] = JSON đã khớp với máy chủ ('cd' là cài đặt), ver[khóa] = phiên bản trên máy chủ.
@@ -256,7 +265,7 @@ var MC = (function () {
     phien: function () { return phien; },
     vaiTro: function () { return phien && phien.vaiTro; },
     api: api,   // công cụ khác (Khám sức khỏe) dùng chung đăng nhập và cách gọi máy chủ
-    dangNhap: dangNhap, toi: toi, dangXuat: dangXuat, ham: ham,
+    dangNhap: dangNhap, toi: toi, dangXuat: dangXuat, ham: ham, quyenKhach: quyenKhach,
     gan: gan, taiCaiDat: taiCaiDat, khoiTao: khoiTao, damBaoTuan: damBaoTuan, taiHet: taiHet, luu: luu, dayNgay: function () { hen(0); },
     conChuaLuu: function () { return dangDay || canDay().length > 0; }, kiemMoi: kiemMoi
   };

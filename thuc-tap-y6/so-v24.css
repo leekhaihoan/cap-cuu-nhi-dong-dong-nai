@@ -1,0 +1,64 @@
+/* Sổ thực tập · các tỷ lệ trong bảng luôn có số để đọc khi in hoặc bỏ màu. */
+#so .so-diseases {--clay:#934522;--sand:#fcf7f2;--edge:#e9ded5}
+#so .so-diseases h2 {margin-bottom:4px}
+#so #soEditDiseases {background:var(--clay);border-color:var(--clay)}
+#so #soEditDiseases:hover {background:#723418}
+#so #soDiseaseForm {border-color:var(--edge);background:var(--sand);box-shadow:none}
+#so .so-disease-field {display:grid;grid-template-columns:minmax(0,1fr) 112px 82px 84px;align-items:end;gap:12px;padding:10px 0;border-top:1px solid var(--edge)}
+#so .so-disease-field :is(label:has(input[type=checkbox]),span,button) {display:flex;align-items:center;min-height:42px}
+#so .so-disease-field input[type=checkbox] {accent-color:var(--clay)}
+#so .so-groups {display:flex;flex-wrap:wrap;padding:4px;gap:2px;background:#f3efec;border-radius:12px}
+#so .so-groups button {color:#66544b;background:transparent;border-color:transparent}
+#so .so-groups button:is([aria-pressed=true],:hover) {background:white;color:var(--clay);box-shadow:0 1px 4px #4c291a26}
+#so .so-groups button[aria-pressed=true] {border-bottom-color:var(--clay)}
+#so .so-pages {color:var(--sub);font-size:14px;font-variant-numeric:tabular-nums}
+#so .so-pages button {font-size:22px;padding:0 11px}
+#so .so-matrix {border-collapse:separate;border-spacing:5px;table-layout:fixed}
+#so .so-matrix :is(th,td) {padding:0;text-align:center;border:none;background:white}
+#so .so-matrix th:first-child {width:27%;text-align:left}
+#so .so-matrix th button {display:block;width:100%;min-height:48px;color:var(--clay);border-color:transparent;padding:6px;font-size:14px}
+#so .so-matrix th button:hover {background:var(--sand);border-color:var(--edge)}
+#so .so-matrix tbody th button {text-align:left;color:var(--ink)}
+#so .so-matrix tbody th button[aria-pressed=true] {background:var(--sand);border-color:var(--edge);box-shadow:inset 3px 0 var(--clay)}
+#so .so-matrix th small {display:block;font-size:12px}
+#so .so-amount {display:block;padding:12px 2px;background:#f1f4f6;color:#495e68;font-weight:600;border-radius:8px;font-variant-numeric:tabular-nums}
+#so .goal-done {color:#09624a;background:#dcf4e9}
+#so .goal-start {color:#84460b;background:#fcf0df}
+#so #soRounds:empty {display:none}
+#so .so-round {border-top:4px solid var(--sea)}
+#so .so-round-content {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:20px}
+#so .so-round-content>div:first-child {padding:16px;background:#f2f7f7;border-radius:13px}
+#so .so-face {display:inline-grid;place-items:center;width:46px;height:46px;flex:none;background:#d9eeea;color:var(--sea);font-weight:700;font-size:17px;border-radius:50%}
+#so .so-round progress {accent-color:var(--sea);height:7px;min-width:0;max-width:100%;border:none;border-radius:7px;font-size:0}
+#so .so-actions {display:flex;align-items:center;gap:8px}
+#so .so-actions button {flex:1 1 0;min-height:48px;padding:8px}
+#so .so-actions button.primary {flex-grow:1.15}
+#so .soReview select {text-overflow:ellipsis}
+#so .so-round .row:empty {display:none}
+#so :is(#soRounds,#soDetails,#soDiseaseForm) {scroll-margin-top:12px}
+@media(max-width:740px) {
+  #so .so-round-content {grid-template-columns:minmax(0,1fr);gap:12px}
+  #so .so-round-content>div:first-child {padding:12px;gap:10px}
+  #so .so-disease-field {grid-template-columns:minmax(0,1fr) 100px;gap:6px 10px}
+  #so .so-disease-field label:first-child {grid-column:1/-1}
+  #so .so-disease-field label:has(input[type=checkbox]) {justify-content:center}
+  #so .so-disease-field :is(span,button) {grid-column:1/-1;justify-self:end;min-height:32px}
+  #so .so-matrix {border-spacing:3px}
+  #so .so-matrix th button {font-size:13px;padding:4px}
+  #so .so-matrix tbody th {font-size:13px}
+}
+@media(max-width:520px) {
+  #so .so-matrix th button {padding:4px 2px;font-size:12px}
+  #so .so-matrix th small {font-size:11.5px}
+  #so .so-matrix th:first-child {width:30%}
+  #so .so-diseases {padding:12px}
+  #so .so-pages {margin-left:auto}
+  #so .so-groups button {padding:7px}
+  #so .so-pages button, #so .so-round button, #so .so-groups button {min-height:44px}
+  #so .so-amount {font-size:13px}
+  #so .so-amount span {display:block}
+}
+@media print {
+  #so #soDiseaseForm, #so .so-pages, #so .so-groups, #so .soReview {display:none!important}
+  #so .so-matrix th button {display:block!important;background:white;color:var(--ink);box-shadow:none}
+}

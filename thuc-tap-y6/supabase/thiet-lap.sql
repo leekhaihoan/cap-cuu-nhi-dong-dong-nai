@@ -22,6 +22,26 @@ create table if not exists y6_kho.dot (
   targets jsonb not null default '{"kham":3,"trinh":1,"nguy":6,"spo2":5,"hohap":5,"tuoi":4,"than":3,"gd":3,"giao":4,"lieu":5,"hs":2,"mp":4,"ba":2,"cex":2}',
   check(den>=tu and den-tu<366)
 );
+-- 2.4. Khóa mặt bệnh là topic cũ trong sổ. Mức 0 chỉ tắt yêu cầu số ca,
+-- còn active=false mới ẩn chủ đề khỏi danh sách ghi mới.
+alter table y6_kho.dot add column if not exists diseases jsonb not null default '[
+  {"id":"hohap","name":"Hô hấp","target":0,"active":true},
+  {"id":"tuanhoan","name":"Tuần hoàn","target":0,"active":true},
+  {"id":"matnuoc","name":"Mất nước","target":0,"active":true},
+  {"id":"trigiac","name":"Tri giác và thần kinh","target":0,"active":true},
+  {"id":"sot","name":"Sốt","target":0,"active":true},
+  {"id":"chanthuong","name":"Chấn thương","target":0,"active":true},
+  {"id":"khac","name":"Khác","target":0,"active":true}
+]';
+-- Mẫu độc lập với dữ liệu học tập. Chỉ lưu cấu hình và mã tài khoản BS.
+create table if not exists y6_kho.mau (
+  id uuid primary key default gen_random_uuid(),
+  ten text not null check(length(ten) between 1 and 100),
+  so_ngay int not null check(so_ngay between 1 and 366),
+  targets jsonb not null, diseases jsonb not null, bs jsonb not null,
+  tao_luc timestamptz not null default clock_timestamp()
+);
+create unique index if not exists mau_ten on y6_kho.mau(lower(ten));
 create table if not exists y6_kho.tv (
   dot uuid references y6_kho.dot, uid uuid references public.nhan_su(user_id),
   role text not null check(role in ('bs','sv')),
@@ -29,6 +49,10 @@ create table if not exists y6_kho.tv (
   primary key(dot,uid),
   check(role<>'sv' or (nhom is not null and "to" is not null))
 );
+alter table y6_kho.tv add column if not exists nhoms text[] not null default '{}';
+alter table y6_kho.tv add column if not exists tos int[] not null default '{}';
+-- Tương thích đợt cũ và giữ nhom là nhóm đầu để máy chưa tải lại vẫn đọc được.
+update y6_kho.tv set nhoms=array[nhom] where role='bs' and nhom is not null and cardinality(nhoms)=0;
 create index if not exists tv_uid on y6_kho.tv(uid);
 create table if not exists y6_kho.ca (
   id uuid primary key default gen_random_uuid(), dot uuid not null references y6_kho.dot,
@@ -61,6 +85,7 @@ create table if not exists y6_kho.vet (
   viec text not null, muc uuid, sv uuid, truoc jsonb, sau jsonb
 );
 alter table y6_kho.dot enable row level security;
+alter table y6_kho.mau enable row level security;
 alter table y6_kho.tv enable row level security;
 alter table y6_kho.ca enable row level security;
 alter table y6_kho.qr enable row level security;
@@ -78,6 +103,9 @@ declare
   u uuid; k uuid; sid uuid; n public.nhan_su%rowtype;
   x jsonb; oldrow jsonb; outrow jsonb; stat text; why text; tok text; exp timestamptz;
   ky text; md text; tp text; rq uuid;
+  mau_dot mau%rowtype; copied int := 0; expected int := 0;
+  new_name text; first_day date; last_day date;
+  groups_bs text[]; teams_bs int[]; topics jsonb;
 begin
   select vai_tro='admin' into qt from public.nhan_su
     where user_id=me and hoat_dong and not phai_doi_mk;
@@ -88,23 +116,51 @@ begin
       from dot b left join tv t on t.dot=b.id and t.uid=me
       where qt or (t.uid is not null and not b.dong and b.den>=current_date));
   end if;
-  if a in ('create','close','member','remove','targets','shifts') and not qt then
+  if a in ('create','update_term','save_template','templates','close','member','remove','targets','shifts') and not qt then
     raise exception 'Chỉ quản trị viên mới được thực hiện thao tác này.';
   end if;
-  if a='create' then
-    d.ten:=trim(coalesce(p->>'ten',''));
-    if d.ten!~'[^[:space:]]' or length(d.ten)>120 then raise exception 'Tên đợt cần từ 1 đến 120 ký tự.'; end if;
+  if a='templates' then
+    return (select coalesce(jsonb_agg(jsonb_build_object(
+      'id',m.id,'name',m.ten,'bs_count',jsonb_array_length(m.bs),'days',m.so_ngay,
+      'disease_count',(select count(*) from jsonb_array_elements(m.diseases) j
+        where (j->>'active')::boolean and (j->>'target')::int>0)
+    ) order by m.tao_luc desc,m.id),'[]') from mau m);
+  end if;
+  if a in ('create','update_term') then
+    new_name:=trim(regexp_replace(p->>'ten','[[:space:]]+',' ','g'));
+    if jsonb_typeof(p->'ten') is distinct from 'string' or length(new_name) not between 1 and 120 then
+      raise exception 'Tên đợt cần từ 1 đến 120 ký tự.'; end if;
     begin
-      d.tu:=(p->>'tu')::date; d.den:=(p->>'den')::date;
+      if p->>'tu' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or p->>'den' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
+        raise exception 'Ngày bắt đầu hoặc ngày kết thúc không hợp lệ.'; end if;
+      first_day:=(p->>'tu')::date; last_day:=(p->>'den')::date;
     exception when invalid_datetime_format or datetime_field_overflow then
       raise exception 'Ngày bắt đầu hoặc ngày kết thúc không hợp lệ.';
     end;
-    if d.tu is null or d.den is null or not isfinite(d.tu) or not isfinite(d.den)
-      or d.den<d.tu or d.den-d.tu>=366 then
+    if first_day is null or last_day is null or last_day<first_day or last_day-first_day>=366 then
       raise exception 'Chọn ngày bắt đầu và ngày kết thúc theo thứ tự, tối đa 366 ngày kể cả hai đầu.'; end if;
-    insert into dot(ten,tu,den) values(d.ten,d.tu,d.den) returning * into d;
-    insert into vet(boi,dot,viec,muc,sau) values(me,d.id,a,d.id,to_jsonb(d));
-    return jsonb_build_object('id',d.id);
+  end if;
+  if a='create' then
+    if nullif(p->>'template_id','') is null then
+      insert into dot(ten,tu,den) values(new_name,first_day,last_day) returning * into d;
+    else
+      perform pg_advisory_xact_lock(hashtext('y6-lich-tv'));
+      select * into mau_dot from mau where id=(p->>'template_id')::uuid;
+      if not found then raise exception 'Không tìm thấy mẫu đã chọn.'; end if;
+      insert into dot(ten,tu,den,targets,diseases)
+        values(new_name,first_day,last_day,mau_dot.targets,mau_dot.diseases) returning * into d;
+      expected:=jsonb_array_length(mau_dot.bs);
+      -- Không tái cấp quyền cho người đã khóa, bị xóa hoặc trở thành SV.
+      insert into tv(dot,uid,role,nhom,nhoms,tos)
+        select d.id,b.uid,'bs',b.nhoms[1],b.nhoms,b.tos
+        from jsonb_to_recordset(mau_dot.bs) b(uid uuid,nhoms text[],tos int[])
+        join public.nhan_su ns on ns.user_id=b.uid
+        where ns.hoat_dong and not ns.y6_sv order by ns.user_id for share of ns;
+      get diagnostics copied = row_count;
+    end if;
+    insert into vet(boi,dot,viec,muc,sau) values(me,d.id,a,d.id,to_jsonb(d) ||
+      jsonb_build_object('template_id',mau_dot.id,'bs_count',copied,'skipped',expected-copied));
+    return jsonb_build_object('id',d.id,'bs_count',copied,'skipped',expected-copied);
   end if;
   k:=(p->>'dot')::uuid;
   if a='get' then
@@ -124,7 +180,9 @@ begin
     ) select jsonb_build_object(
       'members',coalesce((select jsonb_agg(jsonb_build_object('uid',v.uid,'ten',b.ho_ten,'ma',
         case when r='sv' and v.uid<>me then '' else b.ma_dang_nhap end,
-        'nhom',v.nhom,'to',v."to",'role',v.role,'active',b.hoat_dong) order by b.ma_dang_nhap)
+        'nhom',v.nhom,'to',v."to",'role',v.role,'active',b.hoat_dong,
+        'nhoms',case when r='sv' then '{}'::text[] else v.nhoms end,
+        'tos',case when r='sv' then '{}'::int[] else v.tos end) order by b.ma_dang_nhap)
         from tv v join public.nhan_su b on b.user_id=v.uid where v.dot=k and
         (qt or v.uid=me or exists(select 1 from access_ca h where h.bs=v.uid or (r='bs' and v.uid=any(h.sv))))),'[]'),
       'shifts',coalesce((select jsonb_agg(jsonb_build_object('id',h.id,'ngay',h.ngay,'loai',h.loai,
@@ -134,20 +192,73 @@ begin
         where r<>'sv' or b.sv=me),'[]'),
       'logs',coalesce((select jsonb_agg(to_jsonb(b)-'request_id' order by b.created_at,b.id) from so b join access_ca h on h.id=b.shift
         where r<>'sv' or b.sv=me),'[]'),
-      'targets',d.targets));
+      'targets',d.targets,'diseases',d.diseases));
+  end if;
+  -- Đọc cấu hình để lưu mẫu vẫn được phép sau khóa sổ. Không ghi lại vào đợt.
+  if a='save_template' then
+    new_name:=trim(regexp_replace(p->>'name','[[:space:]]+',' ','g'));
+    if jsonb_typeof(p->'name') is distinct from 'string' or length(new_name) not between 1 and 100 then
+      raise exception 'Tên mẫu cần từ 1 đến 100 ký tự.'; end if;
+    insert into mau(ten,so_ngay,targets,diseases,bs)
+      select new_name,d.den-d.tu+1,d.targets,d.diseases,
+        coalesce(jsonb_agg(jsonb_build_object('uid',v.uid,'nhoms',v.nhoms,'tos',v.tos) order by v.uid),'[]')
+      from tv v where v.dot=k and v.role='bs'
+      on conflict do nothing returning * into mau_dot;
+    if not found then raise exception 'Tên mẫu đã có, hãy chọn tên khác.'; end if;
+    insert into vet(boi,dot,viec,muc,sau) values(me,k,a,mau_dot.id,to_jsonb(mau_dot));
+    return jsonb_build_object('id',mau_dot.id,'name',mau_dot.ten);
   end if;
   if d.dong then raise exception 'Đợt thực tập đã chốt.'; end if;
 
-  if a='close' then
+  if a='update_term' then
+    oldrow:=jsonb_build_object('ten',d.ten,'tu',d.tu,'den',d.den);
+    if p ? 'previous_term' and p->'previous_term' is distinct from oldrow then
+      raise exception 'Đợt vừa được sửa, vui lòng tải lại trước khi lưu.'; end if;
+    if exists(select 1 from ca h where h.dot=k and not h.huy and h.ngay not between first_day and last_day) then
+      raise exception 'Khoảng ngày mới bỏ sót ca đã xếp. Hãy kiểm tra lại lịch của đợt.'; end if;
+    update dot set ten=new_name,tu=first_day,den=last_day where id=k;
+    outrow:=jsonb_build_object('ten',new_name,'tu',first_day,'den',last_day);
+  elsif a='close' then
     update dot set dong=true where id=k;
     delete from qr where shift in (select id from ca where dot=k);
   elsif a='targets' then
-    x:=p->'targets';
+    if (p ? 'previous_targets' and p->'previous_targets' is distinct from d.targets)
+      or (p ? 'previous_diseases' and p->'previous_diseases' is distinct from d.diseases) then
+      raise exception 'Chỉ tiêu vừa được sửa, vui lòng tải lại trước khi lưu.'; end if;
+    x:=coalesce(p->'targets',case when p ? 'diseases' then '{}'::jsonb end);
     if jsonb_typeof(x) is distinct from 'object' or exists(select 1 from jsonb_each(x) j
       where not (d.targets ? j.key) or j.value::text !~ '^(0|[1-9][0-9]{0,2})$'
       or (j.key in ('kham','trinh') and j.value='0'::jsonb)) then raise exception 'Bộ chỉ tiêu không hợp lệ.'; end if;
-    oldrow:=d.targets;
-    update dot set targets=targets||x where id=k returning targets into outrow;
+    topics:=d.diseases;
+    if p ? 'diseases' then
+      topics:=p->'diseases';
+      if jsonb_typeof(topics) is distinct from 'array' or jsonb_array_length(topics) not between 1 and 50 then
+        raise exception 'Cần từ 1 đến 50 mặt bệnh.'; end if;
+      if exists(select 1 from jsonb_array_elements(topics) j
+        where jsonb_typeof(j->'id') is distinct from 'string' or j->>'id' !~ '^[a-z][a-z0-9_-]{0,39}$'
+          or j->>'id' in ('constructor','prototype','thieu','tuchoi','quatai','thieu_bs')
+          or jsonb_typeof(j->'name') is distinct from 'string'
+          or length(trim(regexp_replace(j->>'name','[[:space:]]+',' ','g'))) not between 1 and 60
+          or jsonb_typeof(j->'active') is distinct from 'boolean'
+          or jsonb_typeof(j->'target') is distinct from 'number'
+          or j->>'target' !~ '^(0|[1-9][0-9]{0,2})$') then
+        raise exception 'Mỗi mặt bệnh cần mã hợp lệ, tên 1–60 ký tự và định mức 0–999.'; end if;
+      -- Ghi đúng bốn thuộc tính, bảo toàn thứ tự do quản trị viên chọn.
+      select jsonb_agg(jsonb_build_object('id',j->'id','name',trim(regexp_replace(j->>'name','[[:space:]]+',' ','g')),
+        'target',j->'target','active',j->'active') order by ord)
+        into topics from jsonb_array_elements(topics) with ordinality as items(j,ord);
+      if not exists(select 1 from jsonb_array_elements(topics) j where (j->>'active')::boolean) then
+        raise exception 'Phải bật ít nhất một mặt bệnh để ghi nhật ký.'; end if;
+      if (select count(distinct (j->>'id'))<>count(*) or count(distinct lower(j->>'name'))<>count(*)
+          from jsonb_array_elements(topics) j) then
+        raise exception 'Mã hoặc tên mặt bệnh bị trùng.'; end if;
+      if exists(select 1 from so b join ca h on h.id=b.shift where h.dot=k and b.key<>'short'
+          and not exists (select 1 from jsonb_array_elements(topics) j where j->>'id'=b.topic)) then
+        raise exception 'Mặt bệnh đã có nhật ký, hãy ẩn thay vì xóa.'; end if;
+    end if;
+    oldrow:=jsonb_build_object('targets',d.targets,'diseases',d.diseases);
+    update dot set targets=targets||x,diseases=topics where id=k
+      returning jsonb_build_object('targets',targets,'diseases',diseases) into outrow;
   elsif a in ('member','remove') then
     u:=(p->>'uid')::uuid;
     select to_jsonb(t) into oldrow from tv t where dot=k and uid=u;
@@ -163,16 +274,42 @@ begin
     else
       select * into n from public.nhan_su where user_id=u and hoat_dong for update;
       if not found then raise exception 'Tài khoản chưa có hoặc đã bị khóa.'; end if;
+      groups_bs:='{}'; teams_bs:='{}';
       if p->>'role'='sv' then
         if n.vai_tro<>'xem' or n.lich or n.ksk<>'' or n.cc<>'' or exists(select 1 from tv where uid=u and role='bs') then
           raise exception 'Không dùng tài khoản có quyền nhân viên làm sinh viên.';
         end if;
         update public.nhan_su set y6_sv=true where user_id=u;
-      elsif p->>'role'='bs' and not n.y6_sv then null;
+      elsif p->>'role'='bs' and not n.y6_sv then
+        if (not (p ? 'nhoms') and jsonb_array_length(oldrow->'nhoms')>1)
+          or (not (p ? 'tos') and jsonb_array_length(oldrow->'tos')>0) then
+          raise exception 'Bác sĩ có phân công nhiều nhóm hoặc tổ, hãy tải lại trang trước khi sửa.'; end if;
+        if p ? 'nhoms' then
+          if jsonb_typeof(p->'nhoms') is distinct from 'array' or jsonb_array_length(p->'nhoms')>3 then
+            raise exception 'Chọn các nhóm A, B, C.'; end if;
+          groups_bs:=array(select jsonb_array_elements_text(p->'nhoms'));
+        elsif nullif(p->>'nhom','') is not null then
+          groups_bs:=array[p->>'nhom'];
+        end if;
+        if not groups_bs <@ array['A','B','C'] or
+          cardinality(groups_bs)<>(select count(distinct g) from unnest(groups_bs) g) then
+          raise exception 'Nhóm hướng dẫn không hợp lệ hoặc bị trùng.'; end if;
+        if p ? 'tos' then
+          if jsonb_typeof(p->'tos') is distinct from 'array' or jsonb_array_length(p->'tos')>5
+            or exists(select 1 from jsonb_array_elements_text(p->'tos') j where j is null or j !~ '^[1-5]$') then
+            raise exception 'Chọn các tổ trực từ 1 đến 5.'; end if;
+          teams_bs:=array(select jsonb_array_elements_text(p->'tos')::int);
+          if cardinality(teams_bs)<>(select count(distinct g) from unnest(teams_bs) g) then
+            raise exception 'Tổ trực phụ trách bị trùng.'; end if;
+        end if;
       else raise exception 'Tài khoản không phù hợp với vai trò này.'; end if;
-      insert into tv as t(dot,uid,role,nhom,"to")
-        values(k,u,p->>'role',nullif(p->>'nhom',''),case when p->>'role'='sv' then (p->>'to')::int end)
-        on conflict(dot,uid) do update set nhom=excluded.nhom,"to"=excluded."to" returning to_jsonb(t) into outrow;
+      if oldrow is not null and oldrow->>'role' is distinct from p->>'role' then
+        raise exception 'Không đổi vai trò của thành viên đã ghi nhận trong đợt.'; end if;
+      insert into tv as t(dot,uid,role,nhom,"to",nhoms,tos)
+        values(k,u,p->>'role',case when p->>'role'='sv' then p->>'nhom' else groups_bs[1] end,
+          case when p->>'role'='sv' then (p->>'to')::int end,groups_bs,teams_bs)
+        on conflict(dot,uid) do update set nhom=excluded.nhom,"to"=excluded."to",nhoms=excluded.nhoms,tos=excluded.tos
+        returning to_jsonb(t) into outrow;
     end if;
 
   elsif a='shifts' then
@@ -258,7 +395,8 @@ begin
         or (ky<>'short' and coalesce((d.targets->>ky)::int,0)=0)
         or (ky in ('kham','trinh','short') and c.loai<>'sang')
         or (ky='short' and tp not in ('thieu','tuchoi','quatai','thieu_bs'))
-        or (ky<>'short' and tp not in ('hohap','tuanhoan','matnuoc','trigiac','sot','chanthuong','khac'))
+        or (ky<>'short' and not exists(select 1 from jsonb_array_elements(d.diseases) j
+          where j->>'id'=tp and (j->>'active')::boolean))
         or md not in ('real','sim','observe')
         or (ky in ('kham','short') and md<>'real')
         or (ky in ('lieu','hs','mp') and md<>'sim')
@@ -304,7 +442,7 @@ $$;
 revoke all on function public.y6(text,jsonb) from public,anon;
 grant execute on function public.y6(text,jsonb) to authenticated;
 notify pgrst, 'reload schema';
--- Kiểm tra cấu hình, không đọc hồ sơ. Mong đợi true, true, 7, 7, true, false và ngày tại Việt Nam.
+-- Kiểm tra cấu hình, không đọc hồ sơ. Mong đợi true, true, 8, 8, true, false và ngày tại Việt Nam.
 select to_regprocedure('public.y6(text,jsonb)') is not null as rpc_y6,
   exists(select 1 from pg_constraint where conrelid='public.nhan_su'::regclass and conname='y6_tach_quyen') as tach_quyen,
   count(*) as so_bang,count(*) filter(where relrowsecurity) as bat_rls,

@@ -18,6 +18,15 @@
   const labels = Object.freeze(Object.fromEntries(keys.map((k, i) => [k, ten[i]])));
   const topic = {hohap: 'Hô hấp', tuanhoan: 'Tuần hoàn', matnuoc: 'Mất nước',
     trigiac: 'Tri giác và thần kinh', sot: 'Sốt', chanthuong: 'Chấn thương', khac: 'Khác'};
+  // Với máy chủ cũ, giữ nguyên những lựa chọn được chấp nhận khi ghi nhật ký.
+  const categories = c => Array.isArray(c.diseases) ? c.diseases :
+    Object.entries(topic).map(([id, name]) => ({id, name, target: 0, active: true}));
+  const activeTopics = c => Object.fromEntries(categories(c).filter(d => d.active).map(d => [d.id, d.name]));
+  function subjectName(c, l) {
+    if (l.key === 'short') return shortage[l.topic];
+    const d = categories(c).find(d => d.id === l.topic);
+    return d ? d.name + (d.active ? '' : ' · Đã ẩn') : 'Mặt bệnh trước đây';
+  }
   const shortage = {thieu: 'Thiếu ca phù hợp', tuchoi: 'Trẻ hoặc gia đình từ chối',
     quatai: 'Ưu tiên chăm sóc, khoa quá tải', thieu_bs: 'Thiếu người giám sát'};
   const feedback = {dat: 'Đã đối chiếu', tot: 'Thực hiện tốt', bu: 'Cần bố trí bù',
@@ -45,7 +54,9 @@
     const base = config(c), targets = {...base};
     const zero = () => Object.fromEntries(keys.map(k => [k, 0]));
     const actual = zero(), pending = zero(), observed = zero(), simulated = zero(), revised = zero();
-    const shifts = new Map(c.shifts.filter(x => !x.huy && x.sv.includes(sv)).map(x => [x.id, x]));
+    const byDisease = Object.create(null);
+    const shifts = new Map(c.shifts.filter(x => !x.huy && x.sv.includes(sv) &&
+      (c.role !== 'bs' || x.bs === c.uid) && (c.role !== 'sv' || sv === c.uid)).map(x => [x.id, x]));
     const byId = new Map();
     for (const x of shifts.values()) {
       if (x.loai === 'sang') byId.set(x.id, {shift: x, count: 0, waiting: 0, short: false, missing: base.kham, presented: 0});
@@ -68,7 +79,10 @@
         if (!allowed(l.key).includes(l.mode)) continue;
         actual[l.key]++;
         if (l.mode === 'sim') simulated[l.key]++;
-        if (l.key === 'kham') m.count++;
+        if (l.key === 'kham') {
+          m.count++;
+          byDisease[l.topic] = (byDisease[l.topic] || 0) + 1;
+        }
         if (l.key === 'trinh') m.presented++;
       }
     }
@@ -77,7 +91,7 @@
     const days = mornings.length;
     targets.kham *= days;
     targets.trinh *= days;
-    return {actual, pending, revised, observed, simulated, targets, days, mornings};
+    return {actual, pending, revised, observed, simulated, targets, days, mornings, byDisease};
   }
 
   function studentPicker(c, svs, sv) {
@@ -85,6 +99,78 @@
     return '<label>Sinh viên<select id="soSv">' + svs.map(m => '<option value="' + c.esc(m.uid) + '"' +
       (m.uid === sv ? ' selected' : '') + '>' + c.esc(m.ten + ' · ' + m.ma + ' · Nhóm ' + m.nhom +
         (m.active === false ? ' · Đã ngừng' : '')) + '</option>').join('') + '</select></label>';
+  }
+  const canSetDiseases = c => c.role === 'admin' && !c.dot.dong && Array.isArray(c.diseases);
+  function diseaseField(c, disease) {
+    const {id, name, target, active} = disease;
+    const used = c.logs.some(l => l.key !== 'short' && l.topic === id);
+    return '<div class="so-disease-field" data-disease="' + c.esc(id) + '">' +
+      '<label>Mặt bệnh<input data-name required type="text" value="' + c.esc(name) +
+      '" maxlength="60" placeholder="Tên mặt bệnh" autocomplete="off"></label>' +
+      '<label>Ca mỗi đợt<input data-target required type="number" inputmode="numeric" min="0" max="999" step="1" value="' +
+      c.esc(target) + '"></label><label><input data-active type="checkbox"' + (active ? ' checked' : '') + '>Hiện</label>' +
+      (used ? '<span class="muted">Đã ghi sổ</span>' :
+        '<button type="button" class="small danger" data-remove-disease>Xóa</button>') + '</div>';
+  }
+  function diseaseEditor(c) {
+    if (!canSetDiseases(c)) return '';
+    return '<form hidden id="soDiseaseForm" class="stack panel"><div class="between"><h3>Định mức theo mặt bệnh</h3>' +
+      '<button type="button" data-cancel-edit>Đóng</button></div>' +
+      '<p class="muted">Đặt 0 để chỉ theo dõi. Bỏ chọn “Hiện” để ngừng cho ghi mới và giữ nhật ký cũ. ' +
+      'Tên mới cũng áp dụng cho nhật ký đã ghi. Không nhập thông tin nhận diện bệnh nhi.</p>' +
+      '<div data-fields></div><div class="between"><button type="button" id="soAddDisease">+ Thêm mặt bệnh</button>' +
+      '<small>Áp dụng cho toàn đợt</small></div><p class="note warn" role="alert" hidden></p>' +
+      '<div class="row"><button class="primary" type="submit">Lưu định mức</button>' +
+      '<button type="button" data-cancel-edit>Hủy</button></div></form>';
+  }
+  function matrixView(c, svs, sv, group, page) {
+    const list = categories(c).filter(d => d.active).sort((a, b) => Number(b.target > 0) - Number(a.target > 0));
+    const canEdit = canSetDiseases(c);
+    const groups = [...new Set(svs.map(m => m.nhom))].sort();
+    const members = svs.filter(m => m.nhom === group);
+    const pageSize = window.matchMedia?.('(max-width: 440px)').matches ? 3 : 4;
+    const pages = Math.ceil(list.length / pageSize);
+    page = Math.max(0, Math.min(page, pages - 1));
+    const cols = list.slice(page * pageSize, (page + 1) * pageSize);
+    const filters = groups.length < 2 ? '' : '<div class="so-groups" role="group" aria-label="Nhóm học">' +
+      groups.map(g => '<button type="button" class="small" data-group="' + c.esc(g) + '" aria-pressed="' +
+        (g === group) + '">Nhóm ' + c.esc(g) + '</button>').join('') + '</div>';
+    const headers = cols.map(d => {
+      const text = c.esc(d.name) + '<small>' + (d.target ? c.esc(d.target) + ' ca' : 'Theo dõi') + '</small>';
+      return '<th scope="col">' + (canEdit ? '<button type="button" data-edit-goal="' + c.esc(d.id) +
+        '" aria-label="Sửa định mức ' + c.esc(d.name) + '">' + text + '</button>' : text) + '</th>';
+    }).join('');
+    const rows = members.map(m => {
+      const counts = stats(c, m.uid).byDisease;
+      const student = c.esc(m.ten) + '<small>Nhóm ' + c.esc(m.nhom) + ' · Tổ ' + c.esc(m.to) + '</small>';
+      return '<tr><th scope="row">' + (c.role === 'sv' ? student : '<button type="button" data-so-student="' +
+        c.esc(m.uid) + '" aria-pressed="' + (m.uid === sv) + '">' + student + '</button>') +
+        '</th>' + cols.map(d => {
+          const n = counts[d.id] || 0, goal = d.target;
+          const mark = !goal ? '' : n >= goal ? ' goal-done' : n ? ' goal-start' : '';
+          return '<td><span class="so-amount' + mark + '">' + n + (goal ? '/' + c.esc(goal) : '') +
+            (goal && n >= goal ? '<span aria-label="Đạt"> ✓</span>' : '') + '</span></td>';
+        }).join('') + '</tr>';
+    }).join('');
+    const pager = pages <= 1 ? '' : '<div class="row so-pages">' +
+      '<button class="small" type="button" data-group-page="' + (page - 1) + '" aria-label="Mặt bệnh trước"' +
+      (page ? '' : ' disabled') + '>‹</button><span>' + (page + 1) + ' / ' + pages + '</span>' +
+      '<button class="small" type="button" data-group-page="' + (page + 1) + '" aria-label="Mặt bệnh sau"' +
+      (page + 1 === pages ? ' disabled' : '') + '>›</button></div>';
+    return '<div class="between">' + filters + pager + '</div>' +
+      '<div class="scroll"><table class="so-matrix" aria-label="Lượt khám đã duyệt theo mặt bệnh">' +
+      '<thead><tr><th scope="col">Sinh viên</th>' + headers + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+  function matrixSection(c, svs, sv) {
+    const editor = diseaseEditor(c);
+    if (!sv && !editor) return '';
+    const group = svs.find(m => m.uid === sv)?.nhom;
+    return '<section class="panel stack so-diseases"><div class="between"><div><h2>Chỉ tiêu theo mặt bệnh</h2>' +
+      '<p class="muted">Lượt khám sáng đã duyệt / mục tiêu mỗi sinh viên trong đợt.' +
+      (c.role === 'bs' ? ' Chỉ tính các ca bạn hướng dẫn.' : '') + '</p></div>' +
+      (editor ? '<button type="button" class="primary" id="soEditDiseases" aria-controls="soDiseaseForm" aria-expanded="false">Sửa định mức</button>' : '') +
+      '</div>' + editor + (sv ? '<div id="soMatrix" class="stack" aria-live="polite">' +
+      matrixView(c, svs, sv, group, 0) + '</div>' : '') + '</section>';
   }
   function configForm(c) {
     if (c.role !== 'admin' || c.dot.dong) return '';
@@ -99,7 +185,7 @@
       '<button type="button" id="soDefaults">Điền mức đề xuất</button><button type="reset">Hoàn tác</button></div></form></details>';
   }
   function targetsView(c, svs, sv) {
-    const setup = configForm(c);
+    const setup = matrixSection(c, svs, sv) + configForm(c);
     if (!sv) return setup + '<p class="panel">Chưa có sinh viên trong phạm vi phụ trách.</p>';
     const info = stats(c, sv), base = config(c);
     const summary = keys.map((k, i) => {
@@ -115,17 +201,102 @@
         n + ' / ' + (goal || (daily(k) ? 'Chưa xếp lịch' : 'Không yêu cầu')) + '</span></div>';
     }).join('');
     const mornings = info.mornings.filter(m => m.shift.ngay <= c.today);
-    return '<section class="panel stack"><div class="row between"><h2>Sổ chỉ tiêu</h2>' + studentPicker(c, svs, sv) +
+    const archived = categories(c).filter(d => !d.active && info.byDisease[d.id]);
+    return setup + '<section class="panel stack" id="soDetails"><div class="row between"><h2>Sổ chỉ tiêu</h2>' + studentPicker(c, svs, sv) +
       '</div><div class="muted">' + info.days + ' buổi sáng đã xếp · ' + c.esc(base.kham) + ' trẻ và ' +
       c.esc(base.trinh) + ' ca trình bày mỗi sáng.' + (c.role === 'bs' ? ' Chỉ hiển thị các ca được phân công.' : '') + '</div>' +
       '<div class="note">Chỉ tính mục đã duyệt. Lượt quan sát ghi riêng. Mô phỏng không thay lượt khám trẻ.</div>' +
-      '<div>' + summary + '</div></section>' + setup +
+      (archived.length ? '<div class="muted">Lượt khám thuộc mặt bệnh đã ẩn · ' + archived.map(d =>
+        c.esc(d.name) + ' (' + info.byDisease[d.id] + ')').join(', ') + '</div>' : '') +
+      '<div>' + summary + '</div></section>' +
       '<section class="panel"><h3>Đối chiếu từng sáng</h3>' + (mornings.map(m =>
         '<div class="list-row"><div class="grow"><strong>' + c.esc(shiftName(c, m.shift)) + '</strong><div class="muted">' +
         'Khám ' + m.count + '/' + c.esc(base.kham) + ' · Trình bày ' + m.presented + '/' + c.esc(base.trinh) +
         (m.waiting ? ' · ' + m.waiting + ' lượt khám chờ duyệt' : '') + (m.short ? ' · Đã xác nhận lý do thiếu' : '') +
         '</div></div><button type="button" class="small" data-so-shift="' + c.esc(m.shift.id) + '">Xem nhật ký</button></div>'
       ).join('') || '<p class="muted">Chưa đến buổi khám đầu tiên.</p>') + '</section>';
+  }
+
+  function bindMatrix(c, panel, svs, sv, save) {
+    const matrix = panel.querySelector('#soMatrix'), form = panel.querySelector('#soDiseaseForm');
+    const edit = panel.querySelector('#soEditDiseases');
+    const group = svs.find(m => m.uid === sv)?.nhom;
+    if (matrix) matrix.onclick = event => {
+      const b = event.target.closest('button');
+      if (!b) return;
+      if (b.dataset.soStudent) {
+        c.go('targets', null, b.dataset.soStudent);
+        c.el.querySelector('#soDetails')?.scrollIntoView({block: 'start'});
+        return;
+      }
+      if (b.dataset.editGoal) return openEditor(b.dataset.editGoal);
+      if (b.dataset.group && group !== b.dataset.group) {
+        const member = svs.find(m => m.nhom === b.dataset.group);
+        if (member) c.go('targets', null, member.uid);
+        return;
+      }
+      if (b.dataset.groupPage) matrix.innerHTML = matrixView(c, svs, sv, group, Number(b.dataset.groupPage));
+    };
+    if (!form) return;
+    const fields = form.querySelector('[data-fields]'), error = form.querySelector('[role=alert]');
+    const rows = () => [...fields.querySelectorAll('[data-disease]')];
+    function warn(text, element) {
+      error.textContent = text;
+      error.hidden = false;
+      (element || error).scrollIntoView({block: 'nearest'});
+      element?.focus();
+    }
+    function openEditor(id) {
+      fields.innerHTML = categories(c).map(d => diseaseField(c, d)).join('');
+      edit.setAttribute('aria-expanded', 'true');
+      form.hidden = false;
+      error.hidden = true;
+      if (matrix) matrix.hidden = true;
+      const row = rows().find(n => n.dataset.disease === id);
+      if (row) row.querySelector('[data-target]').focus();
+      else form.scrollIntoView({block:'start'});
+    }
+    function cancel() {
+      edit.setAttribute('aria-expanded', 'false');
+      form.hidden = true;
+      fields.replaceChildren();
+      if (matrix) matrix.hidden = false;
+      edit.focus();
+    }
+    edit.onclick = () => form.hidden ? openEditor() : cancel();
+    form.onclick = event => {
+      const b = event.target.closest('button');
+      if (!b) return;
+      if (b.hasAttribute('data-cancel-edit')) return cancel();
+      if (b.hasAttribute('data-remove-disease')) {
+        b.closest('[data-disease]').remove();
+        error.hidden = true;
+      }
+      if (b.id === 'soAddDisease') {
+        if (rows().length >= 50) return warn('Tối đa 50 mặt bệnh, kể cả mục đã ẩn.');
+        const id = 'd_' + (window.crypto.randomUUID ? window.crypto.randomUUID() :
+          Array.from(window.crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join(''));
+        fields.insertAdjacentHTML('beforeend', diseaseField(c, {id, name: '', target: 0, active: true}));
+        fields.lastElementChild.querySelector('[data-name]').focus();
+        error.hidden = true;
+      }
+    };
+    form.onsubmit = e => {
+      e.preventDefault();
+      const diseases = [], names = new Set();
+      for (const row of rows()) {
+        const input = row.querySelector('[data-name]');
+        const name = input.value.trim().replace(/\s+/g, ' '), key = name.toLowerCase();
+        if (!name) return warn('Nhập tên cho từng mặt bệnh.', input);
+        if (names.has(key)) return warn('Tên mặt bệnh bị trùng, kể cả trong các mục đã ẩn.', input);
+        names.add(key);
+        diseases.push({id: row.dataset.disease, name, target: row.querySelector('[data-target]').valueAsNumber,
+          active: row.querySelector('[data-active]').checked});
+      }
+      if (!diseases.some(d => d.active)) return warn('Giữ ít nhất một mặt bệnh đang hiện để sinh viên ghi sổ.');
+      error.hidden = true;
+      save('targets', {targets: {}, diseases, previous_diseases: c.diseases}, 'Đã lưu định mức theo mặt bệnh.');
+    };
   }
 
   function entryForm(c, available, l) {
@@ -144,9 +315,9 @@
   function setActivity(c, form, original) {
     const k = form.elements.key.value, short = k === 'short';
     const modes = allowed(k), choices = Object.fromEntries(modes.map(v => [v, mode[v]]));
-    form.querySelector('[data-topic]').textContent = short ? 'Lý do thiếu' : 'Chủ đề';
+    form.querySelector('[data-topic]').textContent = short ? 'Lý do thiếu' : 'Mặt bệnh';
     form.elements.topic.innerHTML = '<option value="">Chọn một mục</option>' +
-      options(c, short ? shortage : topic, original && original.topic);
+      options(c, short ? shortage : activeTopics(c), original && original.topic);
     form.elements.mode.innerHTML = options(c, choices, original && original.mode);
     form.querySelector('[data-mode]').hidden = short;
     form.querySelector('[type="checkbox"]').checked = false;
@@ -170,24 +341,122 @@
     const good = {dat: feedback.dat, tot: feedback.tot};
     if (l.key === 'short') good.bu = feedback.bu;
     const fix = {xemlai: feedback.xemlai, bosung: feedback.bosung, chua_lam: feedback.chua_lam};
-    return '<form class="row soReview" data-id="' + c.esc(l.id) + '">' +
-      '<label class="grow">Kết quả đối chiếu<select name="result">' +
+    return '<form class="stack soReview" data-id="' + c.esc(l.id) + '">' +
+      '<label>Phản hồi<select name="result">' +
       (canApprove ? '<optgroup label="Duyệt">' + options(c, good, l.key === 'short' ? 'bu' : 'dat') + '</optgroup>' : '') +
       '<optgroup label="Trả sinh viên">' + options(c, fix, '') + '</optgroup></select></label>' +
-      '<button type="submit" class="primary">' + (canApprove ? 'Duyệt mục này' : 'Yêu cầu bổ sung') + '</button></form>';
+      '<div class="so-actions">' + (canApprove ? '<button type="button" data-intent>Cần bổ sung</button>' : '') +
+      '<button type="submit" class="primary">' + (canApprove ? 'Duyệt' : 'Yêu cầu bổ sung') + '</button></div></form>';
   }
-  function record(c, l, i, maySubmit, mayReview, mayApprove) {
+  function record(c, l, i, maySubmit, mayReview) {
     const short = l.key === 'short';
-    const subject = (short ? shortage : topic)[l.topic];
+    const subject = subjectName(c, l);
     const badge = l.status === 'approved' ? ' good' : (l.status === 'revise' ? ' warn' : '');
     const action = maySubmit && l.status === 'revise' ? entryForm(c, [], l) :
-      (mayReview && l.status === 'pending' ? reviewForm(c, l, mayApprove) : '');
+      (mayReview && l.status === 'pending' ? '<button type="button" class="small" data-so-review="' +
+        c.esc(l.id) + '">Xem để duyệt</button>' : '');
     return '<article class="list-row"><div class="grow stack">' +
       '<div class="row between"><strong>' + i + '. ' + c.esc(label(l.key)) +
       '</strong><span class="pill' + badge + '">' + c.esc(status[l.status]) + '</span></div>' +
       '<div>' + c.esc(subject) + (short ? '' : ' · ' + c.esc(mode[l.mode])) +
       (l.feedback ? '<div class="muted">Phản hồi · ' + c.esc(feedback[l.feedback]) + '</div>' : '') + '</div>' +
       action + '</div></article>';
+  }
+  function rounds(c, panel, svs, shifts, sv, shift, save) {
+    const host = panel.querySelector('#soRounds');
+    if (!host || !['admin', 'bs'].includes(c.role) || c.dot.dong) return;
+    const people = new Map(svs.map(m => [m.uid, m])), sessions = new Map(shifts.map(x => [x.id, x]));
+    const all = c.logs.filter(l => people.has(l.sv) && sessions.get(l.shift)?.sv.includes(l.sv))
+      .sort((a, b) => (a.created_at || '').localeCompare(b.created_at || '') || a.id.localeCompare(b.id));
+    const pending = all.filter(l => l.status === 'pending');
+    if (!pending.length) {
+      host.innerHTML = '<section class="panel between"><div><h2>Sổ tay đi buồng</h2><p class="muted">' +
+        (shifts.length ? 'Hiện không có nhật ký chờ duyệt.' : 'Chưa đến buổi học đầu tiên.') +
+        '</p></div><button type="button" class="small">Xem lịch</button></section>';
+      host.querySelector('button').onclick = () => c.go('schedule');
+      return;
+    }
+    const scoped = c.shiftId || c.student;
+    const withinScope = l => !scoped || (l.sv === sv && l.shift === shift?.id);
+    const items = pending.filter(withinScope);
+    const count = all.filter(withinScope).length;
+    const showAll = scoped && items.length < pending.length ?
+      '<button type="button" class="small" data-all>Xem tất cả (' + pending.length + ')</button>' : '';
+    let position = 0;
+    function draw() {
+      const l = items[position];
+      if (!l) {
+        host.innerHTML = '<div class="panel between"><span>Không có mục chờ duyệt trong buổi đã chọn.</span>' + showAll + '</div>';
+        return;
+      }
+      const x = sessions.get(l.shift), m = people.get(l.sv);
+      const attendance = c.attendance.find(a => a.sv === l.sv && a.shift === x.id);
+      const absent = attendance && ['absent', 'excused'].includes(attendance.status);
+      const warning = absent ? 'Đã ghi vắng. Chỉ có thể yêu cầu bổ sung trước khi đối soát điểm danh.' :
+        !attendance || attendance.status === 'scanned' ? 'Điểm danh chưa chốt. Duyệt nhật ký không xác nhận chuyên cần.' : '';
+      const initials = m.ten.trim().split(/\s+/).slice(-2).map(v => v[0]).join('').toUpperCase();
+      host.innerHTML = '<section class="panel stack so-round"><div class="between"><h2>Sổ tay đi buồng</h2>' +
+        '<span class="pill">' + items.length + ' chờ duyệt</span></div>' +
+        '<div class="row"><small>Đã xử lý ' + (count - items.length) + ' / ' + count +
+        (scoped ? ' · Buổi đã chọn' : ' · Các ca phụ trách') + '</small><progress class="grow" aria-label="Số mục đã xử lý" max="' +
+        count + '" value="' + (count - items.length) + '"></progress></div>' +
+        '<div class="so-round-content"><div class="stack"><div class="row"><span aria-hidden="true" class="so-face">' +
+        c.esc(initials) + '</span><div class="grow"><h3>' + c.esc(m.ten) + '</h3><small>' + c.esc(m.ma) +
+        ' · Nhóm ' + c.esc(m.nhom) + ' · Tổ ' + c.esc(m.to) + '</small></div></div>' +
+        '<div><strong>' + c.esc(label(l.key)) + '</strong><div>' + c.esc(subjectName(c, l)) + '</div>' +
+        (l.key === 'short' ? '' : '<small>' + c.esc(mode[l.mode]) + '</small>') + '</div><div>' +
+        '<div class="muted">' + c.esc(shiftName(c, x)) + '</div><div class="muted">Hướng dẫn · ' + c.esc(c.name(x.bs)) + '</div></div>' +
+        (warning ? '<div class="note warn">' + warning + '</div>' : '') + '</div>' +
+        '<div class="stack">' + reviewForm(c, l, !absent) +
+        '<div class="between"><button type="button" class="small" data-direction="-1"' +
+        (items.length === 1 ? ' disabled' : '') + '>‹ Trước</button><strong>' + (position + 1) + ' / ' + items.length +
+        '</strong><button type="button" class="small" data-direction="1"' + (items.length === 1 ? ' disabled' : '') +
+        '>Sau ›</button></div></div></div><div class="row">' +
+        (!scoped ? '<button type="button" class="small" data-round-detail>Xem buổi</button>' : '') +
+        (x.ngay === c.today ? '<button type="button" class="small" data-round-qr>Điểm danh</button>' : '') +
+        showAll + '</div></section>';
+      const form = host.querySelector('.soReview'), select = form.elements.result;
+      const intent = form.querySelector('[data-intent]'), submit = form.querySelector('[type=submit]');
+      const revise = () => ['xemlai', 'bosung', 'chua_lam'].includes(select.value);
+      select.onchange = () => {
+        submit.textContent = revise() ? 'Yêu cầu bổ sung' : 'Duyệt';
+        if (intent) intent.textContent = revise() ? 'Quay lại' : 'Cần bổ sung';
+      };
+      if (intent) intent.onclick = () => {
+        select.value = revise() ? (l.key === 'short' ? 'bu' : 'dat') : 'bosung';
+        select.onchange();
+        select.focus();
+      };
+      form.onsubmit = e => {
+        e.preventDefault();
+        const fix = revise();
+        save('review', {id: l.id, version: l.version, status: fix ? 'revise' : 'approved',
+          feedback: select.value}, fix ? 'Đã trả sinh viên bổ sung.' : 'Đã xác nhận hoạt động.');
+      };
+    }
+    host.onclick = event => {
+      const b = event.target.closest('button');
+      if (!b) return;
+      if (b.hasAttribute('data-all')) return c.go('log');
+      const l = items[position];
+      if (b.hasAttribute('data-round-detail')) return c.go('log', l.shift, l.sv);
+      if (b.hasAttribute('data-round-qr')) return c.go('attendance', l.shift);
+      if (b.dataset.direction) {
+        position = (position + Number(b.dataset.direction) + items.length) % items.length;
+        draw();
+        host.querySelector('[data-direction="' + b.dataset.direction + '"]').focus({preventScroll:true});
+      }
+    };
+    panel.querySelectorAll('[data-so-review]').forEach(b => {
+      b.onclick = () => {
+        const index = items.findIndex(l => l.id === b.dataset.soReview);
+        if (index < 0) return;
+        position = index;
+        draw();
+        host.scrollIntoView({block: 'start'});
+      };
+    });
+    draw();
   }
   function queue(c, svs, shifts) {
     const needed = c.role === 'sv' ? 'revise' : 'pending';
@@ -215,10 +484,15 @@
     const choose = !mine.length ? '<p class="muted">Chưa có buổi học đến ngày ghi sổ.</p>' :
       '<label>Buổi học<select id="soCa">' + mine.map(x => '<option value="' + c.esc(x.id) + '"' +
         (x.id === shift.id ? ' selected' : '') + '>' + c.esc(shiftName(c, x)) + '</option>').join('') + '</select></label>';
+    const showRound = !me && !c.dot.dong;
+    const collapseDetails = showRound && !c.shiftId && !c.student && c.logs.some(l => l.status === 'pending');
+    const render = details => (showRound ? '<div id="soRounds" aria-live="polite"></div>' : '') +
+      (collapseDetails ? '<details class="panel"><summary>Tra cứu nhật ký theo sinh viên và buổi</summary>' +
+        '<div class="stack">' + details + '</div></details>' : details);
     let html = '<section class="panel stack"><div class="row between"><h2>Nhật ký thực tập</h2>' +
       (sv ? '<button class="small" type="button" id="soXem">Xem chỉ tiêu</button>' : '') + '</div>' +
       '<div class="grid2">' + studentPicker(c, svs, sv) + choose + '</div></section>' + queue(c, svs, shifts);
-    if (!shift) return html;
+    if (!shift) return render(html);
     const records = c.logs.filter(l => l.sv === sv && l.shift === shift.id);
     const attendance = c.attendance.find(a => a.sv === sv && a.shift === shift.id);
     const absent = attendance && ['absent', 'excused'].includes(attendance.status);
@@ -250,9 +524,9 @@
         entryForm(c, available) + '</section>';
     }
     html += '<section class="panel"><h3>Các mục trong buổi · ' + records.length + '</h3>' +
-      (records.map((l, i) => record(c, l, i + 1, me && canSubmit, canReview, !absent)).join('') ||
+      (records.map((l, i) => record(c, l, i + 1, me && canSubmit, canReview)).join('') ||
       '<p class="muted">Chưa ghi hoạt động trong buổi này.</p>') + '</section>';
-    return html;
+    return render(html);
   }
 
   let last = {};
@@ -262,7 +536,8 @@
     const shifts = c.shifts.filter(x => !x.huy && x.ngay <= c.today &&
       (c.role === 'admin' || (staff ? x.bs === c.uid : x.sv.includes(c.uid))))
       .sort((a, b) => b.ngay.localeCompare(a.ngay) || a.tu.localeCompare(b.tu));
-    const svs = c.members.filter(m => m.role === 'sv' && (staff || m.uid === c.uid));
+    const svs = c.members.filter(m => m.role === 'sv' && (staff || m.uid === c.uid) &&
+      (c.role !== 'bs' || c.shifts.some(x => !x.huy && x.bs === c.uid && x.sv.includes(m.uid))));
     const chosen = shifts.find(x => x.id === c.shiftId);
     const preferred = [c.student, prev.sv, ...(chosen ? chosen.sv : [])];
     const selected = preferred.find(id => svs.some(m => m.uid === id) && (!chosen || chosen.sv.includes(id)));
@@ -284,7 +559,7 @@
     async function save(action, data, text) {
       if (c.dot.dong || panel.hasAttribute('aria-busy')) return;
       panel.setAttribute('aria-busy', 'true');
-      const controls = panel.querySelectorAll('button, input, select');
+      const controls = panel.querySelectorAll('button:enabled, input:enabled, select:enabled');
       controls.forEach(n => { n.disabled = true; });
       let sent = false;
       try {
@@ -300,13 +575,14 @@
         c.notify(sent ? 'Đã lưu. Bấm Cập nhật để xem kết quả mới.' : e.message, true);
       }
     }
+    if (tab === 'targets') bindMatrix(c, panel, svs, sv, save);
     const configForm = find('#soConfig');
     if (configForm) {
       find('#soDefaults').onclick = () => keys.forEach(k => { configForm.elements[k].value = defaults[k]; });
       configForm.onsubmit = e => {
         e.preventDefault();
         const targets = Object.fromEntries(keys.map(k => [k, configForm.elements[k].valueAsNumber]));
-        save('targets', {targets}, 'Đã lưu chỉ tiêu của đợt.');
+        save('targets', {targets, previous_targets: c.targets}, 'Đã lưu chỉ tiêu của đợt.');
       };
     }
     panel.querySelectorAll('.soEntry').forEach(form => {
@@ -324,19 +600,7 @@
         save('log', data, 'Đã gửi bác sĩ duyệt.');
       };
     });
-    panel.querySelectorAll('.soReview').forEach(form => {
-      const l = c.logs.find(x => x.id === form.dataset.id);
-      const revise = () => ['xemlai', 'bosung', 'chua_lam'].includes(form.elements.result.value);
-      form.elements.result.onchange = () => {
-        form.querySelector('button').textContent = revise() ? 'Yêu cầu bổ sung' : 'Duyệt mục này';
-      };
-      form.onsubmit = e => {
-        e.preventDefault();
-        const fix = revise();
-        save('review', {id: l.id, version: l.version, status: fix ? 'revise' : 'approved',
-          feedback: form.elements.result.value}, fix ? 'Đã trả sinh viên bổ sung.' : 'Đã xác nhận hoạt động.');
-      };
-    });
+    if (tab === 'log') rounds(c, panel, svs, shifts, sv, shift, save);
   }
 
   window.Y6So = {render, labels, defaults, stats};

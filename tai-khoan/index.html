@@ -7,10 +7,11 @@
   <title>Quản lý tài khoản – Khoa Cấp cứu – Bệnh viện Nhi Đồng Đồng Nai</title>
   <link rel="icon" href="../chung/bieu-tuong-64.png">
   <link rel="apple-touch-icon" href="../chung/bieu-tuong-180.png">
-  <link rel="stylesheet" href="../chung/khung.css?v=2.0">
-  <link rel="stylesheet" href="tai-khoan.css?v=2.0">
-  <script src="../chung/khung.js?v=2.3"></script>
-  <script src="../lich-tuan/may-chu.js?v=2.2"></script>
+  <link rel="stylesheet" href="../chung/khung.css?v=2.4">
+  <link rel="stylesheet" href="../chung/cong.css?v=2.0">
+  <link rel="stylesheet" href="tai-khoan.css?v=2.4">
+  <script src="../chung/khung.js?v=2.4"></script>
+  <script src="../lich-tuan/may-chu.js?v=2.4"></script>
 </head>
 <body data-goc="../" data-cong-cu="tai-khoan" data-chu-cuoi="Chỉ quản trị viên mới được quản lý tài khoản.">
 <header id="dau"></header>
@@ -23,7 +24,25 @@
       Quản trị viên
     </span>
   </div>
-  <p class="tk-mo">Phân quyền công cụ nhân viên tại đây. Để tạo tài khoản sinh viên hoặc phân công bác sĩ hướng dẫn, vào <a href="../thuc-tap-y6/?muc=members">Thực tập Y6</a>.</p>
+  <p class="tk-mo">Chọn “Chỉnh sửa” để đổi tên, phân quyền, đặt lại mật khẩu, khóa hoặc xóa tài khoản. Tạo sinh viên và phân công bác sĩ tại <a href="../thuc-tap-y6/?muc=members">Thực tập Y6</a>.</p>
+  <details class="tk-hop tk-dem tk-khach" id="quyenKhach">
+    <summary>Quyền khách <span id="tomTatKhach">Đang tải…</span></summary>
+    <form id="formKhach" hidden>
+      <p class="tk-mo">Những công cụ được chọn sẽ mở cho mọi người, kể cả khi truy cập bằng liên kết trực tiếp.</p>
+      <div class="tk-cot">
+        <label><input id="khachIcd" type="checkbox">Tra mã ICD-10</label>
+        <label><input id="khachThuoc" type="checkbox">Tra thuốc</label>
+        <label><input id="khachLich" type="checkbox">Lịch tuần công khai</label>
+      </div>
+      <small>Lịch công khai chỉ cho biết buổi sáng hoặc chiều có phân công khám trong tuần này. Tên nhân viên, lịch chi tiết, chấm công, dữ liệu khám sức khỏe, Y6 và quản trị luôn yêu cầu đăng nhập.</small>
+      <div class="tk-hang tk-cuoi">
+        <span id="xemTruocKhach" role="status"></span>
+        <button type="button" class="nut" id="huyKhach">Hoàn tác</button>
+        <button type="submit" class="nut chinh" id="luuKhach">Lưu quyền khách</button>
+      </div>
+    </form>
+    <p class="tk-mo" id="loiKhach" role="alert" hidden>Chưa tải được quyền khách. <button type="button" id="taiKhach" class="nut">Thử lại</button></p>
+  </details>
   <p class="tk-canh" id="mayChuCu" hidden>Máy chủ chưa hỗ trợ tắt riêng quyền xem lịch. Mọi tài khoản hoạt động đều có thể xem lịch tuần cho đến khi máy chủ được cập nhật.</p>
   <div class="tk-hang tk-loc">
     <label class="tk-tim">
@@ -79,6 +98,6 @@
   <p id="demTk" role="status" class="tk-mo"></p>
 </main>
 <footer id="cuoi"></footer>
-<script src="tai-khoan.js?v=2.2"></script>
+<script src="tai-khoan.js?v=2.4"></script>
 </body>
 </html>
