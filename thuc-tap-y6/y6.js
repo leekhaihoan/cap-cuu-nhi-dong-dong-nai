@@ -78,7 +78,7 @@
       const members=data.members||[], names=new Map(members.map(m=>[m.uid,m.ten]));
       const renderContext={
         ...data, members, dot,role:dot.role,uid:profile.uid,today:today(),esc,date,add,notify,go,run,
-        name:id=>names.get(id)||'Chưa xác định',
+        name:id=>id?names.get(id)||'Chưa xác định':'Bác sĩ phụ trách đợt',
         api:(action,args)=>rpc(action,{...args,dot:dot.id}),
         refresh:async message=>{if(seq===request) await load(message,{keep:true});}
       };
@@ -122,14 +122,6 @@
     const row=(title,sub,btn,lead='')=>'<div class="list-row dash-row">'+lead+'<div class="grow"><b>'+esc(title)+'</b><div class="muted">'+esc(sub)+'</div></div>'+btn+'</div>';
     const panel=(t,body,extra='')=>'<section class="panel"><div class="between"><h3>'+t+'</h3>'+extra+'</div>'+body+'</section>';
     const kind=x=>x.loai==='sang'?'Khám sáng':'Trực học';
-    const group=x=>{
-      if(me)return '';
-      const morning=x.loai==='sang';
-      const values=[...new Set(c.members.filter(m=>x.sv.includes(m.uid)).map(m=>morning?m.nhom:m.to))].sort();
-      return values.length?' · '+(morning?'Nhóm ':'Tổ ')+values.join(', '):'';
-    };
-    const time=new Date(Date.now()+7*3600000).toISOString().slice(11,16);
-    const current=today.find(x=>x.tu<=time&&time<x.den)||today.find(x=>x.tu>time)||today.at(-1);
     const goal=c.targets?.kham||3;
     const tasks=[],pending=new Map();
     let confirmed=0,total=0,approved=0,needed=0;
@@ -138,7 +130,7 @@
     for(const x of today){
       const a=att(x);
       confirmed+=a.filter(r=>['late','present'].includes(r.status)).length;total+=x.sv.length;
-      if(!me&&open&&todo(x)>0&&x!==current)tasks.push(row(kind(x)+' · '+x.tu,todo(x)+' lượt chưa chốt',nav('attendance','Đối chiếu',x.id)));
+      if(!me&&open&&!x.chung&&todo(x)>0)tasks.push(row(kind(x)+' · '+x.tu,todo(x)+' lượt chưa chốt',nav('attendance','Đối chiếu',x.id)));
       if(x.loai!=='sang')continue;
       for(const id of x.sv){
         if(a.some(r=>r.sv===id&&['absent','excused'].includes(r.status)))continue;
@@ -157,32 +149,31 @@
       const initials=c.name(r.sv).trim().split(/\s+/).slice(-2).map(n=>n.charAt(0)).join('');
       tasks.push(row(me?'Cần bổ sung':c.name(r.sv),date(x.ngay)+' · '+r.count+(me?' mục cần sửa':' mục chờ duyệt'),nav('log',me?'Bổ sung':'Xem ›',r.shift,r.sv),me?'':'<span class="avatar" aria-hidden="true">'+esc(initials)+'</span>'));
     }
-    const ready=sv.length&&active.some(m=>m.role==='bs');
-    const next=all.filter(x=>x.ngay>c.today||(x.ngay===c.today&&x!==current&&x.tu>time));
-    const detail=x=>row(kind(x)+group(x),(x.ngay===c.today?'Hôm nay':date(x.ngay))+' · '+c.name(x.bs),
-      nav('schedule','Xem',x.id),'<b class="time">'+x.tu+'</b>');
-    let banner;
-    if(current){
-      const a=att(current),n=current.sv.length,scans=a.filter(r=>r.scanned_at).length;
-      const status={scanned:'Đã quét, chờ đối chiếu',late:'Đi muộn',present:'Có mặt',absent:'Vắng',excused:'Vắng có phép'};
-      const meter=me?'':'<div class="scan-ring" style="--pct:'+Math.round(scans/n*100)+'%"><b>'+scans+'/'+n+'</b></div>';
-      const actions=!open?nav('attendance','Xem điểm danh',current.id):me?nav('attendance',a.length?'Xem điểm danh':'Quét mã QR',current.id):
-        nav('qr','Mở mã QR',current.id,'','qr-main')+nav('attendance','Đối chiếu',current.id);
-      banner=meter+'<div class="grow"><div>'+current.tu+' – '+current.den+' · '+esc(c.name(current.bs))+'</div><h2>'+esc(kind(current)+group(current))+'</h2><div>'+
-        (me?(status[a[0]?.status]||'Chưa điểm danh'):scans+' đã quét mã · '+todo(current)+' lượt chưa chốt')+'</div></div><div class="row">'+actions+'</div>';
-    }else{
-      const first=next[0],prep=open&&admin&&!ready,now=Y6Lich.plan(c,c.today);
-      banner='<div class="grow"><h2>'+(!open?'Đợt đã khóa sổ':prep?'Chuẩn bị đợt thực tập':esc(now.text)||'Hôm nay không có lịch học')+'</h2><div>'+
-        (open&&!prep&&(now.text||now.dem.length)?[now.time,now.dem.length?'Trực đêm · '+esc(now.dem.join(', ')):''].filter(Boolean).join('<br>'):prep?'Thêm sinh viên và bác sĩ hướng dẫn cho đợt.':first?'Ca tiếp theo · '+date(first.ngay)+' · '+first.tu:'Xem lại lịch và sổ chỉ tiêu của đợt.')+'</div></div>'+
-        (prep?nav('members','Thêm thành viên'):nav('schedule','Xem lịch'));
-    }
+    const inTerm=open&&c.today>=c.dot.tu&&c.today<=c.dot.den,prep=open&&admin&&!sv.length;
+    const now=Y6Lich.plan(c,c.today),daily=today.find(x=>x.chung);
+    const scans=daily?att(daily).filter(r=>r.scanned_at).length:0;
+    const mine=me&&daily?att(daily)[0]:null;
+    const clock=t=>new Date(t).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    const lines=prep?['Thêm sinh viên cho đợt.']:!open?['Xem lại lịch và sổ chỉ tiêu của đợt.']:
+      [now.time,now.dem.length?'Trực đêm · '+esc(now.dem.join(', ')):'',
+        !inTerm?'':me?(mine?(mine.scanned_at?'Đã điểm danh lúc '+clock(mine.scanned_at):'Đã ghi điểm danh'):'Chưa điểm danh'):
+        admin?(daily?'Đã quét '+scans+' / '+daily.sv.length+' sinh viên':'Chưa mở mã điểm danh'):''];
+    const banner=(admin&&daily?'<div class="scan-ring" style="--pct:'+Math.round(scans/daily.sv.length*100)+'%"><b>'+scans+'/'+daily.sv.length+'</b></div>':'')+
+      '<div class="grow"><h2>'+(!open?'Đợt đã khóa sổ':prep?'Chuẩn bị đợt thực tập':esc(now.text)||'Hôm nay không có lịch học')+'</h2><div>'+lines.filter(Boolean).join('<br>')+'</div></div><div class="row">'+
+      (prep?nav('members','Thêm sinh viên'):
+        (inTerm&&admin?nav('qr','Mở mã QR','','','qr-main')+nav('attendance','Giờ quét'):
+          inTerm&&me?nav('attendance',mine?'Xem điểm danh':'Quét mã QR'):nav('schedule','Xem lịch')))+'</div>';
     const metric=today.length?'<div class="row daily-stats"><span>Có mặt <b>'+confirmed+' / '+total+'</b></span>'+
       (needed?'<span>Lượt khám đạt chỉ tiêu <b>'+approved+' / '+needed+'</b></span>':'')+'</div>':'';
     const people=me?'':'<details class="panel"><summary>Theo dõi '+sv.length+' sinh viên</summary>'+sv.map(m=>{
       const s=Y6So.stats(c,m.uid);
       return row(m.ten+' · Nhóm '+m.nhom+' · Tổ '+m.to,(s.actual.kham||0)+' lượt khám được duyệt · '+(s.actual.cex||0)+' lần quan sát trực tiếp',nav('targets','Sổ chỉ tiêu','',m.uid));
     }).join('')+'</details>';
-    const right=next.slice(0,4).map(detail).join('')||'<p class="muted tall">Chưa có ca sắp tới.</p>';
+    const days=[...new Set((c.calendar||[]).map(x=>x.ngay))].filter(d=>d>c.today).sort().slice(0,4);
+    const right=days.map(d=>{
+      const p=Y6Lich.plan(c,d);
+      return row(p.text||'Trực đêm',date(d)+(p.dem.length?' · Trực đêm '+p.dem.join(', '):''),'');
+    }).join('')||'<p class="muted tall">Chưa ghi lịch sắp tới.</p>';
     const extra=tasks.length>4?'<details class="more"><summary>Xem thêm '+(tasks.length-4)+' mục</summary>'+tasks.slice(4).join('')+'</details>':'';
     c.el.innerHTML='<div class="between"><div><h2>Ca hôm nay</h2><div class="muted">'+date(c.today)+' · Giờ Việt Nam</div></div>'+
       '<span class="pill good">'+(me?'Nhóm '+esc(sv[0]?.nhom)+' · Tổ '+esc(sv[0]?.to):sv.length+' sinh viên')+'</span></div>'+
@@ -193,7 +184,7 @@
     c.el.onclick=e=>{
       const b=e.target.closest('[data-page]');if(!b)return;
       if(b.dataset.page==='qr'){
-        go('attendance',b.dataset.shift);
+        go('attendance');
         $('qr-open')?.click();
       }else go(b.dataset.page,b.dataset.shift||null,b.dataset.user||null);
     };

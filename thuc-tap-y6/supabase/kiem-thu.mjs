@@ -180,6 +180,41 @@ try {
  await deny(run(admin,'update_term',{ten:'Test',tu:day(-5),den:day(19)}),/bỏ sót ô lịch/);
  await cellOf(admin,{ngay:day(20),noi_dung:''});
  must((await get(admin)).calendar,cal);
+ // 2.6. Điểm danh chung buổi sáng, mã 20 giây, không cần xếp ca.
+ const D=otherdot,dr=(who,a,p)=>rpc(who,a,{dot:D,...p});
+ const daily=async(who=admin)=>(await dr(who,'get')).shifts.filter(h=>h.chung);
+ await deny(dr(admin,'open'),/chưa có sinh viên/);must((await daily()).length,0);
+ for(const x of [sv,sv2,sv3])await enroll(x,'sv',{dot:D});
+ await enroll(bs,'bs',{dot:D});
+ for(const x of [bs,sv])await deny(dr(x,'open'),/quản trị|hướng dẫn/);
+ await deny(dr(sv,'scan',{code:'AAAAAAAA'}),/chưa mở/);
+ const d1=await dr(admin,'open');
+ must(Math.abs(Date.parse(d1.expires)-Date.now()-20000)<3000);must([d1.scanned,d1.total],[0,3]);
+ await enroll(sv4,'sv',{dot:D});
+ await deny(dr(sv,'scan',{code:'AAAAAAAA'}),/không đúng/);
+ await dr(sv,'scan',{code:d1.code.toLowerCase()});
+ await deny(dr(sv,'scan',{code:d1.code}),/rồi/);
+ const d2=await dr(admin,'open');must([d2.scanned,d2.total],[1,4]);
+ await dr(sv2,'scan',{code:d1.code}); // Mã vừa thay còn nhận trong 10 giây.
+ await dr(admin,'open');
+ await deny(dr(sv3,'scan',{code:d1.code}),/hết hạn/);
+ await q("update y6_kho.qr set truoc_het=now()-interval '1 sec'");
+ await deny(dr(sv3,'scan',{code:d2.code}),/hết hạn/);
+ await q("update y6_kho.qr set expires=now()-interval '11 sec'");
+ await deny(dr(sv3,'scan',{code:(await q('select q.code from y6_kho.qr q join y6_kho.ca c on c.id=q.shift where c.chung'))[0].code}),/hết hạn/);
+ must((await daily()).length,1);
+ const one=(await daily())[0];must([one.bs,one.sv.length,one.ngay],[null,4,day()]);
+ const dda=(await dr(admin,'get')).attendance;
+ must(dda.map(x=>x.status),['present','present']);must(dda.every(x=>Math.abs(Date.parse(x.scanned_at)-Date.now())<60000));
+ must((await dr(sv,'get')).attendance.length,1);must((await dr(bs,'get')).shifts.length,0);
+ await deny(dr(admin,'shifts',{shifts:[{...one,bs,huy:true}]}),/không thuộc/);
+ await dr(sv,'log',{shift:one.id,key:'kham',topic:'hohap',mode:'real'});
+ await dr(admin,'review',{id:(await dr(admin,'get')).logs[0].id,version:1,status:'approved'});
+ await dr(admin,'attend',{shift:one.id,sv:sv3,status:'present',reason:'Đã xác nhận tại buổi học'});
+ await deny(dr(admin,'remove',{uid:sv}),/lịch/);
+ await dr(admin,'remove',{uid:sv4});must((await daily())[0].sv.length,3);
+ await dr(admin,'stop');await deny(dr(sv3,'scan',{code:d2.code}),/hết hạn/);
+ await deny(rpc(admin,'open',{dot:olddot}),/ngoài đợt/);
  // 2.4. Đổi tên và ngày không làm mất hoặc di chuyển lịch và nhật ký.
  const oldTerm={ten:'Test',tu:day(-5),den:day(22)};
  const newTerm={ten:'  Y6   thử ',tu:day(-2),den:day(15),previous_term:oldTerm};

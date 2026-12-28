@@ -6,7 +6,7 @@
 2. Tại **Thành viên**, chọn **Thêm bác sĩ** cho từng người, kể cả quản trị viên nếu trực tiếp hướng dẫn. Tạo tài khoản bác sĩ mới ở Quản lý tài khoản nếu cần.
 3. Chọn **Tạo sinh viên**. Dán một hoặc nhiều dòng từ Excel theo thứ tự họ tên, mã đăng nhập, nhóm A/B/C, tổ 1–5. Hai cột cuối tùy chọn. Có thể dùng dấu | thay cho tab. Xem trước để kiểm tra phân bổ, nhất là khi thêm người sau. Nếu đã có tài khoản sinh viên, chọn **Thêm sinh viên đã có mã**. Sau khi thêm, loại tài khoản sinh viên không thể được gán quyền nhân viên.
 4. Chuyển riêng mã và mật khẩu tạm cho từng em. Đổi mật khẩu khi đăng nhập lần đầu. Kết quả tạo chỉ hiển thị đến khi đóng hộp thoại. Nếu bị gián đoạn, kiểm tra danh sách trước khi thử lại. Đặt lại mật khẩu hoặc khóa tài khoản ở **Quản lý tài khoản**.
-5. Tại **Lịch học và trực**, bấm từng ô để ghi. Hàng **Lịch học** chọn trình bệnh án, trình chuyên đề hoặc thi. Hàng **Trực đêm** gõ tên sinh viên, mỗi dòng một người. Ngày thường để trống nghĩa là thực tập tại khoa từ 7g đến 16g. Chỉ quản trị viên sửa được, bác sĩ và sinh viên trong đợt chỉ xem. Bảng này không tạo ca điểm danh. Ca đã lập từ bản trước vẫn mở được ở cuối trang lịch.
+5. Tại **Lịch học và trực**, bấm từng ô để ghi. Hàng **Lịch học** chọn trình bệnh án, trình chuyên đề hoặc thi. Hàng **Trực đêm** gõ tên sinh viên, mỗi dòng một người. Ngày thường để trống nghĩa là thực tập tại khoa từ 7g đến 16g. Chỉ quản trị viên sửa được, bác sĩ và sinh viên trong đợt chỉ xem. Bảng này tách khỏi điểm danh. Ca đã lập từ bản trước vẫn mở được ở cuối trang lịch.
 6. Tại **Sổ chỉ tiêu**, kiểm tra 14 mức đề xuất và chỉnh theo đề cương được duyệt. Hai chỉ tiêu đầu tính theo từng buổi sáng đã xếp. Nhật ký mặc định có mục tiêu 3 trẻ mỗi sáng. Bệnh án học tập ở giai đoạn này chỉ ghi số lần được xác nhận.
 
 ## Thiết lập và dùng lại cấu hình
@@ -18,7 +18,7 @@
 
 ## Trong đợt
 
-- Bác sĩ mở đúng ca trong **Điểm danh**, mở QR trong ngày học và cho sinh viên quét bằng màn hình điểm danh của chính họ. Mã thay mỗi 60 giây. Có thể nhập mã khi không dùng được camera. Đóng phiên khi xong. Bác sĩ cập nhật danh sách và xác nhận hiện diện. Nếu nhập thủ công hoặc sửa trạng thái, chọn lý do đối soát.
+- Mỗi sáng quản trị viên bấm **Mở mã QR**, sinh viên quét bằng màn hình điểm danh của chính mình. Một mã chung cho cả đợt, không cần xếp ca. Mã thay mỗi 20 giây, mã vừa thay còn nhận thêm 10 giây khi mạng chậm. Có thể nhập mã khi không dùng được camera. Em quét được ghi có mặt kèm giờ quét. Với em không quét được, bấm **Sửa** và chọn lý do. Nhật ký khám trong ngày gắn với buổi điểm danh này, ngày không mở mã thì chưa ghi được nhật ký.
 - Mỗi sinh viên chỉ ghi lượt khám mình thực hiện với giám sát. Chọn đúng buổi, hoạt động, hình thức và chủ đề. Nếu thiếu ca, báo lý do và trao đổi với bác sĩ. Không nhập hồ sơ, ảnh, tên, số giường hoặc mã bệnh nhi. Không gửi báo động cấp cứu qua nhật ký.
 - Bác sĩ xem từng mục, duyệt hoặc trả lại để bổ sung. Sinh viên chỉ sửa được mục được trả lại. Bấm **Cập nhật** để nhận thay đổi từ máy khác. Sổ tách hoạt động quan sát và mô phỏng. Bác sĩ chỉ xem phần liên quan ca mình hướng dẫn. Quản trị viên xem toàn đợt.
 - Trước khi **Khóa sổ**, hoàn tất duyệt, đối soát và bố trí bù. Sau khi khóa, người học và người hướng dẫn không còn xem được đợt đó. Quản trị viên chỉ đọc. Dữ liệu và lịch sử thao tác được giữ lại, đơn vị quản lý cần thực hiện chính sách lưu trữ và xóa theo thời hạn được duyệt.

@@ -55,7 +55,7 @@
     }
     // Ca có điểm danh lập từ bản trước. Vẫn mở và hủy được, không lập thêm ở đây.
     function oldShifts(w){
-      const xs=c.shifts.filter(x=>!x.huy&&(!w||mon(x.ngay)===w));
+      const xs=c.shifts.filter(x=>!x.huy&&!x.chung&&(!w||mon(x.ngay)===w));
       if(!xs.length)return '';
       const used=x=>c.logs.some(r=>r.shift===x.id)||c.attendance.some(r=>r.shift===x.id);
       return '<details class="panel no-print"'+(asked?' open':'')+'><summary>Ca điểm danh đã lập trước đây · '+xs.length+'</summary>'+xs.map(x=>

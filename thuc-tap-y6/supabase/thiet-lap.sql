@@ -61,11 +61,23 @@ create table if not exists y6_kho.ca (
   bs uuid not null, sv uuid[] not null check(cardinality(sv)>0), huy boolean not null default false,
   foreign key(dot,bs) references y6_kho.tv(dot,uid)
 );
+-- 2.6. Buổi điểm danh chung, mỗi ngày một buổi cho cả đợt. Tự lập khi quản trị viên mở mã, không cần bác sĩ phụ trách.
+alter table y6_kho.ca add column if not exists chung boolean not null default false;
+alter table y6_kho.ca alter column bs drop not null;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conrelid='y6_kho.ca'::regclass and conname='ca_co_bs') then
+    alter table y6_kho.ca add constraint ca_co_bs check(chung or bs is not null);
+  end if;
+end $$;
+create unique index if not exists ca_chung on y6_kho.ca(dot,ngay) where chung;
 create index if not exists ca_dot on y6_kho.ca(dot,bs);
 create index if not exists ca_ngay on y6_kho.ca(ngay) where not huy;
 create table if not exists y6_kho.qr (
   shift uuid primary key references y6_kho.ca, code text not null, expires timestamptz not null
 );
+-- Mã vừa thay còn nhận thêm vài giây để kịp gửi khi mạng chậm.
+alter table y6_kho.qr add column if not exists truoc text;
+alter table y6_kho.qr add column if not exists truoc_het timestamptz;
 create table if not exists y6_kho.dd (
   shift uuid references y6_kho.ca, sv uuid, status text not null check(status in ('scanned','present','late','absent','excused')),
   scanned_at timestamptz, reason text not null default '' check(length(reason)<=200),
@@ -113,7 +125,7 @@ declare
   ky text; md text; tp text; rq uuid;
   mau_dot mau%rowtype; copied int := 0; expected int := 0;
   new_name text; first_day date; last_day date;
-  groups_bs text[]; teams_bs int[]; topics jsonb;
+  groups_bs text[]; teams_bs int[]; topics jsonb; all_sv uuid[];
 begin
   select vai_tro='admin' into qt from public.nhan_su
     where user_id=me and hoat_dong and not phai_doi_mk;
@@ -195,7 +207,7 @@ begin
         (qt or v.uid=me or exists(select 1 from access_ca h where h.bs=v.uid or (r='bs' and v.uid=any(h.sv))))),'[]'),
       'shifts',coalesce((select jsonb_agg(jsonb_build_object('id',h.id,'ngay',h.ngay,'loai',h.loai,
         'tu',to_char(h.tu,'HH24:MI'),'den',to_char(h.den,'HH24:MI'),'bs',h.bs,
-        'sv',case when r='sv' then array[me] else h.sv end,'huy',h.huy) order by h.ngay,h.tu,h.id) from access_ca h),'[]'),
+        'sv',case when r='sv' then array[me] else h.sv end,'huy',h.huy,'chung',h.chung) order by h.ngay,h.tu,h.id) from access_ca h),'[]'),
       'attendance',coalesce((select jsonb_agg(to_jsonb(b)) from dd b join access_ca h on h.id=b.shift
         where r<>'sv' or b.sv=me),'[]'),
       'logs',coalesce((select jsonb_agg(to_jsonb(b)-'request_id' order by b.created_at,b.id) from so b join access_ca h on h.id=b.shift
@@ -275,12 +287,15 @@ begin
     u:=(p->>'uid')::uuid;
     select to_jsonb(t) into oldrow from tv t where dot=k and uid=u;
     if a='remove' then
-      if exists(select 1 from ca h where h.dot=k and not h.huy and (h.bs=u or u=any(h.sv))) then
+      if exists(select 1 from ca h where h.dot=k and not h.huy and (h.bs=u or u=any(h.sv)) and not (h.chung
+          and not exists(select 1 from dd b where b.shift=h.id and b.sv=u)
+          and not exists(select 1 from so b where b.shift=h.id and b.sv=u))) then
         raise exception 'Đã có lịch phân công. Hãy giữ hồ sơ và khóa tài khoản nếu cần.';
       end if;
       -- Chỉ dọn phân công đã hủy, chưa từng ghi nhận học tập. Bản cũ vẫn nằm trong vet.
-      delete from ca h where h.dot=k and h.huy and (h.bs=u or h.sv=array[u]);
-      update ca h set sv=array_remove(h.sv,u) where h.dot=k and h.huy and u=any(h.sv);
+      delete from qr where shift in (select h.id from ca h where h.dot=k and h.chung and h.sv=array[u]);
+      delete from ca h where h.dot=k and (h.huy or h.chung) and (h.bs=u or h.sv=array[u]);
+      update ca h set sv=array_remove(h.sv,u) where h.dot=k and (h.huy or h.chung) and u=any(h.sv);
       delete from tv where dot=k and uid=u;
       if not found then raise exception 'Chưa có thành viên này.'; end if;
     else
@@ -349,14 +364,14 @@ begin
     for x in select value from jsonb_array_elements(p->'shifts') loop
       sid:=nullif(x->>'id','')::uuid; oldrow:=null;
       if sid is not null then
-        select to_jsonb(h) into oldrow from ca h where h.dot=k and h.id=sid;
+        select to_jsonb(h) into oldrow from ca h where h.dot=k and h.id=sid and not h.chung;
         if not found then raise exception 'Ca học không thuộc đợt này.'; end if;
         if exists(select 1 from dd where shift=sid) or exists(select 1 from so where shift=sid) then
           raise exception 'Ca đã có điểm danh hoặc sổ học, không thể thay đổi lịch sử.'; end if;
         delete from qr where shift=sid;
       else sid:=gen_random_uuid(); end if;
       c:=jsonb_populate_record(null::ca,jsonb_build_object('id',sid,'dot',k,'ngay',x->>'ngay','loai',x->>'loai',
-        'tu',x->>'tu','den',x->>'den','bs',x->>'bs','sv',x->'sv','huy',coalesce((x->>'huy')::boolean,false)));
+        'tu',x->>'tu','den',x->>'den','bs',x->>'bs','sv',x->'sv','huy',coalesce((x->>'huy')::boolean,false),'chung',false));
       if c.ngay not between d.tu and d.den or c.den<=c.tu or
         x->>'tu' !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' or x->>'den' !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then
         raise exception 'Ngày hoặc giờ ca học không hợp lệ.'; end if;
@@ -366,7 +381,7 @@ begin
         or not exists(select 1 from tv v join public.nhan_su b on b.user_id=v.uid where v.dot=k
           and v.uid=c.bs and v.role='bs' and (c.huy or b.hoat_dong)) then
         raise exception 'Cần bác sĩ và sinh viên hợp lệ trong đợt, không lặp sinh viên.'; end if;
-      if not c.huy and exists(select 1 from ca h join dot b on b.id=h.dot where h.ngay=c.ngay and h.id<>sid and not h.huy and not b.dong
+      if not c.huy and exists(select 1 from ca h join dot b on b.id=h.dot where h.ngay=c.ngay and h.id<>sid and not h.huy and not h.chung and not b.dong
         and ((h.sv && c.sv and h.loai=c.loai) or (h.tu<c.den and c.tu<h.den and (h.bs=c.bs or h.sv && c.sv)))) then
         raise exception 'Trùng lịch bác sĩ, sinh viên hoặc trùng buổi học của sinh viên ngày %.',to_char(c.ngay,'DD/MM/YYYY'); end if;
       insert into ca select c.* on conflict(id) do update set ngay=c.ngay,loai=c.loai,
@@ -380,27 +395,52 @@ begin
     if a='review' then
       select b.* into l from so b join ca h on h.id=b.shift where b.id=(p->>'id')::uuid and h.dot=k;
       sid:=l.shift;
+    elsif a in ('open','stop','scan') and nullif(p->>'shift','') is null then
+      -- Buổi chung hôm nay. Dòng dot đã khóa nên không lập trùng.
+      if a<>'scan' and not qt then raise exception 'Chỉ quản trị viên mở mã điểm danh.'; end if;
+      if current_date not between d.tu and d.den then raise exception 'Hôm nay nằm ngoài đợt thực tập.'; end if;
+      select h.id into sid from ca h where h.dot=k and h.ngay=current_date and h.chung;
+      if a='open' then
+        all_sv:=array(select v.uid from tv v join public.nhan_su b on b.user_id=v.uid
+          where v.dot=k and v.role='sv' and b.hoat_dong order by b.ma_dang_nhap);
+        if sid is null then
+          if cardinality(all_sv)=0 then raise exception 'Đợt chưa có sinh viên để điểm danh.'; end if;
+          insert into ca(dot,ngay,loai,tu,den,sv,chung) values(k,current_date,'sang','07:00','16:00',all_sv,true)
+            returning id into sid;
+        else
+          update ca h set sv=h.sv||array(select s from unnest(all_sv) s where not s=any(h.sv)) where h.id=sid;
+        end if;
+      end if;
+      if sid is null then raise exception 'Bác sĩ chưa mở mã điểm danh hôm nay.'; end if;
     else sid:=(p->>'shift')::uuid; end if;
     select * into c from ca h where h.id=sid and h.dot=k and not h.huy and
-      (qt or (r='bs' and h.bs=me) or (r='sv' and me=any(h.sv)));
+      (qt or (r='bs' and h.bs=me) or (r='sv' and (me=any(h.sv) or (h.chung and a='scan'))));
     if not found then raise exception 'Ca đã hủy hoặc không được phân công.'; end if;
     if c.ngay>current_date then raise exception 'Chưa đến ngày học.'; end if;
 
     if a in ('open','scan') and c.ngay<>current_date then raise exception 'Chỉ điểm danh QR trong ngày học.'; end if;
     if a='open' then
       tok:=upper(left(gen_random_uuid()::text,8));
-      exp:=clock_timestamp()+interval '60 seconds';
-      insert into qr values(sid,tok,exp) on conflict(shift) do update set code=tok,expires=exp;
-      return jsonb_build_object('code',tok,'expires',exp);
+      exp:=clock_timestamp()+case when c.chung then interval '20 seconds' else interval '60 seconds' end;
+      insert into qr as q(shift,code,expires) values(sid,tok,exp) on conflict(shift) do update set code=tok,expires=exp,
+        truoc=case when c.chung then q.code end,truoc_het=least(q.expires,clock_timestamp())+interval '10 seconds';
+      return jsonb_build_object('code',tok,'expires',exp,'total',cardinality(c.sv),
+        'scanned',(select count(*) from dd where shift=sid and scanned_at is not null));
     elsif a='stop' then
       delete from qr where shift=sid;
     elsif a='scan' then
       u:=me;
-      if not exists(select 1 from qr where shift=sid and code=upper(trim(p->>'code')) and expires>clock_timestamp()) then
+      tok:=upper(trim(p->>'code'));
+      if not exists(select 1 from qr where shift=sid and (
+          (code=tok and expires+case when c.chung then interval '10 seconds' else interval '0' end>clock_timestamp())
+          or (truoc=tok and truoc_het>clock_timestamp()))) then
         raise exception 'Mã QR không đúng hoặc đã hết hạn.'; end if;
-      insert into dd as b(shift,sv,status,scanned_at) values(sid,me,'scanned',clock_timestamp())
+      -- Sinh viên được thêm vào đợt sau khi mở mã.
+      if not me=any(c.sv) then update ca set sv=sv||me where id=sid; end if;
+      insert into dd as b(shift,sv,status,scanned_at)
+        values(sid,me,case when c.chung then 'present' else 'scanned' end,clock_timestamp())
         on conflict do nothing returning to_jsonb(b) into outrow;
-      if not found then raise exception 'Đã có điểm danh cho ca này.'; end if;
+      if not found then raise exception 'Em đã điểm danh buổi này rồi.'; end if;
     elsif a='attend' then
       u:=(p->>'sv')::uuid; stat:=p->>'status'; why:=trim(coalesce(p->>'reason',''));
       if u is null or not u=any(c.sv) or stat is null or stat not in ('present','late','absent','excused') then

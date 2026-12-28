@@ -168,3 +168,5 @@ body{--ink:#183747;--sea:#096b63;--ice:#ecf7f3;--line:#d9e4e5;--sub:#526976;back
   #y6 .week-grid button.slot.sang{background:none;color:#222}
   #y6 .week-heading.today,#y6 .week-heading.today b{background:none;color:var(--ink)}
 }
+/* Giờ quét mã */
+#y6 .scan-time{min-width:52px;font-variant-numeric:tabular-nums}
