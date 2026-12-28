@@ -73,7 +73,7 @@ var SuaQT = (function () {
       '</select>' + (nhap ? '<input data-k="nhap" maxlength="150" aria-label="Họ tên đầy đủ dòng ' + (i+1) + '" placeholder="Họ và tên đầy đủ" value="' + esc(q.ten) + '">' : '') + '</div>';
   }
   function chonCot(q,key,nhan,i) {
-    const ten = C.tenCot[mau];
+    const ten = C.nhan(mau,bang && bang.nTheo);
     const dsCot = key === 'dich' ? C.dich(mau) : Object.keys(ten);
     const cot = dsCot.map(c => lua(c,c + ' · ' + ten[c],q[key])).join('');
     return '<select aria-label="' + nhan + ' dòng ' + (i+1) + '" data-k="' + key + '">' +
@@ -177,7 +177,7 @@ var SuaQT = (function () {
     const cot = [...new Set([...chon,...mac])];
     let dem = 0;
     const dsXem = nguoi.filter(p=>p.dong).map(p => {
-      const k = C.tinh(bo,p,pdf.thang,pdf.nam,p.g,p.l,trung), cu = p.tinhCot;
+      const k = C.tinh(bo,p,pdf.thang,pdf.nam,p.g,p.l,trung,bang.nTheo), cu = p.tinhCot;
       if (!k.loi.length && cot.some(c=>k.xem[c] !== cu.xem[c])) dem++;
       if (k.chiTiet.khongRoLe) loi.push('Chưa có lịch lễ cho tháng này.');
       k.apDung.forEach(q=>{
@@ -196,12 +196,12 @@ var SuaQT = (function () {
     const top = scroll && scroll.scrollTop, left = scroll && scroll.scrollLeft;
     ket.innerHTML = (trung.vang.length ? '<p class="canh">Không có tên trong PDF, chưa áp dụng cho ' + esc(trung.vang.join(', ')) + '.</p>' : '') +
       '<div class="cuon"><table class="qt-bang-xem"><thead><tr><th>Họ và tên</th><th>Quy tắc áp dụng</th>' +
-      cot.map(c => '<th>' + c + ' · ' + (moi && c === 'K' ? 'Chuyên môn' : C.tenCot[mau][c]) + '</th>').join('') +
+      cot.map(c => '<th>' + c + ' · ' + (moi && c === 'K' ? 'Chuyên môn' : C.nhan(mau,bang.nTheo)[c]) + '</th>').join('') +
       '</tr></thead><tbody>' + dsXem.map(({p,k,cu}) => {
         const tt = [k.kyRieng ? 'Ký hiệu riêng' : ''].concat(k.apDung.map(a=>a.chu)).filter(Boolean).join(' · ') || 'Theo ký hiệu';
         return '<tr><td>' + esc(p.ten) + (k.rieng ? ' <span class="qt-rieng">Riêng</span>' : '') + '</td>' +
           '<td class="qt-bt">' + (k.loi.length ? '<span class="la">Cần kiểm tra</span>' : esc(tt)) + '</td>' +
-          cot.map(c => '<td data-nhan="' + c + ' · ' + C.tenCot[mau][c] + '">' + (k.loi.length ? '–' : cu.loi.length ? '– → <strong>' + giaTri(c,k.xem[c]) + '</strong>' : cu.xem[c] === k.xem[c] ? giaTri(c,k.xem[c]) :
+          cot.map(c => '<td data-nhan="' + c + ' · ' + C.nhan(mau,bang.nTheo)[c] + '">' + (k.loi.length ? '–' : cu.loi.length ? '– → <strong>' + giaTri(c,k.xem[c]) + '</strong>' : cu.xem[c] === k.xem[c] ? giaTri(c,k.xem[c]) :
             '<span class="qt-truoc">' + giaTri(c,cu.xem[c]) + ' → </span><strong>' + giaTri(c,k.xem[c]) + '</strong>') + '</td>').join('') + '</tr>';
       }).join('') + '</tbody></table></div><p class="qt-duoi">Tháng ' + (pdf.thang || '?') + '/' + (pdf.nam || '?') +
       ' <span>Trước → <strong>Sau khi sửa</strong></span></p>';

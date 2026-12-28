@@ -194,11 +194,11 @@ var CC = (function () {
     return [];
   }
 
-  // Phản ánh đúng công thức của bảng tính. Hai tỷ lệ M và N có mẫu số khác nhau.
-  function xemMoi(g, h, j, l) {
+  // Phản ánh đúng công thức của bảng tính. M = K/J, N = L/J. File theo bản mẫu trước tính N = L/K (nTheo = 'K').
+  function xemMoi(g, h, j, l, nTheo) {
     if (l == null) l = 0;
-    var k = j - l, i = g == null ? null : g - h;
-    return {G: g, H: h, I: i, J: j, K: k, L: l, M: j ? k / j : 0, N: k ? l / k : 0,
+    var k = j - l, i = g == null ? null : g - h, n = nTheo === 'K' ? k : j;
+    return {G: g, H: h, I: i, J: j, K: k, L: l, M: j ? k / j : 0, N: n ? l / n : 0,
       O: g == null ? null : g / 2, P: i == null ? null : i / 2,
       Q: g == null ? null : j >= g / 2, R: i == null ? null : j >= i / 2};
   }

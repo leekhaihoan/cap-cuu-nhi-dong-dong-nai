@@ -12,7 +12,7 @@ const an = {ten:'Nguyễn Minh An', dong:4, ngay};
 const binh = {ten:'Trần Minh Bình', dong:5, ngay};
 const cot = {moi:'GHIJKLMNOPQR', cu:'GHIJKLMN'};
 const goc = {
-  moi:{G:100,H:8,I:92,J:48,K:40,L:8,M:40/48,N:8/40,O:50,P:46,Q:false,R:true},
+  moi:{G:100,H:8,I:92,J:48,K:40,L:8,M:40/48,N:8/48,O:50,P:46,Q:false,R:true},
   cu:{G:100,H:8,I:8,J:8,K:8,L:8,M:56/100,N:56}
 };
 function q(dich,trai,phep,phai,ten='') {
@@ -96,7 +96,7 @@ test('K riêng làm đổi tổng J và các tỷ lệ, J và K mâu thuẫn ph�
   const b=lap('moi',[q('K','K','-',4,an.ten)]);
   const k=tinh(b);
   a.equal(k.xem.K,36); a.equal(k.xem.J,44); a.equal(k.ghi.J,44);
-  gan(k.xem.M,36/44,'M'); gan(k.xem.N,8/36,'N');
+  gan(k.xem.M,36/44,'M'); gan(k.xem.N,8/44,'N');
   a.equal(tinh(b,binh).xem.J,48);
   const bo=lap('moi',[q('J','J','+',4),q('K','K','-',4,an.ten)]);
   a.ok(bo.loi.length || doc(bo).loi.length,'Không được bỏ qua xung đột J và K');
@@ -112,7 +112,7 @@ test('tính lại cột phụ thuộc theo kết quả mới, không phụ thu�
     const v=tinh(lap('moi',cong)).xem;
     a.equal(v.I,78); a.equal(v.P,39); a.equal(v.O,42);
     a.equal(v.Q,true); a.equal(v.R,true);
-    a.equal(v.K,36); gan(v.M,0.75,'M'); gan(v.N,1/3,'N');
+    a.equal(v.K,36); gan(v.M,0.75,'M'); gan(v.N,12/48,'N');
   }
   const cu=tinh(lap('cu',[q('N','N','+',4),q('G','G','+',20)])).xem;
   gan(cu.M,0.5,'M cũ');
@@ -130,7 +130,15 @@ test('quy tắc riêng theo cột và ký hiệu cùng có hiệu lực cho đú
   const x=tinh(b).xem, y=tinh(b,binh).xem;
   a.equal(x.G,102); a.equal(y.G,102);
   a.equal(x.J,36); a.equal(y.J,48);
-  gan(x.N,(8/28)/2,'N riêng'); gan(y.N,(8/40)*2,'N chung');
+  gan(x.N,(8/36)/2,'N riêng'); gan(y.N,(8/48)*2,'N chung');
+});
+
+test('file theo bản mẫu trước vẫn tính N = L/K, kể cả khi K có công thức riêng',()=>{
+  const cu=(cong)=>{const b=lap('moi',cong);return C.tinh(b,an,9,2026,100,8,C.doiChieu(b,[an],[an]),'K').xem;};
+  gan(cu([]).N,8/40,'N mặc định');
+  gan(cu([q('K','K','-',4)]).N,8/36,'N theo K mới');
+  a.equal(C.nhan('moi','K').N,'Tỷ lệ L/K');
+  a.equal(C.nhan('moi','J').N,'Tỷ lệ L/J');
 });
 
 test('phát hiện vòng qua các công thức mặc định của hai mẫu',()=>{

@@ -8,8 +8,8 @@
 Chữ mẫu dựng theo vị trí chữ trong file PDF chấm công thật (Mẫu C01a-HD, pdf.js tách chữ ở ký tự có dấu, ô xuống dòng), tên là tên giả.</p>
 <ol id="kq"></ol>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="../cham-cong/tinh.js?v=2.1"></script>
-<script src="../cham-cong/excel.js?v=2.1"></script>
+<script src="../cham-cong/tinh.js?v=2.5"></script>
+<script src="../cham-cong/excel.js?v=2.5"></script>
 <script src="../cham-cong/hoc.js?v=2.1"></script>
 <script>
 var dem = {dat: 0, sai: 0};
@@ -96,9 +96,9 @@ var tMoi = CC.tinhGio({1: 'ts', 2: 'cô', 3: 'O', 4: 'tn / td', 5: 'H/TD', 6: 'R
 ghi(tMoi.gio.H === 8 && tMoi.gio.J === 12 && tMoi.la.length === 1 && tMoi.la[0].kh === 'Abc' &&
   tMoi.chiTiet[5].gio.J === 4 && !tMoi.chiTiet[1].la && tMoi.chiTiet[6].la, 'mẫu mới phân biệt ký hiệu 0 giờ và ký hiệu lạ, tính trọn từng tổ hợp trực');
 var xm = CC.xemMoi(160, 16, 72, 3 * 4);
-ghi(xm.I === 144 && xm.J === 72 && xm.K === 60 && xm.L === 12 && xm.M === 60/72 && xm.N === 12/60 && xm.O === 80 && xm.P === 72 && !xm.Q && xm.R,
-  'mẫu mới tính K = J − L, M = K/J, N = L/K, ngưỡng Q và R độc lập, bằng ngưỡng thì đạt');
-ghi(CC.xemMoi(160, 0, 0, 0).M === 0 && CC.xemMoi(160, 0, 12, 12).N === 0, 'mẫu mới giữ IFERROR khi mẫu số bằng 0');
+ghi(xm.I === 144 && xm.J === 72 && xm.K === 60 && xm.L === 12 && xm.M === 60/72 && xm.N === 12/72 && CC.xemMoi(160, 16, 72, 12, 'K').N === 12/60 && xm.O === 80 && xm.P === 72 && !xm.Q && xm.R,
+  'mẫu mới tính K = J − L, M = K/J, N = L/J (bản mẫu trước L/K), ngưỡng Q và R độc lập, bằng ngưỡng thì đạt');
+ghi(CC.xemMoi(160, 0, 0, 0).M === 0 && CC.xemMoi(160, 0, 0, 0).N === 0 && CC.xemMoi(160, 0, 12, 12).N === 1 && CC.xemMoi(160, 0, 12, 12, 'K').N === 0, 'mẫu mới giữ IFERROR khi mẫu số bằng 0');
 ghi(CC.lapBang([{ky:'hn; HN', gio:{J:8}}]).loi.length === 1, 'chấp nhận dấu chấm phẩy và báo ký hiệu trùng');
 
 /* ---------- lịch lễ, loại ngày theo từng ký hiệu ---------- */
@@ -214,7 +214,7 @@ zip.generateAsync({type: 'arraybuffer'}).then(function (buf) {
   var cotMoi = 'ABCDEFGHIJKLMNOPQR'.split('');
   function chuoi(a, v) { return '<c r="' + a + '" t="inlineStr"><is><t>' + v + '</t></is></c>'; }
   function dongMoi(n) {
-    var ct = {I:'G#-H#', J:'K#+L#', M:'IFERROR(K#/J#,0)', N:'IFERROR(L#/K#,0)', O:'G#*50%', P:'I#*50%',
+    var ct = {I:'G#-H#', J:'K#+L#', M:'IFERROR(K#/J#,0)', N:'IFERROR(L#/J#,0)', O:'G#*50%', P:'I#*50%',
       Q:'IF(J#&gt;=O#,"ĐẠT","KHÔNG ĐẠT")', R:'IF(J#&gt;=P#,"ĐẠT","KHÔNG ĐẠT")'};
     return '<row r="' + n + '">' + cotMoi.map(function (k) {
       var v = {A:n - 10, G:160, L:12}[k];
@@ -234,7 +234,21 @@ zip.generateAsync({type: 'arraybuffer'}).then(function (buf) {
     return zip.generateAsync({type: 'arraybuffer'});
   });
 }).then(function (buf) {
-  return XL.doc(buf, 'cu').then(function () { ghi(false, 'cho phép chọn sai mẫu'); }, function (e) {
+  // Bản mẫu trước: N = L/K. File trộn hai cách tính phải bị từ chối.
+  function doiN(tu, den) {
+    return JSZip.loadAsync(buf).then(function (z) {
+      return z.file('xl/worksheets/sheet2.xml').async('string').then(function (s) {
+        z.file('xl/worksheets/sheet2.xml', s.replace(tu, den));
+        return z.generateAsync({type: 'arraybuffer'});
+      });
+    }).then(function (b) { return XL.doc(b); });
+  }
+  return doiN(/L(\d+)\/J\1/g, 'L$1/K$1').then(function (kq) {
+    ghi(kq.bang.mau === 'moi' && kq.bang.nTheo === 'K', 'vẫn nhận bản mẫu trước có N = L/K');
+    return doiN('L12/J12', 'L12/K12');
+  }).then(function () { ghi(false, 'nhận file trộn hai công thức N'); }, function (e) {
+    ghi(/dòng 12/.test(e.message), 'từ chối file có công thức N khác nhau giữa các dòng');
+  }).then(function () { return XL.doc(buf, 'cu'); }).then(function () { ghi(false, 'cho phép chọn sai mẫu'); }, function (e) {
     ghi(/không khớp/.test(e.message), 'chặn chọn sai mẫu khi file Excel dùng mẫu mới');
   }).then(function () { return XL.doc(buf); }).then(function (kq) {
     return XL.dien(kq, [{dong:11, ten:'Tên Một', gio:{H:8, J:60}}], 'moi');
@@ -257,6 +271,7 @@ zip.generateAsync({type: 'arraybuffer'}).then(function (buf) {
   ds[1].gio.L = 0;
   ds[2].gio.L = 2 * 4;
   ghi(kq.bang.mau === 'moi' && kq.bang.cot.R === 'R' && kq.bang.dong.length === 2 && !kq.bang.dong[0].ten, 'nhận diện mẫu có ® và cột tên trống');
+  ghi(kq.bang.nTheo === 'J', 'nhận ra cột N tính L/J');
   CC.ghepBang(ds, kq.bang);
   return XL.dien(kq, ds, 'moi');
 }).then(function (r) { return r.blob.arrayBuffer(); }).then(function (buf) { return XL.doc(buf); }).then(function (kq) {
@@ -267,7 +282,7 @@ zip.generateAsync({type: 'arraybuffer'}).then(function (buf) {
   ghi([11,12,13].every(function (r) { return o['J'+r].f && !o['K'+r].f && +o['K'+r].v + +o['L'+r].v === 72; }) &&
     f('J11') === 'K11+L11' && f('J13') === 'K13+L13',
     'K là số, giữ nguyên J = K + L, không tạo tham chiếu vòng kể cả dòng bổ sung');
-  ghi(f('N13') === 'IFERROR(L13/K13,0)' && f('M13') === 'IFERROR(K13/J13,0)' && f('O13') === 'G13*50%' &&
+  ghi(f('N13') === 'IFERROR(L13/J13,0)' && f('M13') === 'IFERROR(K13/J13,0)' && f('O13') === 'G13*50%' &&
     f('Q13').indexOf('J13>=O13') > 0 && f('R13').indexOf('J13>=P13') > 0, 'thêm dòng với công thức độc lập đúng địa chỉ');
   ghi(o.B15.v === 'Ký tên' && kq.sheet.getElementsByTagName('mergeCell')[0].getAttribute('ref') === 'B15:D15' &&
     kq.wbXml.getElementsByTagName('definedName')[0].textContent === 'Bang!$A$1:$R$15', 'dời chữ ký, ô gộp và vùng in');
