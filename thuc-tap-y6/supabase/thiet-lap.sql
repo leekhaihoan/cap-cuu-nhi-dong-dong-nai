@@ -293,6 +293,22 @@ begin
     insert into vet(boi,dot,viec,muc,truoc,sau) values(me,k,a,k,to_jsonb(d),outrow);
     return outrow;
   end if;
+  -- Hướng dẫn không thuộc riêng đợt nào nên sửa được cả khi đợt đang xem đã khóa.
+  if a='guide' then
+    x:=p->'guide';
+    if jsonb_typeof(x) is distinct from 'array' or jsonb_array_length(x) not between 1 and 20 then
+      raise exception 'Hướng dẫn cần từ 1 đến 20 mục.'; end if;
+    if exists(select 1 from jsonb_array_elements(x) j where jsonb_typeof(j->'title') is distinct from 'string'
+      or jsonb_typeof(j->'body') is distinct from 'string'
+      or length(trim(j->>'title')) not between 1 and 120 or length(trim(j->>'body')) not between 1 and 4000) then
+      raise exception 'Mỗi mục cần tiêu đề tối đa 120 ký tự và nội dung tối đa 4000 ký tự.'; end if;
+    select jsonb_agg(jsonb_build_object('title',trim(j->>'title'),'body',trim(j->>'body')) order by ord)
+      into outrow from jsonb_array_elements(x) with ordinality as i(j,ord);
+    select muc into oldrow from huong_dan;
+    insert into huong_dan(muc) values(outrow) on conflict(mot) do update set muc=excluded.muc;
+    insert into vet(boi,dot,viec,muc,truoc,sau) values(me,k,a,k,oldrow,outrow);
+    return '{}';
+  end if;
   if d.dong then raise exception 'Đợt thực tập đã chốt.'; end if;
 
   if a='update_term' then
@@ -428,18 +444,6 @@ begin
         on conflict(dot,ngay,hang) do update set noi_dung=excluded.noi_dung returning to_jsonb(i) into outrow;
     end if;
 
-  elsif a='guide' then
-    x:=p->'guide';
-    if jsonb_typeof(x) is distinct from 'array' or jsonb_array_length(x) not between 1 and 20 then
-      raise exception 'Hướng dẫn cần từ 1 đến 20 mục.'; end if;
-    if exists(select 1 from jsonb_array_elements(x) j where jsonb_typeof(j->'title') is distinct from 'string'
-      or jsonb_typeof(j->'body') is distinct from 'string'
-      or length(trim(j->>'title')) not between 1 and 120 or length(trim(j->>'body')) not between 1 and 4000) then
-      raise exception 'Mỗi mục cần tiêu đề tối đa 120 ký tự và nội dung tối đa 4000 ký tự.'; end if;
-    select jsonb_agg(jsonb_build_object('title',trim(j->>'title'),'body',trim(j->>'body')) order by ord)
-      into outrow from jsonb_array_elements(x) with ordinality as i(j,ord);
-    select muc into oldrow from huong_dan;
-    insert into huong_dan(muc) values(outrow) on conflict(mot) do update set muc=excluded.muc;
   elsif a='sign' then
     if r<>'sv' then raise exception 'Chỉ ký trên máy của sinh viên trong đợt.'; end if;
     u:=me; tp:=p->>'topic'; rq:=nullif(p->>'request_id','')::uuid;

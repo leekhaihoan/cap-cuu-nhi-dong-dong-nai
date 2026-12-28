@@ -36,10 +36,10 @@
   function render(c) {
     const admin = c.role === 'admin', saved = Array.isArray(c.guide) ? c.guide : null;
     const items = saved || (admin ? SAMPLE : []);
-    const canEdit = admin && !c.dot.dong && c.guide !== undefined;
+    const canEdit = admin && c.guide !== undefined;
     c.el.innerHTML = '<div class="stack" id="guide"><div class="between"><h2>Hướng dẫn cho sinh viên</h2><div class="row no-print">' +
-      (items.length ? '<button type="button" data-print>In</button>' : '') + (canEdit ? '<button type="button" class="primary" data-edit>' + (saved ? 'Sửa' : 'Soạn từ mẫu này') + '</button>' : '') + '</div></div>' +
-      (admin && !saved ? '<p class="note warn no-print">Đây là bản mẫu, sinh viên chưa thấy. Chỗ tô vàng là phần khoa cần điền.</p>' : '') +
+      (items.length ? '<button type="button" data-print>In</button>' : '') + (canEdit ? '<button type="button" class="primary" data-edit>' + 'Sửa hướng dẫn' + '</button>' : '') + '</div></div>' +
+      (admin && !saved ? '<p class="note warn no-print">Đây là bản mẫu, sinh viên chưa thấy. Chỗ tô vàng là phần khoa cần điền. Bấm “Sửa hướng dẫn” rồi lưu thì sinh viên mới xem được.</p>' : '') +
       (items.map(s => '<section class="panel guide-item"><h3>' + c.esc(s.title) + '</h3>' + text(c, s.body, admin) + '</section>').join('') ||
         '<p class="panel">Khoa chưa đăng hướng dẫn.</p>') + '</div>';
     const root = c.el.querySelector('#guide');

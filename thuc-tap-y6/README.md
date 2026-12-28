@@ -8,7 +8,7 @@
 4. Chuyển riêng mã và mật khẩu tạm cho từng em. Đổi mật khẩu khi đăng nhập lần đầu. Kết quả tạo chỉ hiển thị đến khi đóng hộp thoại. Nếu bị gián đoạn, kiểm tra danh sách trước khi thử lại. Đặt lại mật khẩu hoặc khóa tài khoản ở **Quản lý tài khoản**.
 5. Tại **Lịch học và trực**, bấm từng ô để ghi. Hàng **Lịch học** chọn trình bệnh án, trình chuyên đề hoặc thi. Hàng **Trực đêm** gõ tên sinh viên, mỗi dòng một người. Ngày thường để trống nghĩa là thực tập tại khoa từ 7g đến 16g. Chỉ quản trị viên sửa được, bác sĩ và sinh viên trong đợt chỉ xem. Bảng này tách khỏi điểm danh. Ca đã lập từ bản trước vẫn mở được ở cuối trang lịch.
 6. Tại **Sổ chỉ tiêu**, bấm **Tạo chỉ tiêu**, gõ tên và số lượng cho từng chỉ tiêu. Lần lưu gần nhất được ghi nhớ, đợt mới tự lấy lại các chỉ tiêu đang hiện.
-7. Tại **Hướng dẫn**, bấm **Soạn từ mẫu này**, điền các chỗ tô vàng rồi lưu. Sinh viên chỉ thấy sau khi đã lưu. Nội dung dùng chung cho mọi đợt.
+7. Tại **Hướng dẫn**, bấm **Sửa hướng dẫn**, điền các chỗ tô vàng rồi lưu. Sinh viên chỉ thấy sau khi đã lưu. Nội dung dùng chung cho mọi đợt.
 
 ## Thiết lập và dùng lại cấu hình
 

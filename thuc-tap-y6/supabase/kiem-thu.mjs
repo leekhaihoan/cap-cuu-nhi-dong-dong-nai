@@ -364,6 +364,7 @@ try {
  await rpc(admin,'remove',{dot:later,uid:sv4});
  await copied(admin,'targets',{targets:{},diseases:[...goals.slice(0,-1),{...goals.at(-1),active:false}]});
  await copied(admin,'close');
+ await copied(admin,'guide',{guide:[{title:'Sửa sau',body:'b'}]});must((await copied(admin,'get')).guide[0].title,'Sửa sau');
  await deny(sign(sv4),/quyền/);await deny(copied(admin,'unsign',{id:first.id}),/chốt/);must((await copied(admin,'signatures',{sv:sv4})).length,3);
  await deny(copied(admin,'update_term',oldTerm),/chốt/);
  await deny(copied(admin,'targets',{targets:{kham:9}}),/chốt/);
