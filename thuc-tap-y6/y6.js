@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const app = $('y6'), view = $('page'), menu = $('tabs');
-  const tabs = {home:'Ca hôm nay', schedule:'Lịch học và trực', attendance:'Điểm danh', log:'Nhật ký khám', targets:'Sổ chỉ tiêu', members:'Thành viên'};
+  const tabs = {home:'Ngày hôm nay', schedule:'Lịch học và trực', attendance:'Điểm danh', log:'Nhật ký khám', targets:'Sổ chỉ tiêu', members:'Thành viên'};
   const who = {admin:'Điều phối', bs:'Bác sĩ hướng dẫn', sv:'Sinh viên'};
   const today = () => new Date(Date.now()+7*3600000).toISOString().slice(0,10);
   const date = v => String(v).slice(0,10).split('-').reverse().join('/');
@@ -163,7 +163,7 @@
       (prep?nav('members','Thêm sinh viên'):
         (inTerm&&admin?nav('qr','Mở mã QR','','','qr-main')+nav('attendance','Giờ quét'):
           inTerm&&me?nav('attendance',mine?'Xem điểm danh':'Quét mã QR'):nav('schedule','Xem lịch')))+'</div>';
-    const metric=today.length?'<div class="row daily-stats"><span>Có mặt <b>'+confirmed+' / '+total+'</b></span>'+
+    const metric=today.length?'<div class="row daily-stats">'+(me?'':'<span>Có mặt <b>'+confirmed+' / '+total+'</b></span>')+
       (needed?'<span>Lượt khám đạt chỉ tiêu <b>'+approved+' / '+needed+'</b></span>':'')+'</div>':'';
     const people=me?'':'<details class="panel"><summary>Theo dõi '+sv.length+' sinh viên</summary>'+sv.map(m=>{
       const s=Y6So.stats(c,m.uid);
@@ -175,7 +175,7 @@
       return row(p.text||'Trực đêm',date(d)+(p.dem.length?' · Trực đêm '+p.dem.join(', '):''),'');
     }).join('')||'<p class="muted tall">Chưa ghi lịch sắp tới.</p>';
     const extra=tasks.length>4?'<details class="more"><summary>Xem thêm '+(tasks.length-4)+' mục</summary>'+tasks.slice(4).join('')+'</details>':'';
-    c.el.innerHTML='<div class="between"><div><h2>Ca hôm nay</h2><div class="muted">'+date(c.today)+' · Giờ Việt Nam</div></div>'+
+    c.el.innerHTML='<div class="between"><div><h2>Ngày hôm nay</h2><div class="muted">'+date(c.today)+' · Giờ Việt Nam</div></div>'+
       '<span class="pill good">'+(me?'Nhóm '+esc(sv[0]?.nhom)+' · Tổ '+esc(sv[0]?.to):sv.length+' sinh viên')+'</span></div>'+
       '<div class="shift-hero row">'+banner+'</div>'+metric+
       '<div class="grid2 dash-panels">'+panel(me?'Việc cần làm':'Nhật ký và điểm danh',tasks.slice(0,4).join('')+extra||'<p class="muted tall">Không có việc chờ xử lý.</p>',tasks.length?'<span class="pill warn">'+tasks.length+' cần xem</span>':'')+

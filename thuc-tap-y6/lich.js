@@ -11,7 +11,7 @@
   // Điện thoại chỉ đủ chỗ cho tên gọi. Bấm vào ô để xem đủ họ tên.
   const short=t=>{const w=t.split(/\s+/);return w.length>2&&!/\d/.test(t)?w[w.length-1]:t;};
   const oldLabel=x=>x.loai==='sang'?'Khám sáng':'Trực học';
-  // Nội dung của một ngày, dùng chung với trang Ca hôm nay.
+  // Nội dung của một ngày, dùng chung với trang Ngày hôm nay.
   function plan(c,d){
     const get=hang=>(Array.isArray(c.calendar)?c.calendar:[]).find(x=>x.ngay===d&&x.hang===hang)?.noi_dung||'';
     const hoc=get('hoc'),inTerm=between(d,c.dot.tu,c.dot.den);

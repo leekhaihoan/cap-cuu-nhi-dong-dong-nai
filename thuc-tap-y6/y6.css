@@ -86,7 +86,7 @@ body{--ink:#183747;--sea:#096b63;--ice:#ecf7f3;--line:#d9e4e5;--sub:#526976;back
 #y6 .dash-row:nth-child(odd) .avatar{background:#eef1ff;color:#45569a}
 #y6 .dash-panels{align-items:start}
 #y6 .dash-panels h3{letter-spacing:-.02em}
-#y6 .dash-panels button.small{color:var(--sea);border-color:transparent;padding:7px 9px}
+#y6 .dash-panels button.small:not(.primary){color:var(--sea);border-color:transparent;padding:7px 9px}
 #y6 .daily-stats{font-size:14px;color:var(--sub);gap:8px 18px}
 #y6 .daily-stats b{color:var(--ink)}
 #y6 .more{margin-top:12px}

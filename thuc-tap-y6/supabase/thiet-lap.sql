@@ -208,7 +208,7 @@ begin
       'shifts',coalesce((select jsonb_agg(jsonb_build_object('id',h.id,'ngay',h.ngay,'loai',h.loai,
         'tu',to_char(h.tu,'HH24:MI'),'den',to_char(h.den,'HH24:MI'),'bs',h.bs,
         'sv',case when r='sv' then array[me] else h.sv end,'huy',h.huy,'chung',h.chung) order by h.ngay,h.tu,h.id) from access_ca h),'[]'),
-      'attendance',coalesce((select jsonb_agg(to_jsonb(b)) from dd b join access_ca h on h.id=b.shift
+      'attendance',coalesce((select jsonb_agg(case when r='sv' then to_jsonb(b)-'reason' else to_jsonb(b) end) from dd b join access_ca h on h.id=b.shift
         where r<>'sv' or b.sv=me),'[]'),
       'logs',coalesce((select jsonb_agg(to_jsonb(b)-'request_id' order by b.created_at,b.id) from so b join access_ca h on h.id=b.shift
         where r<>'sv' or b.sv=me),'[]'),
@@ -446,12 +446,8 @@ begin
       if u is null or not u=any(c.sv) or stat is null or stat not in ('present','late','absent','excused') then
         raise exception 'Sai người hoặc trạng thái điểm danh.'; end if;
       select to_jsonb(b) into oldrow from dd b where shift=sid and sv=u;
-      if (oldrow->>'status' is distinct from 'scanned' and why!~'[^[:space:]]') or length(why)>200 then
-        raise exception 'Cần lý do khi xác nhận thủ công hoặc đổi kết quả (tối đa 200 ký tự).'; end if;
-      if why not in ('','Lỗi mạng, đã đối chiếu tại chỗ','Lỗi thiết bị, đã đối chiếu tại chỗ',
-         'Đã xác nhận tại buổi học','Đã đối chiếu sổ điểm danh','Đi muộn đã xác minh',
-         'Vắng sau khi đối chiếu','Đã duyệt nghỉ phép','Điều chỉnh sau đối soát') then
-        raise exception 'Chọn lý do điểm danh có sẵn trong danh sách.'; end if;
+      -- Lý do do người hướng dẫn tự ghi, có thể để trống.
+      if length(why)>200 then raise exception 'Lý do tối đa 200 ký tự.'; end if;
       if stat in ('absent','excused') and exists(select 1 from so where shift=sid and sv=u and status='approved') then
         raise exception 'Đã duyệt sổ cho buổi này, không thể ghi vắng.'; end if;
       insert into dd as b(shift,sv,status,reason) values(sid,u,stat,why)

@@ -6,12 +6,6 @@
     scanned: 'Đã quét', present: 'Có mặt', late: 'Đi muộn',
     absent: 'Vắng', excused: 'Vắng có phép'
   };
-  const reasons = [
-    'Lỗi mạng, đã đối chiếu tại chỗ', 'Lỗi thiết bị, đã đối chiếu tại chỗ',
-    'Đã xác nhận tại buổi học', 'Đã đối chiếu sổ điểm danh',
-    'Đi muộn đã xác minh', 'Vắng sau khi đối chiếu', 'Đã duyệt nghỉ phép',
-    'Điều chỉnh sau đối soát'
-  ];
   let dispose = null, last = {};
   function cleanup() {
     if (dispose) dispose();
@@ -66,7 +60,6 @@
     function attendee(user) {
       const a = record(shift, user);
       const edit = !student && !dot.dong && isCurrent(user);
-      const required = !a || a.status !== 'scanned';
       const initial = !a ? '' : a.status === 'scanned' ? 'present' : a.status;
       return '<div class="list-row">' + time(a) + '<div class="grow"><b>' + esc(name(user)) + '</b>' +
         (a && a.reason ? '<div class="muted">' + esc(a.reason) + '</div>' : '') + '</div>' + badge(a) +
@@ -74,9 +67,8 @@
         (edit ? '<form class="note stack" data-person="' + esc(user) + '" hidden><div class="grid2">' +
           '<label>Kết quả<select name="status" required>' + opt('', 'Chọn kết quả', !initial) +
           Object.keys(labels).filter(k => k !== 'scanned').map(k => opt(k, labels[k], k === initial)).join('') +
-          '</select></label><label>Lý do' + (required ? ' (bắt buộc)' : '') + '<select name="reason"' + (required ? ' required' : '') + '>' +
-          opt('', required ? 'Chọn lý do' : 'Đã đối chiếu mã', true) + reasons.map(r => opt(r, r)).join('') +
-          '</select></label></div><div class="row"><button class="primary" type="submit">Lưu kết quả</button>' +
+          '</select></label><label>Lý do<input name="reason" maxlength="200" autocomplete="off" placeholder="Có thể để trống" value="' + esc(a && a.reason || '') + '"></label></div>' +
+          '<div class="row"><button class="primary" type="submit">Lưu kết quả</button>' +
           '<button type="button" data-cancel>Hủy</button></div></form>' : '');
     }
     // Em quét sớm đứng trước, em chưa quét ở cuối danh sách.
@@ -99,7 +91,7 @@
     }
     const editQR = inTerm && (admin || (student && !my));
     el.innerHTML = '<div class="stack"><section class="panel stack"><div class="row between"><h2>Điểm danh buổi sáng</h2>' +
-      '<button type="button" class="small" id="qr-load">Cập nhật danh sách</button></div><div class="muted">' + esc(day(today)) + '</div>' +
+      '<button type="button" class="small" id="qr-load">' + (student ? 'Cập nhật' : 'Cập nhật danh sách') + '</button></div><div class="muted">' + esc(day(today)) + '</div>' +
       (!inTerm ? '<p class="muted">' + (dot.dong ? 'Đợt đã khóa.' : 'Hôm nay nằm ngoài đợt thực tập.') + '</p>' :
         admin ? adminTools : student ? studentTools : '<p class="muted">Quản trị viên mở mã điểm danh chung cho cả đợt.</p>') +
       '<div id="qr-msg" role="status" hidden></div></section>' +
@@ -174,7 +166,7 @@
         form.querySelector('[data-cancel]').onclick = toggle;
         form.onsubmit = e => {
           e.preventDefault();
-          send('attend', {shift: shift.id, sv: button.dataset.edit, status: form.elements.status.value, reason: form.elements.reason.value}, 'Đã lưu điểm danh.');
+          send('attend', {shift: shift.id, sv: button.dataset.edit, status: form.elements.status.value, reason: form.elements.reason.value.trim()}, 'Đã lưu điểm danh.');
         };
       });
     }

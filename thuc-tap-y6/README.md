@@ -18,7 +18,7 @@
 
 ## Trong đợt
 
-- Mỗi sáng quản trị viên bấm **Mở mã QR**, sinh viên quét bằng màn hình điểm danh của chính mình. Một mã chung cho cả đợt, không cần xếp ca. Mã thay mỗi 20 giây, mã vừa thay còn nhận thêm 10 giây khi mạng chậm. Có thể nhập mã khi không dùng được camera. Em quét được ghi có mặt kèm giờ quét. Với em không quét được, bấm **Sửa** và chọn lý do. Nhật ký khám trong ngày gắn với buổi điểm danh này, ngày không mở mã thì chưa ghi được nhật ký.
+- Mỗi sáng quản trị viên bấm **Mở mã QR**, sinh viên quét bằng màn hình điểm danh của chính mình. Một mã chung cho cả đợt, không cần xếp ca. Mã thay mỗi 20 giây, mã vừa thay còn nhận thêm 10 giây khi mạng chậm. Có thể nhập mã khi không dùng được camera. Em quét được ghi có mặt kèm giờ quét. Với em không quét được, bấm **Sửa**, chọn kết quả và ghi lý do nếu cần. Sinh viên không thấy lý do. Nhật ký khám trong ngày gắn với buổi điểm danh này, ngày không mở mã thì chưa ghi được nhật ký.
 - Mỗi sinh viên chỉ ghi lượt khám mình thực hiện với giám sát. Chọn đúng buổi, hoạt động, hình thức và chủ đề. Nếu thiếu ca, báo lý do và trao đổi với bác sĩ. Không nhập hồ sơ, ảnh, tên, số giường hoặc mã bệnh nhi. Không gửi báo động cấp cứu qua nhật ký.
 - Bác sĩ xem từng mục, duyệt hoặc trả lại để bổ sung. Sinh viên chỉ sửa được mục được trả lại. Bấm **Cập nhật** để nhận thay đổi từ máy khác. Sổ tách hoạt động quan sát và mô phỏng. Bác sĩ chỉ xem phần liên quan ca mình hướng dẫn. Quản trị viên xem toàn đợt.
 - Trước khi **Khóa sổ**, hoàn tất duyệt, đối soát và bố trí bù. Sau khi khóa, người học và người hướng dẫn không còn xem được đợt đó. Quản trị viên chỉ đọc. Dữ liệu và lịch sử thao tác được giữ lại, đơn vị quản lý cần thực hiện chính sách lưu trữ và xóa theo thời hạn được duyệt.

@@ -127,11 +127,11 @@ try {
  await deny(run(sv,'attend',{shift,sv,status:'present'}));
  await deny(mark(sv3,'present',net));
  await mark(sv,'present');
- await deny(mark(sv,'late'));
  await mark(sv,'late',net);
- await deny(mark(sv2,'present'));
- await deny(mark(sv2,'present',' '));
- await deny(mark(sv2,'present','other'));
+ await mark(sv2,'present');
+ await deny(mark(sv2,'present','a'.repeat(201)),/200/);
+ await mark(sv2,'late','  Kẹt xe  ');
+ must((await get(bs)).attendance.find(x=>x.sv===sv2).reason,'Kẹt xe');must('reason' in (await get(sv2)).attendance[0],false);
  await mark(sv2,'excused',net);
  await deny(scan(sv2,t4.code));
  must((await get(sv)).attendance[0].status,'late');

@@ -7,7 +7,7 @@ Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục
 
 - Lịch học và trực của Y6 còn hai hàng **Lịch học** và **Trực đêm**, bảy cột từ thứ Hai đến Chủ nhật. Quản trị viên bấm vào ô để chọn trình bệnh án, trình chuyên đề, thi, hoặc gõ tên sinh viên trực. Người khác chỉ xem.
 - Thêm ghi chú giờ thực tập mặc định tại khoa. Bỏ lọc loại ca, xếp nhanh và thêm ca. Ca điểm danh đã lập được giữ nguyên.
-- Điểm danh buổi sáng bằng một mã QR chung mỗi ngày, không cần xếp ca. Mã đổi sau 20 giây. Quản trị viên xem giờ quét của từng em theo ngày.
+- Điểm danh buổi sáng bằng một mã QR chung mỗi ngày, không cần xếp ca. Mã đổi sau 20 giây. Quản trị viên xem giờ quét của từng em theo ngày. Lý do khi sửa điểm danh tự gõ, không bắt buộc. Trang Ca hôm nay đổi tên thành Ngày hôm nay.
 - Nâng cấp máy chủ bằng `thuc-tap-y6/supabase/thiet-lap.sql` trước khi đưa trang lên.
 
 ## 2.5 – 28/12/2026
