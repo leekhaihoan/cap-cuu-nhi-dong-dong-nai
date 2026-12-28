@@ -24,21 +24,8 @@
 #so .so-amount {display:block;padding:12px 2px;background:#f1f4f6;color:#495e68;font-weight:600;border-radius:8px;font-variant-numeric:tabular-nums}
 #so .goal-done {color:#09624a;background:#dcf4e9}
 #so .goal-start {color:#84460b;background:#fcf0df}
-#so #soRounds:empty {display:none}
-#so .so-round {border-top:4px solid var(--sea)}
-#so .so-round-content {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:20px}
-#so .so-round-content>div:first-child {padding:16px;background:#f2f7f7;border-radius:13px}
-#so .so-face {display:inline-grid;place-items:center;width:46px;height:46px;flex:none;background:#d9eeea;color:var(--sea);font-weight:700;font-size:17px;border-radius:50%}
-#so .so-round progress {accent-color:var(--sea);height:7px;min-width:0;max-width:100%;border:none;border-radius:7px;font-size:0}
-#so .so-actions {display:flex;align-items:center;gap:8px}
-#so .so-actions button {flex:1 1 0;min-height:48px;padding:8px}
-#so .so-actions button.primary {flex-grow:1.15}
-#so .soReview select {text-overflow:ellipsis}
-#so .so-round .row:empty {display:none}
-#so :is(#soRounds,#soDetails,#soDiseaseForm) {scroll-margin-top:12px}
+#so :is(#soDetails,#soDiseaseForm) {scroll-margin-top:12px}
 @media(max-width:740px) {
-  #so .so-round-content {grid-template-columns:minmax(0,1fr);gap:12px}
-  #so .so-round-content>div:first-child {padding:12px;gap:10px}
   #so .so-disease-field {grid-template-columns:minmax(0,1fr) 100px;gap:6px 10px}
   #so .so-disease-field label:first-child {grid-column:1/-1}
   #so .so-disease-field label:has(input[type=checkbox]) {justify-content:center}
@@ -54,13 +41,52 @@
   #so .so-diseases {padding:12px}
   #so .so-pages {margin-left:auto}
   #so .so-groups button {padding:7px}
-  #so .so-pages button, #so .so-round button, #so .so-groups button {min-height:44px}
+  #so .so-pages button, #so .so-groups button {min-height:44px}
   #so .so-amount {font-size:13px}
   #so .so-amount span {display:block}
 }
 @media print {
-  #so #soDiseaseForm, #so .so-pages, #so .so-groups, #so .soReview {display:none!important}
+  #so #soDiseaseForm, #so .so-pages, #so .so-groups{display:none!important}
   #so .so-matrix th button {display:block!important;background:white;color:var(--ink);box-shadow:none}
 }
 #so .so-close {justify-content:flex-end}
 #so .so-matrix thead th {overflow-wrap:anywhere}
+/* Danh sách chỉ tiêu và bảng ký trên máy của sinh viên */
+#so .so-goal {flex-wrap:nowrap}
+#so .so-goal .grow {flex-basis:0}
+#so .so-goal button {flex:none}
+#so .so-goal b.done {color:#09624a}
+#so .sign-box {position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:14px;background:white;color:var(--ink)}
+#so .sign-box[open] {display:flex;flex-direction:column;gap:10px}
+#so .sign-box h2 {outline:none}
+#so .sign-picks {display:flex;gap:6px;overflow-x:auto}
+#so .sign-picks button {flex:none}
+#so .sign-pad {position:relative;flex:1 1 0;min-height:150px;border:2px dashed #8fb3b0;border-radius:14px;background:#fcfefd;overflow:hidden}
+#so .sign-pad canvas {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#so .sign-pad span {position:absolute;inset:auto 0 14px;text-align:center;color:#8a9ca3;pointer-events:none}
+#so .sign-actions {display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px}
+#so .sign-actions button {min-height:50px;padding:8px 4px}
+/* Tờ A4 cho quản trị viên */
+#so .a4-wrap {overflow:hidden}
+#so .a4-sheet {--k:1;width:210mm;min-height:297mm;margin:0 auto;padding:14mm 13mm;background:white;color:#111;box-shadow:0 2px 14px #16374733;font:calc(14px*var(--k))/1.35 "Segoe UI",Arial,sans-serif}
+#so .a4-sheet header {display:flex;justify-content:space-between;font-size:.9em;font-weight:600}
+#so .a4-sheet h2 {text-align:center;font-size:1.55em;margin:.9em 0 .6em}
+#so .a4-sheet .a4-info {display:grid;grid-template-columns:3fr 2fr;gap:.25em 1.5em;margin-bottom:.9em}
+#so .a4-sheet table {font-size:1em;table-layout:fixed}
+#so .a4-sheet :is(th,td) {border:1px solid #777;padding:.45em .5em;background:none;vertical-align:middle}
+#so .a4-sheet th {text-align:center;font-size:.95em}
+#so .a4-sheet td:nth-child(odd) {text-align:center}
+#so .a4-sheet td:last-child {text-align:left}
+#so .a4-sheet tr {break-inside:avoid}
+#so .a4-sigs {display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(27mm*var(--k)),1fr));gap:.3em}
+#so .a4-sheet button.sig {display:block;min-height:0;padding:1px;border:1px solid transparent;border-radius:4px;background:none;font-size:.68em;font-weight:400;line-height:1.25;color:#333;text-align:center}
+#so .a4-sheet button.sig:hover {border-color:var(--sea)}
+#so .sig svg {display:block;width:100%;height:calc(11mm*var(--k))}
+#so .sig-path {fill:none;stroke:#12307c;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#so .sig-big svg {width:100%;height:min(45vh,260px);border:1px solid var(--line);border-radius:10px}
+#so .sig-big .sig-path {stroke-width:3px}
+@media print {
+  body:has(.a4-sheet) :is(#y6>:not(#page),#so .a4-tools) {display:none!important}
+  #so .a4-sheet {zoom:1!important;min-height:0;box-shadow:none}
+  #so .a4-sheet button.sig {display:block!important}
+}

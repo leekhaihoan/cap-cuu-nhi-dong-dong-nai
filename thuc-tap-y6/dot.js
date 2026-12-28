@@ -1,7 +1,7 @@
 /* Các tác vụ quản trị đợt. Dữ liệu chỉ thay đổi sau khi máy chủ xác nhận. */
 (function(){
   'use strict';
-  const copyNotice='<p class="muted">Mẫu giữ thời lượng, chỉ tiêu và phân công nhóm, tổ của bác sĩ. Sinh viên, lịch cụ thể, điểm danh và nhật ký của đợt trước không đi kèm.</p>';
+  const copyNotice='<p class="muted">Mẫu giữ thời lượng, chỉ tiêu và phân công nhóm, tổ của bác sĩ. Sinh viên, lịch cụ thể, điểm danh và chữ ký của đợt trước không đi kèm.</p>';
   function details(dot){
     return '<label>Tên đợt<input name="ten" maxlength="120" placeholder="HIU · Y6 · Đợt 1" required></label>'+
       '<div class="grid2"><label>Ngày bắt đầu<input type="date" name="tu" required></label>'+

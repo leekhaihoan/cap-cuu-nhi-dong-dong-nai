@@ -66,7 +66,7 @@
         '<div class="list-row"><div class="grow"><div class="time">'+dateLabel(x.ngay)+' · '+x.tu+' – '+x.den+' · '+oldLabel(x)+'</div><b>'+c.esc(c.name(x.bs))+'</b>'+
         (c.role==='sv'?'':'<div class="muted">'+c.esc(x.sv.map(id=>c.name(id)).join(', '))+'</div>')+'</div><div class="row">'+
         (admin&&!used(x)?'<button class="small danger" data-cancel="'+x.id+'">Hủy ca</button>':'')+
-        '<button class="small" data-dd="'+x.id+'">Điểm danh</button>'+(x.ngay<=c.today?'<button class="small" data-so="'+x.id+'">Nhật ký</button>':'')+'</div></div>').join('')+'</details>';
+        '<button class="small" data-dd="'+x.id+'">Điểm danh</button>'+'</div></div>').join('')+'</details>';
     }
     function calendar(){
       const w=$('week').value;last={dot:c.dot.id,week:w};
@@ -127,10 +127,9 @@
       const a=b.dataset;
       if(a.day)return open(a.day,a.hang);
       if(a.dd)return c.go('attendance',a.dd);
-      if(a.so)return c.go('log',a.so);
       if(a.cancel&&admin)c.run(async()=>{
         const x=c.shifts.find(x=>x.id===a.cancel);
-        if(confirm('Hủy ca '+oldLabel(x)+' ngày '+c.date(x.ngay)+'? Sinh viên sẽ không còn được điểm danh hay ghi sổ cho ca này.')){
+        if(confirm('Hủy ca '+oldLabel(x)+' ngày '+c.date(x.ngay)+'? Sinh viên sẽ không còn được điểm danh cho ca này.')){
           await c.api('shifts',{shifts:[{...x,huy:true}]});await c.refresh('Đã hủy ca học.');
         }
       });

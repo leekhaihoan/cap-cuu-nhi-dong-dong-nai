@@ -9,6 +9,7 @@ Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục
 - Thêm ghi chú giờ thực tập mặc định tại khoa. Bỏ lọc loại ca, xếp nhanh và thêm ca. Ca điểm danh đã lập được giữ nguyên.
 - Điểm danh buổi sáng bằng một mã QR chung mỗi ngày, không cần xếp ca. Mã đổi sau 20 giây. Quản trị viên xem giờ quét của từng em theo ngày. Lý do khi sửa điểm danh tự gõ, không bắt buộc. Trang Ca hôm nay đổi tên thành Ngày hôm nay. Thẻ của sinh viên hiện tên, trạng thái điểm danh và lịch riêng trong ngày.
 - Sổ chỉ tiêu do quản trị viên tự đặt tên và số lượng, không còn chỉ tiêu có sẵn. Bỏ mục điều chỉnh chỉ tiêu của đợt và đối chiếu từng sáng. Bảy mặt bệnh đặt sẵn bị gỡ ở đợt chưa có nhật ký.
+- Bác sĩ hoặc điều dưỡng ký xác nhận từng chỉ tiêu ngay trên điện thoại của sinh viên. Quản trị viên xem, in cả sổ trên tờ A4 kèm chữ ký và hủy được chữ ký nghi giả. Bỏ tab Nhật ký khám, dữ liệu cũ vẫn giữ và lượt đã duyệt vẫn được tính.
 - Nâng cấp máy chủ bằng `thuc-tap-y6/supabase/thiet-lap.sql` trước khi đưa trang lên.
 
 ## 2.5 – 28/12/2026

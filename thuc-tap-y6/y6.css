@@ -81,9 +81,7 @@ body{--ink:#183747;--sea:#096b63;--ice:#ecf7f3;--line:#d9e4e5;--sub:#526976;back
 #y6 .shift-hero button:hover{background:#fff}
 #y6 .qr-main:before{content:"";width:15px;height:15px;border:2px dashed currentColor;box-shadow:inset 0 0 0 3px #d9f9e9,inset 0 0 0 6px currentColor}
 #y6 .scan-ring{background:radial-gradient(closest-side,#065c56 82%,transparent 84%),conic-gradient(#aaf0c6 var(--pct),#397d79 0);border-radius:50%;width:84px;aspect-ratio:1;display:grid;place-items:center;font-size:19px;font-variant-numeric:tabular-nums}
-#y6 .avatar{display:inline-grid;place-items:center;width:36px;height:36px;background:var(--ice);color:var(--sea);border-radius:50%;font-size:13px;font-weight:700}
 #y6 .dash-row .grow{flex:1 1 110px}
-#y6 .dash-row:nth-child(odd) .avatar{background:#eef1ff;color:#45569a}
 #y6 .dash-panels{align-items:start}
 #y6 .dash-panels h3{letter-spacing:-.02em}
 #y6 .dash-panels button.small:not(.primary){color:var(--sea);border-color:transparent;padding:7px 9px}

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const app = $('y6'), view = $('page'), menu = $('tabs');
-  const tabs = {home:'Ngày hôm nay', schedule:'Lịch học và trực', attendance:'Điểm danh', log:'Nhật ký khám', targets:'Sổ chỉ tiêu', members:'Thành viên'};
+  const tabs = {home:'Ngày hôm nay', schedule:'Lịch học và trực', attendance:'Điểm danh', targets:'Sổ chỉ tiêu', members:'Thành viên'};
   const who = {admin:'Điều phối', bs:'Bác sĩ hướng dẫn', sv:'Sinh viên'};
   const today = () => new Date(Date.now()+7*3600000).toISOString().slice(0,10);
   const date = v => String(v).slice(0,10).split('-').reverse().join('/');
@@ -107,7 +107,7 @@
       if(tab==='home')home(ctx);
       if(tab==='schedule')Y6Lich.render(ctx);
       if(tab==='attendance')Y6QR.render(ctx);
-      if(tab==='log'||tab==='targets')Y6So.render(ctx,tab);
+      if(tab==='targets')Y6So.render(ctx);
       if(tab==='members')Y6Nhom.render(ctx);
       if(tab==='settings')Y6Dot.setup(ctx);
     }catch(e){notify('Không mở được mục này. Hãy tải lại trang. '+e.message,true);}
@@ -119,10 +119,10 @@
     const today=all.filter(x=>x.ngay===c.today);
     const active=c.members.filter(x=>x.active),sv=active.filter(x=>x.role==='sv');
     const nav=(id,label,shift='',student='',cls='')=>'<button class="small '+cls+'" data-page="'+id+'" data-shift="'+esc(shift)+'" data-user="'+esc(student)+'">'+label+'</button>';
-    const row=(title,sub,btn,lead='')=>'<div class="list-row dash-row">'+lead+'<div class="grow"><b>'+esc(title)+'</b><div class="muted">'+esc(sub)+'</div></div>'+btn+'</div>';
+    const row=(title,sub,btn)=>'<div class="list-row dash-row"><div class="grow"><b>'+esc(title)+'</b><div class="muted">'+esc(sub)+'</div></div>'+btn+'</div>';
     const panel=(t,body,extra='')=>'<section class="panel"><div class="between"><h3>'+t+'</h3>'+extra+'</div>'+body+'</section>';
     const kind=x=>x.loai==='sang'?'Khám sáng':'Trực học';
-    const tasks=[],pending=new Map();
+    const tasks=[];
     let confirmed=0,total=0;
     const att=x=>c.attendance.filter(r=>r.shift===x.id&&x.sv.includes(r.sv));
     const todo=x=>x.sv.length-att(x).filter(r=>r.status!=='scanned').length;
@@ -130,16 +130,6 @@
       const a=att(x);
       confirmed+=a.filter(r=>['late','present'].includes(r.status)).length;total+=x.sv.length;
       if(!me&&open&&!x.chung&&todo(x)>0)tasks.push(row(kind(x)+' · '+x.tu,todo(x)+' lượt chưa chốt',nav('attendance','Đối chiếu',x.id)));
-    }
-    if(open)for(const r of c.logs.filter(r=>r.status===(me?'revise':'pending'))){
-      const k=r.shift+r.sv;
-      if(!pending.has(k))pending.set(k,{...r,count:0});
-      pending.get(k).count++;
-    }
-    for(const r of pending.values()){
-      const x=all.find(j=>j.id===r.shift);if(!x)continue;
-      const initials=c.name(r.sv).trim().split(/\s+/).slice(-2).map(n=>n.charAt(0)).join('');
-      tasks.push(row(me?'Cần bổ sung':c.name(r.sv),date(x.ngay)+' · '+r.count+(me?' mục cần sửa':' mục chờ duyệt'),nav('log',me?'Bổ sung':'Xem ›',r.shift,r.sv),me?'':'<span class="avatar" aria-hidden="true">'+esc(initials)+'</span>'));
     }
     const inTerm=open&&c.today>=c.dot.tu&&c.today<=c.dot.den,prep=open&&admin&&!sv.length;
     const now=Y6Lich.plan(c,c.today),daily=today.find(x=>x.chung);
@@ -178,7 +168,7 @@
     c.el.innerHTML='<div class="between"><div><h2>Ngày hôm nay</h2><div class="muted">'+date(c.today)+' · Giờ Việt Nam</div></div>'+
       '<span class="pill good">'+(me?'Nhóm '+esc(sv[0]?.nhom)+' · Tổ '+esc(sv[0]?.to):sv.length+' sinh viên')+'</span></div>'+
       '<div class="shift-hero row">'+(me&&open?myCard():banner)+'</div>'+metric+
-      '<div class="grid2 dash-panels">'+panel(me?'Việc cần làm':'Nhật ký và điểm danh',tasks.slice(0,4).join('')+extra||'<p class="muted tall">Không có việc chờ xử lý.</p>',tasks.length?'<span class="pill warn">'+tasks.length+' cần xem</span>':'')+
+      '<div class="'+(tasks.length?'grid2':'stack')+' dash-panels">'+(tasks.length?panel('Điểm danh cần chốt',tasks.slice(0,4).join('')+extra,'<span class="pill warn">'+tasks.length+' cần xem</span>'):'')+
       panel('Sắp tới',right,nav('schedule','Cả tuần'))+'</div>'+people+
       '<p class="muted">Chỉ khám khi được đồng ý và có giám sát. Không ghi thông tin định danh bệnh nhi.</p>';
     c.el.onclick=e=>{

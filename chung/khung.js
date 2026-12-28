@@ -19,7 +19,7 @@ var CONG_CU = [
     mo: 'Đọc bảng chấm công (PDF), cộng giờ theo ký hiệu từng ngày (quy tắc sửa được) và điền vào bảng thống kê (Excel) theo công văn 9072/BYT-TCCB; giữ nguyên công thức của bảng. Cần tài khoản được cấp quyền.',
     hinh: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-1 3h2v5.4l3.6 2.1-1 1.7L11 13.6z"/>'},
   {id: 'thuc-tap-y6', ten: 'Thực tập Y6', duong: 'thuc-tap-y6/',
-    mo: 'Lịch học và trực, điểm danh QR, nhật ký khám và sổ chỉ tiêu.',
+    mo: 'Lịch học và trực, điểm danh QR và sổ chỉ tiêu có chữ ký.',
     hinh: '<path d="M1 8l11-5 11 5-11 5L1 8zm4 4 7 3 7-3v5q-7 6-14 0zm16-1 2-1v8h-2z"/>'},
   {id: 'tai-khoan', ten: 'Quản lý tài khoản', duong: 'tai-khoan/',
     mo: 'Tạo tài khoản, đặt lại mật khẩu và phân quyền sử dụng từng công cụ.',

@@ -58,7 +58,7 @@
     const students=c.members.filter(m=>m.role==='sv'),staff=c.members.filter(m=>m.role==='bs');
     const member=(m,i)=>{
       const learned=x=>[...c.attendance,...c.logs].some(r=>r.shift===x.id&&r.sv===m.uid);
-      const used=c.shifts.some(x=>!x.huy&&(x.bs===m.uid||x.sv.includes(m.uid))&&(!x.chung||learned(x)));
+      const used=(c.signs||[]).some(r=>r.sv===m.uid)||c.shifts.some(x=>!x.huy&&(x.bs===m.uid||x.sv.includes(m.uid))&&(!x.chung||learned(x)));
       return '<div class="list-row"><div class="grow"><b>'+esc(m.ten)+'</b> · '+esc(m.ma)+
         '<div class="muted">'+(m.role==='sv'?'Nhóm '+esc(m.nhom)+' · Tổ '+m.to:
           esc([(m.nhoms||[m.nhom]).filter(Boolean).length?'Nhóm '+(m.nhoms||[m.nhom]).join(', '):'',m.tos?.length?'Tổ '+m.tos.join(', '):''].filter(Boolean).join(' · ')||'Theo từng ca'))+

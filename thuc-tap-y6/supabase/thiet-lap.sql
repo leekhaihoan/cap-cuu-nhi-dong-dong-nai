@@ -85,7 +85,29 @@ create table if not exists y6_kho.so (
   created_at timestamptz not null default clock_timestamp(),
   unique(shift,sv,request_id)
 );
--- Bỏ bảy mặt bệnh đặt sẵn của bản 2.4 ở đợt chưa ai sửa và chưa có nhật ký.
+create unique index if not exists so_mot_lan on y6_kho.so(shift,sv,key) where key in ('short','giao','mp','cex');
+-- 2.6. Bảng lịch chung của đợt, mỗi ngày một ô lịch học và một ô trực đêm. Tách khỏi ca điểm danh.
+create table if not exists y6_kho.lich (
+  dot uuid references y6_kho.dot, ngay date, hang text check(hang in ('hoc','dem')),
+  noi_dung text not null check(length(noi_dung) between 1 and 1000),
+  primary key(dot,ngay,hang),
+  check(hang<>'hoc' or noi_dung in ('benh_an','chuyen_de','thi'))
+);
+-- 2.6. Chữ ký xác nhận từng lượt chỉ tiêu, người hướng dẫn ký ngay trên máy của sinh viên.
+-- net là các nét, mỗi nét gồm x,y nối tiếp trong khung 0–1000. Chỉ quản trị viên đọc được nét ký.
+create table if not exists y6_kho.chu_ky (
+  id uuid primary key default gen_random_uuid(), dot uuid not null references y6_kho.dot,
+  sv uuid not null, topic text not null, nguoi text not null check(length(nguoi) between 2 and 80),
+  net jsonb not null, luc timestamptz not null default clock_timestamp(),
+  huy boolean not null default false, request_id uuid not null,
+  unique(sv,request_id)
+);
+create index if not exists chu_ky_dot on y6_kho.chu_ky(dot,sv);
+create table if not exists y6_kho.vet (
+  luc timestamptz not null default clock_timestamp(), boi uuid not null, dot uuid not null,
+  viec text not null, muc uuid, sv uuid, truoc jsonb, sau jsonb
+);
+-- Bỏ bảy mặt bệnh đặt sẵn của bản 2.4 ở đợt chưa ai sửa và chưa có nhật ký hay chữ ký.
 do $$ declare cu jsonb := '[
   {"id":"hohap","name":"Hô hấp","target":0,"active":true},
   {"id":"tuanhoan","name":"Tuần hoàn","target":0,"active":true},
@@ -97,21 +119,10 @@ do $$ declare cu jsonb := '[
 ]';
 begin
   update y6_kho.dot d set diseases='[]' where d.diseases=cu and not d.dong
-    and not exists(select 1 from y6_kho.so b join y6_kho.ca h on h.id=b.shift where h.dot=d.id);
+    and not exists(select 1 from y6_kho.so b join y6_kho.ca h on h.id=b.shift where h.dot=d.id)
+    and not exists(select 1 from y6_kho.chu_ky b where b.dot=d.id);
   update y6_kho.mau set diseases='[]' where diseases=cu;
 end $$;
-create unique index if not exists so_mot_lan on y6_kho.so(shift,sv,key) where key in ('short','giao','mp','cex');
--- 2.6. Bảng lịch chung của đợt, mỗi ngày một ô lịch học và một ô trực đêm. Tách khỏi ca điểm danh.
-create table if not exists y6_kho.lich (
-  dot uuid references y6_kho.dot, ngay date, hang text check(hang in ('hoc','dem')),
-  noi_dung text not null check(length(noi_dung) between 1 and 1000),
-  primary key(dot,ngay,hang),
-  check(hang<>'hoc' or noi_dung in ('benh_an','chuyen_de','thi'))
-);
-create table if not exists y6_kho.vet (
-  luc timestamptz not null default clock_timestamp(), boi uuid not null, dot uuid not null,
-  viec text not null, muc uuid, sv uuid, truoc jsonb, sau jsonb
-);
 alter table y6_kho.dot enable row level security;
 alter table y6_kho.mau enable row level security;
 alter table y6_kho.tv enable row level security;
@@ -121,6 +132,7 @@ alter table y6_kho.dd enable row level security;
 alter table y6_kho.so enable row level security;
 alter table y6_kho.vet enable row level security;
 alter table y6_kho.lich enable row level security;
+alter table y6_kho.chu_ky enable row level security;
 revoke all on all tables in schema y6_kho from public,anon,authenticated;
 
 -- Khóa theo đợt cho mỗi lần ghi: kiểm tra quyền, mã QR, phiên bản và lưu vết cùng một giao dịch.
@@ -145,7 +157,7 @@ begin
       from dot b left join tv t on t.dot=b.id and t.uid=me
       where qt or (t.uid is not null and not b.dong and b.den>=current_date));
   end if;
-  if a in ('create','update_term','save_template','templates','close','member','remove','targets','shifts','calendar') and not qt then
+  if a in ('create','update_term','save_template','templates','close','member','remove','targets','shifts','calendar','signatures','unsign') and not qt then
     raise exception 'Chỉ quản trị viên mới được thực hiện thao tác này.';
   end if;
   if a='templates' then
@@ -223,7 +235,15 @@ begin
         where r<>'sv' or b.sv=me),'[]'),
       'calendar',coalesce((select jsonb_agg(jsonb_build_object('ngay',i.ngay,'hang',i.hang,'noi_dung',i.noi_dung)
         order by i.ngay,i.hang) from lich i where i.dot=k),'[]'),
+      'signs',coalesce((select jsonb_agg(jsonb_build_object('id',b.id,'sv',b.sv,'topic',b.topic,'nguoi',b.nguoi,'luc',b.luc)
+        order by b.luc,b.id) from chu_ky b where b.dot=k and not b.huy
+        and (qt or b.sv=me or exists(select 1 from access_ca h where b.sv=any(h.sv)))),'[]'),
       'targets',d.targets,'diseases',d.diseases));
+  end if;
+  -- Nét ký chỉ trả cho quản trị viên, để sinh viên không lấy lại chữ ký của bác sĩ.
+  if a='signatures' then
+    return (select coalesce(jsonb_agg(jsonb_build_object('id',b.id,'topic',b.topic,'nguoi',b.nguoi,'luc',b.luc,'net',b.net)
+      order by b.luc,b.id),'[]') from chu_ky b where b.dot=k and b.sv=(p->>'sv')::uuid and not b.huy);
   end if;
   -- Đọc cấu hình để lưu mẫu vẫn được phép sau khóa sổ. Không ghi lại vào đợt.
   if a='save_template' then
@@ -286,6 +306,9 @@ begin
       if exists(select 1 from so b join ca h on h.id=b.shift where h.dot=k and b.key<>'short'
           and not exists (select 1 from jsonb_array_elements(topics) j where j->>'id'=b.topic)) then
         raise exception 'Chỉ tiêu đã có nhật ký, hãy ẩn thay vì xóa.'; end if;
+      if exists(select 1 from chu_ky b where b.dot=k and not b.huy
+          and not exists (select 1 from jsonb_array_elements(topics) j where j->>'id'=b.topic)) then
+        raise exception 'Chỉ tiêu đã có chữ ký, hãy ẩn thay vì xóa.'; end if;
     end if;
     oldrow:=jsonb_build_object('targets',d.targets,'diseases',d.diseases);
     update dot set targets=targets||x,diseases=topics where id=k
@@ -298,6 +321,9 @@ begin
           and not exists(select 1 from dd b where b.shift=h.id and b.sv=u)
           and not exists(select 1 from so b where b.shift=h.id and b.sv=u))) then
         raise exception 'Đã có lịch phân công. Hãy giữ hồ sơ và khóa tài khoản nếu cần.';
+      end if;
+      if exists(select 1 from chu_ky b where b.dot=k and b.sv=u and not b.huy) then
+        raise exception 'Sinh viên đã có chữ ký trong sổ chỉ tiêu. Hãy giữ hồ sơ và khóa tài khoản nếu cần.';
       end if;
       -- Chỉ dọn phân công đã hủy, chưa từng ghi nhận học tập. Bản cũ vẫn nằm trong vet.
       delete from qr where shift in (select h.id from ca h where h.dot=k and h.chung and h.sv=array[u]);
@@ -364,6 +390,36 @@ begin
       insert into lich as i(dot,ngay,hang,noi_dung) values(k,first_day,ky,why)
         on conflict(dot,ngay,hang) do update set noi_dung=excluded.noi_dung returning to_jsonb(i) into outrow;
     end if;
+
+  elsif a='sign' then
+    if r<>'sv' then raise exception 'Chỉ ký trên máy của sinh viên trong đợt.'; end if;
+    u:=me; tp:=p->>'topic'; rq:=nullif(p->>'request_id','')::uuid;
+    if rq is null then raise exception 'Hãy tải lại trang rồi ký lại.'; end if;
+    -- Gửi lại sau lỗi mạng thì không ghi thêm lượt.
+    if exists(select 1 from chu_ky b where b.sv=me and b.request_id=rq) then return '{}'; end if;
+    if current_date<d.tu then raise exception 'Đợt thực tập chưa bắt đầu.'; end if;
+    select j into x from jsonb_array_elements(d.diseases) j where j->>'id'=tp and (j->>'active')::boolean;
+    if x is null then raise exception 'Chỉ tiêu không còn trong sổ. Hãy bấm Cập nhật.'; end if;
+    new_name:=trim(regexp_replace(p->>'nguoi','[[:space:]]+',' ','g'));
+    if jsonb_typeof(p->'nguoi') is distinct from 'string' or length(new_name) not between 2 and 80 then
+      raise exception 'Ghi họ tên người ký, từ 2 đến 80 ký tự.'; end if;
+    if p->'net' is null or length((p->'net')::text)>24000 then raise exception 'Chữ ký không hợp lệ, hãy ký lại.'; end if;
+    if (p->'net')::text !~ '^\[\[(1000|[0-9]{1,3})(, (1000|[0-9]{1,3}))*\](, \[(1000|[0-9]{1,3})(, (1000|[0-9]{1,3}))*\])*\]$' then
+      raise exception 'Chữ ký không hợp lệ, hãy ký lại.'; end if;
+    if exists(select 1 from jsonb_array_elements(p->'net') j where jsonb_array_length(j)%2<>0)
+      or (select sum(jsonb_array_length(j)) from jsonb_array_elements(p->'net') j)<12 then
+      raise exception 'Chữ ký quá ngắn, hãy ký lại.'; end if;
+    -- Lượt đã duyệt qua nhật ký của bản trước vẫn được tính. Mục theo dõi nhận tối đa 200 lượt.
+    if (select count(*) from chu_ky b where b.dot=k and b.sv=me and b.topic=tp and not b.huy)
+      +(select count(*) from so b join ca h on h.id=b.shift where h.dot=k and not h.huy and b.sv=me and b.topic=tp
+        and b.key='kham' and b.status='approved')>=coalesce(nullif((x->>'target')::int,0),200) then
+      raise exception 'Chỉ tiêu này đã đủ số lượng.'; end if;
+    insert into chu_ky as b(dot,sv,topic,nguoi,net,request_id) values(k,me,tp,new_name,p->'net',rq)
+      returning b.id,to_jsonb(b)-'net' into sid,outrow;
+  elsif a='unsign' then
+    sid:=(p->>'id')::uuid;
+    update chu_ky b set huy=true where b.id=sid and b.dot=k and not b.huy returning b.sv,to_jsonb(b)-'net' into u,outrow;
+    if not found then raise exception 'Chữ ký này không còn trong sổ.'; end if;
 
   elsif a='shifts' then
     if jsonb_typeof(p->'shifts') is distinct from 'array' or jsonb_array_length(p->'shifts') not between 1 and 300 then
@@ -516,7 +572,7 @@ $$;
 revoke all on function public.y6(text,jsonb) from public,anon;
 grant execute on function public.y6(text,jsonb) to authenticated;
 notify pgrst, 'reload schema';
--- Kiểm tra cấu hình, không đọc hồ sơ. Mong đợi true, true, 9, 9, true, false và ngày tại Việt Nam.
+-- Kiểm tra cấu hình, không đọc hồ sơ. Mong đợi true, true, 10, 10, true, false và ngày tại Việt Nam.
 select to_regprocedure('public.y6(text,jsonb)') is not null as rpc_y6,
   exists(select 1 from pg_constraint where conrelid='public.nhan_su'::regclass and conname='y6_tach_quyen') as tach_quyen,
   count(*) as so_bang,count(*) filter(where relrowsecurity) as bat_rls,
