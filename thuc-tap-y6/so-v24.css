@@ -62,3 +62,5 @@
   #so #soDiseaseForm, #so .so-pages, #so .so-groups, #so .soReview {display:none!important}
   #so .so-matrix th button {display:block!important;background:white;color:var(--ink);box-shadow:none}
 }
+#so .so-close {justify-content:flex-end}
+#so .so-matrix thead th {overflow-wrap:anywhere}

@@ -22,17 +22,11 @@ create table if not exists y6_kho.dot (
   targets jsonb not null default '{"kham":3,"trinh":1,"nguy":6,"spo2":5,"hohap":5,"tuoi":4,"than":3,"gd":3,"giao":4,"lieu":5,"hs":2,"mp":4,"ba":2,"cex":2}',
   check(den>=tu and den-tu<366)
 );
--- 2.4. Khóa mặt bệnh là topic cũ trong sổ. Mức 0 chỉ tắt yêu cầu số ca,
--- còn active=false mới ẩn chủ đề khỏi danh sách ghi mới.
-alter table y6_kho.dot add column if not exists diseases jsonb not null default '[
-  {"id":"hohap","name":"Hô hấp","target":0,"active":true},
-  {"id":"tuanhoan","name":"Tuần hoàn","target":0,"active":true},
-  {"id":"matnuoc","name":"Mất nước","target":0,"active":true},
-  {"id":"trigiac","name":"Tri giác và thần kinh","target":0,"active":true},
-  {"id":"sot","name":"Sốt","target":0,"active":true},
-  {"id":"chanthuong","name":"Chấn thương","target":0,"active":true},
-  {"id":"khac","name":"Khác","target":0,"active":true}
-]';
+-- 2.4. Danh sách chỉ tiêu, id là topic trong sổ. Số lượng 0 chỉ để theo dõi,
+-- còn active=false mới ẩn chỉ tiêu khỏi danh sách ghi mới.
+alter table y6_kho.dot add column if not exists diseases jsonb not null default '[]';
+-- 2.6. Chỉ tiêu do quản trị viên tự đặt tên, đợt mới bắt đầu bằng danh sách trống.
+alter table y6_kho.dot alter column diseases set default '[]';
 -- Mẫu độc lập với dữ liệu học tập. Chỉ lưu cấu hình và mã tài khoản BS.
 create table if not exists y6_kho.mau (
   id uuid primary key default gen_random_uuid(),
@@ -91,6 +85,21 @@ create table if not exists y6_kho.so (
   created_at timestamptz not null default clock_timestamp(),
   unique(shift,sv,request_id)
 );
+-- Bỏ bảy mặt bệnh đặt sẵn của bản 2.4 ở đợt chưa ai sửa và chưa có nhật ký.
+do $$ declare cu jsonb := '[
+  {"id":"hohap","name":"Hô hấp","target":0,"active":true},
+  {"id":"tuanhoan","name":"Tuần hoàn","target":0,"active":true},
+  {"id":"matnuoc","name":"Mất nước","target":0,"active":true},
+  {"id":"trigiac","name":"Tri giác và thần kinh","target":0,"active":true},
+  {"id":"sot","name":"Sốt","target":0,"active":true},
+  {"id":"chanthuong","name":"Chấn thương","target":0,"active":true},
+  {"id":"khac","name":"Khác","target":0,"active":true}
+]';
+begin
+  update y6_kho.dot d set diseases='[]' where d.diseases=cu and not d.dong
+    and not exists(select 1 from y6_kho.so b join y6_kho.ca h on h.id=b.shift where h.dot=d.id);
+  update y6_kho.mau set diseases='[]' where diseases=cu;
+end $$;
 create unique index if not exists so_mot_lan on y6_kho.so(shift,sv,key) where key in ('short','giao','mp','cex');
 -- 2.6. Bảng lịch chung của đợt, mỗi ngày một ô lịch học và một ô trực đêm. Tách khỏi ca điểm danh.
 create table if not exists y6_kho.lich (
@@ -143,7 +152,7 @@ begin
     return (select coalesce(jsonb_agg(jsonb_build_object(
       'id',m.id,'name',m.ten,'bs_count',jsonb_array_length(m.bs),'days',m.so_ngay,
       'disease_count',(select count(*) from jsonb_array_elements(m.diseases) j
-        where (j->>'active')::boolean and (j->>'target')::int>0)
+        where (j->>'active')::boolean)
     ) order by m.tao_luc desc,m.id),'[]') from mau m);
   end if;
   if a in ('create','update_term') then
@@ -256,29 +265,27 @@ begin
     topics:=d.diseases;
     if p ? 'diseases' then
       topics:=p->'diseases';
-      if jsonb_typeof(topics) is distinct from 'array' or jsonb_array_length(topics) not between 1 and 50 then
-        raise exception 'Cần từ 1 đến 50 mặt bệnh.'; end if;
+      if jsonb_typeof(topics) is distinct from 'array' or jsonb_array_length(topics) not between 0 and 50 then
+        raise exception 'Tối đa 50 chỉ tiêu.'; end if;
       if exists(select 1 from jsonb_array_elements(topics) j
         where jsonb_typeof(j->'id') is distinct from 'string' or j->>'id' !~ '^[a-z][a-z0-9_-]{0,39}$'
           or j->>'id' in ('constructor','prototype','thieu','tuchoi','quatai','thieu_bs')
           or jsonb_typeof(j->'name') is distinct from 'string'
-          or length(trim(regexp_replace(j->>'name','[[:space:]]+',' ','g'))) not between 1 and 60
+          or length(trim(regexp_replace(j->>'name','[[:space:]]+',' ','g'))) not between 1 and 120
           or jsonb_typeof(j->'active') is distinct from 'boolean'
           or jsonb_typeof(j->'target') is distinct from 'number'
           or j->>'target' !~ '^(0|[1-9][0-9]{0,2})$') then
-        raise exception 'Mỗi mặt bệnh cần mã hợp lệ, tên 1–60 ký tự và định mức 0–999.'; end if;
+        raise exception 'Mỗi chỉ tiêu cần tên 1–120 ký tự và số lượng 0–999.'; end if;
       -- Ghi đúng bốn thuộc tính, bảo toàn thứ tự do quản trị viên chọn.
-      select jsonb_agg(jsonb_build_object('id',j->'id','name',trim(regexp_replace(j->>'name','[[:space:]]+',' ','g')),
-        'target',j->'target','active',j->'active') order by ord)
+      select coalesce(jsonb_agg(jsonb_build_object('id',j->'id','name',trim(regexp_replace(j->>'name','[[:space:]]+',' ','g')),
+        'target',j->'target','active',j->'active') order by ord),'[]')
         into topics from jsonb_array_elements(topics) with ordinality as items(j,ord);
-      if not exists(select 1 from jsonb_array_elements(topics) j where (j->>'active')::boolean) then
-        raise exception 'Phải bật ít nhất một mặt bệnh để ghi nhật ký.'; end if;
       if (select count(distinct (j->>'id'))<>count(*) or count(distinct lower(j->>'name'))<>count(*)
           from jsonb_array_elements(topics) j) then
-        raise exception 'Mã hoặc tên mặt bệnh bị trùng.'; end if;
+        raise exception 'Tên chỉ tiêu bị trùng.'; end if;
       if exists(select 1 from so b join ca h on h.id=b.shift where h.dot=k and b.key<>'short'
           and not exists (select 1 from jsonb_array_elements(topics) j where j->>'id'=b.topic)) then
-        raise exception 'Mặt bệnh đã có nhật ký, hãy ẩn thay vì xóa.'; end if;
+        raise exception 'Chỉ tiêu đã có nhật ký, hãy ẩn thay vì xóa.'; end if;
     end if;
     oldrow:=jsonb_build_object('targets',d.targets,'diseases',d.diseases);
     update dot set targets=targets||x,diseases=topics where id=k
@@ -468,7 +475,7 @@ begin
         or (ky in ('kham','short') and md<>'real')
         or (ky in ('lieu','hs','mp') and md<>'sim')
         or (ky in ('ba','cex','trinh','gd','giao','spo2','hohap') and md='sim') then
-        raise exception 'Chọn đúng chỉ tiêu, loại thực hành và chủ đề của buổi học.'; end if;
+        raise exception 'Chọn đúng chỉ tiêu và hình thức thực hiện.'; end if;
       if nullif(p->>'id','') is null then
         if rq is not null and exists(select 1 from so where shift=sid and sv=u and request_id=rq) then return '{}'; end if;
         if ky in ('short','giao','mp','cex') and exists(select 1 from so where shift=sid and sv=u and key=ky) then

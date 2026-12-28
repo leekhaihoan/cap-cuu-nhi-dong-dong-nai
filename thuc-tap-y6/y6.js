@@ -122,22 +122,14 @@
     const row=(title,sub,btn,lead='')=>'<div class="list-row dash-row">'+lead+'<div class="grow"><b>'+esc(title)+'</b><div class="muted">'+esc(sub)+'</div></div>'+btn+'</div>';
     const panel=(t,body,extra='')=>'<section class="panel"><div class="between"><h3>'+t+'</h3>'+extra+'</div>'+body+'</section>';
     const kind=x=>x.loai==='sang'?'Khám sáng':'Trực học';
-    const goal=c.targets?.kham||3;
     const tasks=[],pending=new Map();
-    let confirmed=0,total=0,approved=0,needed=0;
+    let confirmed=0,total=0;
     const att=x=>c.attendance.filter(r=>r.shift===x.id&&x.sv.includes(r.sv));
     const todo=x=>x.sv.length-att(x).filter(r=>r.status!=='scanned').length;
     for(const x of today){
       const a=att(x);
       confirmed+=a.filter(r=>['late','present'].includes(r.status)).length;total+=x.sv.length;
       if(!me&&open&&!x.chung&&todo(x)>0)tasks.push(row(kind(x)+' · '+x.tu,todo(x)+' lượt chưa chốt',nav('attendance','Đối chiếu',x.id)));
-      if(x.loai!=='sang')continue;
-      for(const id of x.sv){
-        if(a.some(r=>r.sv===id&&['absent','excused'].includes(r.status)))continue;
-        const records=c.logs.filter(l=>l.shift===x.id&&l.sv===id&&l.key==='kham'&&l.mode==='real');
-        needed+=goal;approved+=Math.min(goal,records.filter(r=>r.status==='approved').length);
-        if(me&&records.length<goal)tasks.push(row('Khám dưới giám sát',records.length+' / '+goal+' lượt đã ghi',nav('log','Ghi lượt khám',x.id,id,'primary')));
-      }
     }
     if(open)for(const r of c.logs.filter(r=>r.status===(me?'revise':'pending'))){
       const k=r.shift+r.sv;
@@ -170,11 +162,12 @@
       return '<div class="grow"><h2>'+esc(c.name(c.uid))+'</h2>'+(events.length?'<ul class="my-events">'+events.map(t=>'<li>'+t+'</li>').join('')+'</ul>':'')+'</div>'+
         '<div class="my-status">'+(inTerm&&due?'<b class="'+(done?'ok':st==='excused'?'':'no')+'" role="status">'+label+'</b>'+nav('attendance',mine?'Xem điểm danh':'Quét mã QR'):nav('schedule','Xem lịch'))+'</div>';
     };
-    const metric=today.length?'<div class="row daily-stats">'+(me?'':'<span>Có mặt <b>'+confirmed+' / '+total+'</b></span>')+
-      (needed?'<span>Lượt khám đạt chỉ tiêu <b>'+approved+' / '+needed+'</b></span>':'')+'</div>':'';
+    const goals=me?Y6So.reached(c,c.uid):null;
+    const metric=me?(goals.total?'<div class="row daily-stats"><span>Chỉ tiêu đã đạt <b>'+goals.done+' / '+goals.total+'</b></span></div>':''):
+      today.length?'<div class="row daily-stats"><span>Có mặt <b>'+confirmed+' / '+total+'</b></span></div>':'';
     const people=me?'':'<details class="panel"><summary>Theo dõi '+sv.length+' sinh viên</summary>'+sv.map(m=>{
-      const s=Y6So.stats(c,m.uid);
-      return row(m.ten+' · Nhóm '+m.nhom+' · Tổ '+m.to,(s.actual.kham||0)+' lượt khám được duyệt · '+(s.actual.cex||0)+' lần quan sát trực tiếp',nav('targets','Sổ chỉ tiêu','',m.uid));
+      const s=Y6So.reached(c,m.uid);
+      return row(m.ten+' · Nhóm '+m.nhom+' · Tổ '+m.to,s.total?'Đã đạt '+s.done+' / '+s.total+' chỉ tiêu':'Chưa có chỉ tiêu',nav('targets','Sổ chỉ tiêu','',m.uid));
     }).join('')+'</details>';
     const days=[...new Set((c.calendar||[]).map(x=>x.ngay))].filter(d=>d>c.today).sort().slice(0,4);
     const right=days.map(d=>{

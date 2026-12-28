@@ -69,7 +69,7 @@
     const choose=()=>{
       const t=templates.find(t=>t.id===x.template_id.value);
       const note=$('templateInfo');note.hidden=!t;
-      if(t)note.textContent=t.bs_count+' bác sĩ · '+t.disease_count+' mặt bệnh có chỉ tiêu. Chỉ thêm bác sĩ còn hoạt động.';
+      if(t)note.textContent=t.bs_count+' bác sĩ · '+t.disease_count+' chỉ tiêu. Chỉ thêm bác sĩ còn hoạt động.';
       change(t?.days||28);
     };
     x.template_id.onchange=x.tu.onchange=choose;

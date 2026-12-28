@@ -45,6 +45,14 @@ try {
  const {id:dot}=await rpc(admin,'create',{ten:'Test',tu:day(-5),den:day(22)});
  const otherdot=(await rpc(admin,'create',{ten:'Test 2',tu:day(-5),den:day(22)})).id;
  const olddot=(await rpc(admin,'create',{ten:'Test 3',tu:day(-8),den:day(-6)})).id;
+ const cu=['hohap','tuanhoan','matnuoc','trigiac','sot','chanthuong','khac'].map((id,i)=>({id,name:['Hô hấp','Tuần hoàn','Mất nước','Tri giác và thần kinh','Sốt','Chấn thương','Khác'][i],target:0,active:true}));
+ for(const d of [dot,otherdot]){
+  must((await rpc(admin,'get',{dot:d})).diseases,[]);
+  await rpc(admin,'targets',{dot:d,targets:{},diseases:cu,previous_diseases:[]});
+ }
+ // Cài lại thì gỡ danh sách đặt sẵn của bản 2.4 ở đợt chưa có nhật ký.
+ await db.exec(sql());must((await rpc(admin,'get',{dot})).diseases,[]);
+ for(const d of [dot,otherdot])await rpc(admin,'targets',{dot:d,targets:{},diseases:cu});
  const run=(who,a,p)=>rpc(who,a,{dot,...p});
  const enroll=(uid,role,opts={})=>run(admin,'member',{uid,role,nhom:'A',to:1,...opts});
  const nav=who=>run(who,'list');
@@ -251,20 +259,20 @@ try {
  const setTopics=(diseases,extra={})=>run(admin,'targets',{targets:{},diseases,...extra});
  await deny(run(sv,'targets',{targets:{},diseases:[custom]}),/quản trị/);
  await deny(setTopics([custom]),/đã có nhật ký/);
- for(const patch of [{id:'hohap'},{id:'constructor'},{id:'thieu'},{id:''},{name:null},{name:'   '},{name:'x'.repeat(61)},{name:'  Hô   hấp  '},
+ for(const patch of [{id:'hohap'},{id:'constructor'},{id:'thieu'},{id:''},{name:null},{name:'   '},{name:'x'.repeat(121)},{name:'  Hô   hấp  '},
     {id:'1111'},{active:1},{active:undefined},{target:'3'},{target:1.2},{target:-1},{target:1000}]){
    await deny(setTopics([...topics,{...custom,...patch}]));
  }
- for(const v of [null,[],{},topics.map(t=>({...t,active:false})),Array(51).fill(custom)])await deny(setTopics(v));
+ for(const v of [null,[],{},Array(51).fill(custom)])await deny(setTopics(v));
  await deny(run(admin,'targets',{targets:{gd:4},previous_targets:{gd:3}}),/tải lại/);
  await deny(setTopics(topics,{previous_diseases:[]}),/tải lại/);
  const diseases=[...topics.map(t=>t.id==='hohap'?{...t,name:'Hô hấp nhi',target:3,active:false}:t),custom];
  await setTopics(diseases,{previous_diseases:topics});
  must((await get(sv)).diseases,diseases);must((await get(sv)).logs[0].topic,'hohap');
- await deny(log({topic:'hohap'}),/chủ đề/);
- await deny(log({topic:'tieuhoa'}),/chủ đề/);
- await deny(log({key:'short',topic:custom.id}),/chủ đề/);
- await deny(run(admin,'targets',{targets:{kham:8},diseases:[]}),/mặt bệnh/);
+ await deny(log({topic:'hohap'}),/chỉ tiêu/);
+ await deny(log({topic:'tieuhoa'}),/chỉ tiêu/);
+ await deny(log({key:'short',topic:custom.id}),/chỉ tiêu/);
+ await deny(run(admin,'targets',{targets:{kham:8},diseases:[]}),/đã có nhật ký/);
  must((await get(sv)).targets.kham,5);
  // Dùng mẫu chỉ sao chép cấu hình và BS. Bỏ qua tài khoản đã khóa khi tạo.
  must(await rpc(admin,'templates'),[]);
@@ -272,7 +280,7 @@ try {
  await deny(rpc(admin,'create',{...oldTerm,template_id:randomUUID()}),/mẫu/);
  const tpl=await run(admin,'save_template',{name:'  Y6   HIU '});must(tpl.name,'Y6 HIU');
  await deny(run(admin,'save_template',{name:'y6 hiu'}),/đã có/);
- must(await rpc(admin,'templates'),[{...tpl,bs_count:3,days:18,disease_count:1}]);
+ must(await rpc(admin,'templates'),[{...tpl,bs_count:3,days:18,disease_count:7}]);
  await setTopics(topics); // Mẫu không thay đổi theo đợt gốc.
  await q('update nhan_su set hoat_dong=false where user_id=$1',[bs2]);
  const copy=await rpc(admin,'create',{...oldTerm,ten:'Đợt mới',template_id:tpl.id});
@@ -296,7 +304,7 @@ try {
  await deny(copied(admin,'targets',{targets:{},diseases:topics}),/đã có nhật ký/);
  await copied(admin,'targets',{targets:{},diseases:[...topics,{...custom,active:false}]});
  must((await copied(sv4,'get')).logs[0].status,'approved');
- await deny(copied(sv4,'log',{...record,shift:newShift,topic:custom.id}),/chủ đề/);
+ await deny(copied(sv4,'log',{...record,shift:newShift,topic:custom.id}),/chỉ tiêu/);
  await copied(admin,'close');
  await deny(copied(admin,'update_term',oldTerm),/chốt/);
  await deny(copied(admin,'targets',{targets:{kham:9}}),/chốt/);
