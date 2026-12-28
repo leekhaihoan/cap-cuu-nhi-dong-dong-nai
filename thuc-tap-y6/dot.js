@@ -30,8 +30,19 @@
       '<div role="status" id="savedMessage" hidden></div></section>'+
       '<section class="panel stack"><h3>Cấu hình áp dụng</h3><div class="list-row"><div class="grow">Bác sĩ phụ trách<br><small>'+c.members.filter(m=>m.role==='bs'&&m.active).length+' bác sĩ đang hoạt động</small></div><button data-goto="members">Nhóm và tổ</button></div>'+
       '<div class="list-row"><div class="grow">Chỉ tiêu theo đợt</div><button data-goto="targets">Sổ chỉ tiêu</button></div>'+
-      '<p class="muted">Lưu thay đổi ở từng mục trước khi tạo mẫu. Dùng + Tạo đợt để chọn mẫu đã lưu.</p></section></div>';
+      '<p class="muted">Lưu thay đổi ở từng mục trước khi tạo mẫu. Dùng + Tạo đợt để chọn mẫu đã lưu.</p></section></div>'+
+      '<section class="panel stack"><h3>Xóa đợt thực tập</h3><p class="muted">Xóa hẳn đợt này gồm '+c.members.filter(m=>m.role==='sv').length+' sinh viên trong danh sách, '+
+      c.attendance.length+' lượt điểm danh, '+(c.signs||[]).length+' chữ ký và toàn bộ lịch. Không lấy lại được. Tài khoản đăng nhập và các chỉ tiêu đã ghi nhớ vẫn còn.</p>'+
+      '<form id="deleteDot" class="stack"><label>Gõ lại tên đợt để xác nhận<input name="ten" autocomplete="off" required placeholder="'+esc(d.ten)+'"></label>'+
+      '<div><button class="danger">Xóa đợt này</button></div></form></section>';
     c.el.onclick=e=>{const b=e.target.closest('[data-goto]');if(b)c.go(b.dataset.goto);};
+    $('deleteDot').onsubmit=async e=>{
+      e.preventDefault();
+      if(e.target.elements.ten.value.trim()!==d.ten)return c.notify('Tên đợt gõ vào chưa đúng.',true);
+      let done=false;
+      await c.run(async()=>{await c.api('delete_term',{ten:d.ten});done=true;});
+      if(done){c.go('home');await c.refresh('Đã xóa đợt '+d.ten+'.');}
+    };
     if(open){
       const f=$('editDot');dates(f,d,c.add,c.date);
       f.onsubmit=e=>{
@@ -62,17 +73,17 @@
     view.innerHTML='<section class="panel stack welcome"><h2>Tạo đợt thực tập</h2><form id="newDot" class="stack">'+
       '<label>Cấu hình<select name="template_id"><option value="">Mặc định · 4 tuần</option>'+
       templates.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+' · '+t.days+' ngày</option>').join('')+'</select></label>'+
-      '<div id="templateInfo" class="note" hidden></div>'+copyNotice+details()+
+      '<div id="templateInfo" class="note"></div>'+copyNotice+details()+
       '<div class="row"><button class="primary">Tạo đợt</button>'+(cancel?'<button type="button" id="cancelCreate">Quay lại</button>':'')+'</div></form></section>';
     const f=$('newDot'),x=f.elements;
     const change=dates(f,{ten:'',tu:d,den:add(d,27)},add,date);
     const choose=()=>{
       const t=templates.find(t=>t.id===x.template_id.value);
-      const note=$('templateInfo');note.hidden=!t;
-      if(t)note.textContent=t.bs_count+' bác sĩ · '+t.disease_count+' chỉ tiêu. Chỉ thêm bác sĩ còn hoạt động.';
+      const note=$('templateInfo');
+      note.textContent=!t?'Tự lấy lại các chỉ tiêu và số lượng đã lưu gần nhất.':t.bs_count+' bác sĩ · '+t.disease_count+' chỉ tiêu. Chỉ thêm bác sĩ còn hoạt động.';
       change(t?.days||28);
     };
-    x.template_id.onchange=x.tu.onchange=choose;
+    x.template_id.onchange=x.tu.onchange=choose;choose();
     if(cancel)$('cancelCreate').onclick=cancel;
     f.onsubmit=ev=>{
       ev.preventDefault();

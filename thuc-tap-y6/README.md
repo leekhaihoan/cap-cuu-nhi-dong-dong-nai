@@ -7,13 +7,14 @@
 3. Chọn **Tạo sinh viên**. Dán một hoặc nhiều dòng từ Excel theo thứ tự họ tên, mã đăng nhập, nhóm A/B/C, tổ 1–5. Hai cột cuối tùy chọn. Có thể dùng dấu | thay cho tab. Xem trước để kiểm tra phân bổ, nhất là khi thêm người sau. Nếu đã có tài khoản sinh viên, chọn **Thêm sinh viên đã có mã**. Sau khi thêm, loại tài khoản sinh viên không thể được gán quyền nhân viên.
 4. Chuyển riêng mã và mật khẩu tạm cho từng em. Đổi mật khẩu khi đăng nhập lần đầu. Kết quả tạo chỉ hiển thị đến khi đóng hộp thoại. Nếu bị gián đoạn, kiểm tra danh sách trước khi thử lại. Đặt lại mật khẩu hoặc khóa tài khoản ở **Quản lý tài khoản**.
 5. Tại **Lịch học và trực**, bấm từng ô để ghi. Hàng **Lịch học** chọn trình bệnh án, trình chuyên đề hoặc thi. Hàng **Trực đêm** gõ tên sinh viên, mỗi dòng một người. Ngày thường để trống nghĩa là thực tập tại khoa từ 7g đến 16g. Chỉ quản trị viên sửa được, bác sĩ và sinh viên trong đợt chỉ xem. Bảng này tách khỏi điểm danh. Ca đã lập từ bản trước vẫn mở được ở cuối trang lịch.
-6. Tại **Sổ chỉ tiêu**, bấm **Tạo chỉ tiêu**, gõ tên và số lượng cho từng chỉ tiêu. Đợt mới bắt đầu bằng danh sách trống.
+6. Tại **Sổ chỉ tiêu**, bấm **Tạo chỉ tiêu**, gõ tên và số lượng cho từng chỉ tiêu. Lần lưu gần nhất được ghi nhớ, đợt mới tự lấy lại các chỉ tiêu đang hiện.
 
 ## Thiết lập và dùng lại cấu hình
 
 - **Thiết lập đợt** cho phép sửa tên và khoảng ngày trước khi khóa sổ. Nếu thu hẹp thời gian, phải xử lý trước các ca còn hiệu lực nằm ngoài khoảng mới.
 - Trong **Thành viên**, chọn **Sửa phân công** để gán nhiều nhóm và tổ cho cùng một bác sĩ. Lịch đã có không tự thay đổi.
 - Trong **Sổ chỉ tiêu**, bấm **Tạo chỉ tiêu** để thêm, đổi tên hoặc đổi số lượng. Số lượng 0 nghĩa là chỉ theo dõi. Bỏ chọn **Hiện** để ẩn mà vẫn giữ phần đã ghi. Chỉ tiêu đã có chữ ký hoặc nhật ký cũ thì không xóa được.
+- Cuối trang **Thiết lập đợt** có **Xóa đợt thực tập**, cần gõ lại tên đợt. Xóa hẳn danh sách, lịch, điểm danh và chữ ký của đợt, không lấy lại được. Tài khoản không bị xóa. Tài khoản đã gắn với đợt chỉ xóa được ở **Quản lý tài khoản** sau khi xóa đợt.
 - Sau khi lưu các mục, vào **Thiết lập đợt → Lưu mẫu**, đặt tên riêng rồi chọn mẫu tại **Tạo đợt**. Mẫu giữ thời lượng, chỉ tiêu và phân công bác sĩ, không mang theo sinh viên, ca cụ thể, điểm danh hay chữ ký. Kiểm tra lại danh sách bác sĩ trước khi công bố.
 
 ## Trong đợt
@@ -26,6 +27,6 @@
 
 ## Máy chủ và kiểm thử
 
-Áp dụng sau bản 2.1 đã có quyền lịch, khám sức khỏe, chấm công và hàm tai-khoan. Chạy trọn tệp `supabase/thiet-lap.sql` trong một giao dịch. Mười bảng nằm trong schema riêng y6_kho, không đưa vào danh sách schema công khai. Chỉ cấp quyền gọi RPC cho người dùng đã đăng nhập. Hàm kiểm tra lại hồ sơ và phạm vi từng thao tác. Không cấp quyền dịch vụ trong trình duyệt. Không lưu dữ liệu sinh viên thật trong kho mã. Trước khi dùng dữ liệu thật cần thực hiện quy trình duyệt của trường và bệnh viện.
+Áp dụng sau bản 2.1 đã có quyền lịch, khám sức khỏe, chấm công và hàm tai-khoan. Chạy trọn tệp `supabase/thiet-lap.sql` trong một giao dịch. Mười một bảng nằm trong schema riêng y6_kho, không đưa vào danh sách schema công khai. Chỉ cấp quyền gọi RPC cho người dùng đã đăng nhập. Hàm kiểm tra lại hồ sơ và phạm vi từng thao tác. Không cấp quyền dịch vụ trong trình duyệt. Không lưu dữ liệu sinh viên thật trong kho mã. Trước khi dùng dữ liệu thật cần thực hiện quy trình duyệt của trường và bệnh viện.
 
 Bộ kiểm thử PostgreSQL chạy trong bộ nhớ, không kết nối Supabase. Từ thư mục gốc của bản sao thử nghiệm, cài `@electric-sql/pglite@0.6.4` vào thư mục kiểm thử riêng ngoài kho, sao chép tệp `supabase/kiem-thu.mjs` vào đó và chạy Node.js với đường dẫn tệp vừa sao chép. Bộ kiểm thử dùng các tệp SQL tương đối so với thư mục gốc hiện tại. Xem giấy phép thư viện QR ở `vendor/LICENSES.txt`.

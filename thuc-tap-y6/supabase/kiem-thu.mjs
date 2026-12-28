@@ -27,7 +27,7 @@ try {
  must((await q("select to_regclass('y6_kho.ca') n"))[0].n,null);
  const stats=(await db.exec(sql())).at(-2).rows[0];
  console.log(stats);
- must(stats.so_bang,10); must(stats.bat_rls,10);
+ must(stats.so_bang,11); must(stats.bat_rls,11);
  must(stats.dang_nhap,true);must(stats.khach,false);
  await db.exec(sql());
  const U=['admin','bs','bs2','sv','sv2','sv3','sv4','other','staff','guest','expired'];const users=[];
@@ -345,7 +345,9 @@ try {
  await copied(bs,'review',{id:oldLog.id,version:1,status:'approved'});
  await deny(sign(sv4),/đủ số lượng/);
  // Chưa đến ngày bắt đầu thì chưa ký, đã có chữ ký thì không gỡ sinh viên.
+ // Đợt mới tự lấy lại chỉ tiêu đang hiện của lần lưu gần nhất.
  const {id:later}=await rpc(admin,'create',{ten:'Sau',tu:day(2),den:day(9)});
+ must((await rpc(admin,'get',{dot:later})).diseases,goals.filter(x=>x.active));
  await rpc(admin,'member',{dot:later,uid:sv4,role:'sv',nhom:'A',to:1});
  await rpc(admin,'targets',{dot:later,targets:{},diseases:goals});
  await deny(sign(sv4,{dot:later}),/chưa bắt đầu/);
@@ -376,7 +378,7 @@ try {
  must((await copied(admin,'get')).diseases.at(-1).active,false);
  await q("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:sv})]);
  await q('set role authenticated');
- for (const t of ['tv','so','ca','dot','qr','vet','dd','mau','lich','chu_ky'])await deny(q('select * from y6_kho.'+t),/permission denied/);
+ for (const t of ['tv','so','ca','dot','qr','vet','dd','mau','lich','chu_ky','nho'])await deny(q('select * from y6_kho.'+t),/permission denied/);
  await deny(q('delete from y6_kho.mau'),/permission denied/);
  await deny(q('update y6_kho.dot set diseases=null'),/permission denied/);
  must((await q('select * from public.nhan_su')).length,1);
@@ -389,6 +391,22 @@ try {
  await deny(get(sv));await deny(get(bs));await deny(log());await deny(open());
  must((await get(admin)).logs.length,4);
  must((await nav(sv)).length,1);
+ // Xóa đợt, kể cả đợt đã khóa. Các đợt khác, tài khoản và chỉ tiêu ghi nhớ không đổi.
+ const dem=async id=>(await q(`select (select count(*) from y6_kho.dot where id=$1)+(select count(*) from y6_kho.tv where dot=$1)
+   +(select count(*) from y6_kho.ca where dot=$1)+(select count(*) from y6_kho.lich where dot=$1)+(select count(*) from y6_kho.chu_ky where dot=$1) n`,[id]))[0].n;
+ const con=await dem(dot),nguoi=(await q('select count(*) n from nhan_su'))[0].n;
+ await rpc(admin,'targets',{dot:later,targets:{},diseases:[]});
+ await rpc(admin,'calendar',{dot:later,ngay:day(3),hang:'hoc',noi_dung:'thi'});
+ await deny(rpc(bs,'delete_term',{dot:copy.id,ten:'Đợt mới'}),/quản trị/);
+ for(const ten of [undefined,'','Đợt'])await deny(rpc(admin,'delete_term',{dot:copy.id,ten}),/chưa đúng/);
+ must(await rpc(admin,'delete_term',{dot:copy.id,ten:'Đợt mới'}),{sinh_vien:1,diem_danh:0,nhat_ky:2,chu_ky:5});
+ await rpc(admin,'delete_term',{dot:later,ten:'Sau'});
+ must([await dem(copy.id),await dem(later),await dem(dot)],[0,0,con]);
+ must((await q('select count(*) n from nhan_su'))[0].n,nguoi);
+ must((await q("select count(*)::int n from y6_kho.so b left join y6_kho.ca h on h.id=b.shift where h.id is null"))[0].n,0);
+ await deny(rpc(admin,'delete_term',{dot:copy.id,ten:'Đợt mới'}),/quyền/);
+ const {id:sauXoa}=await rpc(admin,'create',{ten:'Sau xóa',tu:day(),den:day(5)});
+ must((await rpc(admin,'get',{dot:sauXoa})).diseases,goals.slice(0,-1).filter(x=>x.active));
  for(const dir of ['lich-tuan','kham-suc-khoe','cham-cong']){
    let msg;try{await db.exec(sql(dir,'thu-phan-quyen'))}catch(e){if(!e.message.startsWith('KET QUA:'))throw e;msg=e.message}
    must(!!msg&&!msg.includes('(SAI)'));

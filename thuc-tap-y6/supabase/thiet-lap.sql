@@ -103,6 +103,10 @@ create table if not exists y6_kho.chu_ky (
   unique(sv,request_id)
 );
 create index if not exists chu_ky_dot on y6_kho.chu_ky(dot,sv);
+-- 2.6. Bộ chỉ tiêu lưu gần nhất, dùng lại cho đợt mới. Còn giữ khi đợt gốc bị xóa.
+create table if not exists y6_kho.nho (
+  mot boolean primary key default true check(mot), diseases jsonb not null
+);
 create table if not exists y6_kho.vet (
   luc timestamptz not null default clock_timestamp(), boi uuid not null, dot uuid not null,
   viec text not null, muc uuid, sv uuid, truoc jsonb, sau jsonb
@@ -122,6 +126,8 @@ begin
     and not exists(select 1 from y6_kho.so b join y6_kho.ca h on h.id=b.shift where h.dot=d.id)
     and not exists(select 1 from y6_kho.chu_ky b where b.dot=d.id);
   update y6_kho.mau set diseases='[]' where diseases=cu;
+  insert into y6_kho.nho(diseases) select d.diseases from y6_kho.dot d join y6_kho.vet v on v.dot=d.id and v.viec='targets'
+    where d.diseases<>'[]' and d.diseases<>cu order by v.luc desc limit 1 on conflict do nothing;
 end $$;
 alter table y6_kho.dot enable row level security;
 alter table y6_kho.mau enable row level security;
@@ -133,6 +139,7 @@ alter table y6_kho.so enable row level security;
 alter table y6_kho.vet enable row level security;
 alter table y6_kho.lich enable row level security;
 alter table y6_kho.chu_ky enable row level security;
+alter table y6_kho.nho enable row level security;
 revoke all on all tables in schema y6_kho from public,anon,authenticated;
 
 -- Khóa theo đợt cho mỗi lần ghi: kiểm tra quyền, mã QR, phiên bản và lưu vết cùng một giao dịch.
@@ -157,7 +164,7 @@ begin
       from dot b left join tv t on t.dot=b.id and t.uid=me
       where qt or (t.uid is not null and not b.dong and b.den>=current_date));
   end if;
-  if a in ('create','update_term','save_template','templates','close','member','remove','targets','shifts','calendar','signatures','unsign') and not qt then
+  if a in ('create','update_term','save_template','templates','close','member','remove','targets','shifts','calendar','signatures','unsign','delete_term') and not qt then
     raise exception 'Chỉ quản trị viên mới được thực hiện thao tác này.';
   end if;
   if a='templates' then
@@ -183,7 +190,10 @@ begin
   end if;
   if a='create' then
     if nullif(p->>'template_id','') is null then
-      insert into dot(ten,tu,den) values(new_name,first_day,last_day) returning * into d;
+      -- Chỉ tiêu đang hiện của lần lưu gần nhất đi theo đợt mới.
+      insert into dot(ten,tu,den,diseases) values(new_name,first_day,last_day,coalesce((
+        select jsonb_agg(j order by ord) from nho,jsonb_array_elements(nho.diseases) with ordinality as i(j,ord)
+        where (j->>'active')::boolean),'[]')) returning * into d;
     else
       perform pg_advisory_xact_lock(hashtext('y6-lich-tv'));
       select * into mau_dot from mau where id=(p->>'template_id')::uuid;
@@ -259,6 +269,24 @@ begin
     insert into vet(boi,dot,viec,muc,sau) values(me,k,a,mau_dot.id,to_jsonb(mau_dot));
     return jsonb_build_object('id',mau_dot.id,'name',mau_dot.ten);
   end if;
+  -- Xóa hẳn cả đợt đã khóa lẫn đang mở. Tài khoản, mẫu và bộ chỉ tiêu ghi nhớ vẫn còn.
+  if a='delete_term' then
+    if p->>'ten' is distinct from d.ten then raise exception 'Tên đợt gõ vào chưa đúng.'; end if;
+    outrow:=jsonb_build_object('sinh_vien',(select count(*) from tv where dot=k and role='sv'),
+      'diem_danh',(select count(*) from dd b join ca h on h.id=b.shift where h.dot=k),
+      'nhat_ky',(select count(*) from so b join ca h on h.id=b.shift where h.dot=k),
+      'chu_ky',(select count(*) from chu_ky b where b.dot=k));
+    delete from qr where shift in (select h.id from ca h where h.dot=k);
+    delete from dd where shift in (select h.id from ca h where h.dot=k);
+    delete from so where shift in (select h.id from ca h where h.dot=k);
+    delete from chu_ky b where b.dot=k;
+    delete from lich i where i.dot=k;
+    delete from ca h where h.dot=k;
+    delete from tv t where t.dot=k;
+    delete from dot where id=k;
+    insert into vet(boi,dot,viec,muc,truoc,sau) values(me,k,a,k,to_jsonb(d),outrow);
+    return outrow;
+  end if;
   if d.dong then raise exception 'Đợt thực tập đã chốt.'; end if;
 
   if a='update_term' then
@@ -313,6 +341,9 @@ begin
     oldrow:=jsonb_build_object('targets',d.targets,'diseases',d.diseases);
     update dot set targets=targets||x,diseases=topics where id=k
       returning jsonb_build_object('targets',targets,'diseases',diseases) into outrow;
+    if p ? 'diseases' and topics<>'[]' then
+      insert into nho(diseases) values(topics) on conflict(mot) do update set diseases=excluded.diseases;
+    end if;
   elsif a in ('member','remove') then
     u:=(p->>'uid')::uuid;
     select to_jsonb(t) into oldrow from tv t where dot=k and uid=u;
@@ -572,7 +603,7 @@ $$;
 revoke all on function public.y6(text,jsonb) from public,anon;
 grant execute on function public.y6(text,jsonb) to authenticated;
 notify pgrst, 'reload schema';
--- Kiểm tra cấu hình, không đọc hồ sơ. Mong đợi true, true, 10, 10, true, false và ngày tại Việt Nam.
+-- Kiểm tra cấu hình, không đọc hồ sơ. Mong đợi true, true, 11, 11, true, false và ngày tại Việt Nam.
 select to_regprocedure('public.y6(text,jsonb)') is not null as rpc_y6,
   exists(select 1 from pg_constraint where conrelid='public.nhan_su'::regclass and conname='y6_tach_quyen') as tach_quyen,
   count(*) as so_bang,count(*) filter(where relrowsecurity) as bat_rls,
