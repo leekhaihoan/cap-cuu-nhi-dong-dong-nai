@@ -27,7 +27,7 @@ try {
  must((await q("select to_regclass('y6_kho.ca') n"))[0].n,null);
  const stats=(await db.exec(sql())).at(-2).rows[0];
  console.log(stats);
- must(stats.so_bang,8); must(stats.bat_rls,8);
+ must(stats.so_bang,9); must(stats.bat_rls,9);
  must(stats.dang_nhap,true);must(stats.khach,false);
  await db.exec(sql());
  const U=['admin','bs','bs2','sv','sv2','sv3','sv4','other','staff','guest','expired'];const users=[];
@@ -165,6 +165,21 @@ try {
  must((await get(bs)).logs.length,4);
  must((await get(bs)).logs.map(x=>x.key),['kham','short','cex','hs']);
  must((await q("select count(*) n from y6_kho.vet where viec='review'"))[0].n,2);
+ // 2.6. Lịch học và trực đêm. Mọi thành viên xem, chỉ quản trị viên sửa.
+ const cellOf=(who,p)=>run(who,'calendar',{ngay:day(3),hang:'hoc',noi_dung:'thi',...p});
+ for(const x of [bs,sv,other])await deny(cellOf(x),/quản trị/);
+ for(const p of [{noi_dung:'khac'},{hang:'zz'},{hang:null},{ngay:day(23)},{ngay:'abc'},{ngay:null}])await deny(cellOf(admin,p));
+ await deny(cellOf(admin,{hang:'dem',noi_dung:'a'.repeat(1001)}),/1000/);
+ await cellOf(admin,{previous:''});
+ await deny(cellOf(admin,{noi_dung:'benh_an',previous:''}),/máy khác/);
+ await cellOf(admin,{noi_dung:'benh_an',previous:'thi'});
+ await cellOf(admin,{hang:'dem',noi_dung:' Trần An\nLê Bình \n',previous:''});
+ const cal=[{ngay:day(3),hang:'dem',noi_dung:'Trần An\nLê Bình'},{ngay:day(3),hang:'hoc',noi_dung:'benh_an'}];
+ for(const x of [admin,bs,sv])must((await get(x)).calendar,cal);
+ await cellOf(admin,{ngay:day(20)});
+ await deny(run(admin,'update_term',{ten:'Test',tu:day(-5),den:day(19)}),/bỏ sót ô lịch/);
+ await cellOf(admin,{ngay:day(20),noi_dung:''});
+ must((await get(admin)).calendar,cal);
  // 2.4. Đổi tên và ngày không làm mất hoặc di chuyển lịch và nhật ký.
  const oldTerm={ten:'Test',tu:day(-5),den:day(22)};
  const newTerm={ten:'  Y6   thử ',tu:day(-2),den:day(15),previous_term:oldTerm};
@@ -250,6 +265,8 @@ try {
  await copied(admin,'close');
  await deny(copied(admin,'update_term',oldTerm),/chốt/);
  await deny(copied(admin,'targets',{targets:{kham:9}}),/chốt/);
+ await deny(copied(admin,'calendar',{ngay:day(1),hang:'hoc',noi_dung:'thi'}),/chốt/);
+ must(snapshot.calendar,[]);
  must((await copied(admin,'save_template',{name:'Đã chốt'})).name,'Đã chốt');
  await enroll(sv,'sv',{dot:olddot});
  await enroll(sv,'sv',{dot:otherdot});await enroll(bs,'bs',{dot:otherdot});
@@ -266,7 +283,7 @@ try {
  must((await copied(admin,'get')).diseases.at(-1).active,false);
  await q("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:sv})]);
  await q('set role authenticated');
- for (const t of ['tv','so','ca','dot','qr','vet','dd','mau'])await deny(q('select * from y6_kho.'+t),/permission denied/);
+ for (const t of ['tv','so','ca','dot','qr','vet','dd','mau','lich'])await deny(q('select * from y6_kho.'+t),/permission denied/);
  await deny(q('delete from y6_kho.mau'),/permission denied/);
  await deny(q('update y6_kho.dot set diseases=null'),/permission denied/);
  must((await q('select * from public.nhan_su')).length,1);

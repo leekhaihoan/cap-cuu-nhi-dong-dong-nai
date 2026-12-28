@@ -146,3 +146,25 @@ body{--ink:#183747;--sea:#096b63;--ice:#ecf7f3;--line:#d9e4e5;--sub:#526976;back
 @media(max-width:445px){#y6 .term .row{width:100%}#y6 .term button{flex:auto}}
 @media print{#y6 .term .row,#y6 .shift-hero,#y6 #error{display:none!important}}
 @media print{#y6 nav,#y6 button,#y6 .toolbar .row,#y6 .no-print{display:none!important}#y6{padding:0}#y6 .panel{box-shadow:none}body{background:white}.list-row{break-inside:avoid}}
+/* Lịch học và trực đêm */
+#y6 button.slot b{font-weight:600;overflow-wrap:anywhere}
+#y6 button.slot .brief{display:none}
+#y6 button.slot.benh_an{background:#7a1fa2;color:#fff}
+#y6 button.slot.chuyen_de{background:#0b5cc4;color:#fff}
+#y6 button.slot.thi{background:#c62828;color:#fff}
+#y6 button.slot.co{background:#c9ebe1}
+#y6 .cell-box{width:min(92vw,400px);border:0;border-radius:16px;padding:20px;background:var(--trang);color:var(--chu)}
+#y6 .cell-box::backdrop{background:rgba(20,16,40,.45)}
+#y6 .cell-box textarea{width:100%}
+#y6 .cell-choices button{width:100%;min-height:48px}
+#y6 .cell-choices button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #6247ad}
+@media screen and (max-width:810px){#y6 button.slot .full{display:none}#y6 button.slot .brief{display:inline}}
+@media print{
+  #y6 .week-grid{grid-template-columns:70px repeat(7,minmax(0,1fr))}
+  #y6 .week-grid>span:first-child{display:block}
+  #y6 .week-kind{grid-column:auto}
+  #y6 .week-grid button.slot{display:flex!important;border:1px solid #bbb}
+  #y6 .week-panel{break-inside:avoid}
+  #y6 .week-grid button.slot.sang{background:none;color:#222}
+  #y6 .week-heading.today,#y6 .week-heading.today b{background:none;color:var(--ink)}
+}

@@ -80,6 +80,13 @@ create table if not exists y6_kho.so (
   unique(shift,sv,request_id)
 );
 create unique index if not exists so_mot_lan on y6_kho.so(shift,sv,key) where key in ('short','giao','mp','cex');
+-- 2.6. Bảng lịch chung của đợt, mỗi ngày một ô lịch học và một ô trực đêm. Tách khỏi ca điểm danh.
+create table if not exists y6_kho.lich (
+  dot uuid references y6_kho.dot, ngay date, hang text check(hang in ('hoc','dem')),
+  noi_dung text not null check(length(noi_dung) between 1 and 1000),
+  primary key(dot,ngay,hang),
+  check(hang<>'hoc' or noi_dung in ('benh_an','chuyen_de','thi'))
+);
 create table if not exists y6_kho.vet (
   luc timestamptz not null default clock_timestamp(), boi uuid not null, dot uuid not null,
   viec text not null, muc uuid, sv uuid, truoc jsonb, sau jsonb
@@ -92,6 +99,7 @@ alter table y6_kho.qr enable row level security;
 alter table y6_kho.dd enable row level security;
 alter table y6_kho.so enable row level security;
 alter table y6_kho.vet enable row level security;
+alter table y6_kho.lich enable row level security;
 revoke all on all tables in schema y6_kho from public,anon,authenticated;
 
 -- Khóa theo đợt cho mỗi lần ghi: kiểm tra quyền, mã QR, phiên bản và lưu vết cùng một giao dịch.
@@ -116,7 +124,7 @@ begin
       from dot b left join tv t on t.dot=b.id and t.uid=me
       where qt or (t.uid is not null and not b.dong and b.den>=current_date));
   end if;
-  if a in ('create','update_term','save_template','templates','close','member','remove','targets','shifts') and not qt then
+  if a in ('create','update_term','save_template','templates','close','member','remove','targets','shifts','calendar') and not qt then
     raise exception 'Chỉ quản trị viên mới được thực hiện thao tác này.';
   end if;
   if a='templates' then
@@ -192,6 +200,8 @@ begin
         where r<>'sv' or b.sv=me),'[]'),
       'logs',coalesce((select jsonb_agg(to_jsonb(b)-'request_id' order by b.created_at,b.id) from so b join access_ca h on h.id=b.shift
         where r<>'sv' or b.sv=me),'[]'),
+      'calendar',coalesce((select jsonb_agg(jsonb_build_object('ngay',i.ngay,'hang',i.hang,'noi_dung',i.noi_dung)
+        order by i.ngay,i.hang) from lich i where i.dot=k),'[]'),
       'targets',d.targets,'diseases',d.diseases));
   end if;
   -- Đọc cấu hình để lưu mẫu vẫn được phép sau khóa sổ. Không ghi lại vào đợt.
@@ -216,6 +226,8 @@ begin
       raise exception 'Đợt vừa được sửa, vui lòng tải lại trước khi lưu.'; end if;
     if exists(select 1 from ca h where h.dot=k and not h.huy and h.ngay not between first_day and last_day) then
       raise exception 'Khoảng ngày mới bỏ sót ca đã xếp. Hãy kiểm tra lại lịch của đợt.'; end if;
+    if exists(select 1 from lich i where i.dot=k and i.ngay not between first_day and last_day) then
+      raise exception 'Khoảng ngày mới bỏ sót ô lịch học hoặc trực đêm đã ghi. Hãy xóa các ô đó trước.'; end if;
     update dot set ten=new_name,tu=first_day,den=last_day where id=k;
     outrow:=jsonb_build_object('ten',new_name,'tu',first_day,'den',last_day);
   elsif a='close' then
@@ -310,6 +322,25 @@ begin
           case when p->>'role'='sv' then (p->>'to')::int end,groups_bs,teams_bs)
         on conflict(dot,uid) do update set nhom=excluded.nhom,"to"=excluded."to",nhoms=excluded.nhoms,tos=excluded.tos
         returning to_jsonb(t) into outrow;
+    end if;
+
+  elsif a='calendar' then
+    ky:=p->>'hang'; why:=trim(both E' \n\r\t' from coalesce(p->>'noi_dung',''));
+    if ky is null or ky not in ('hoc','dem') or coalesce(p->>'ngay','') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
+      raise exception 'Ô lịch không hợp lệ.'; end if;
+    first_day:=(p->>'ngay')::date;
+    if first_day not between d.tu and d.den then raise exception 'Ngày nằm ngoài đợt thực tập.'; end if;
+    if ky='hoc' and why not in ('','benh_an','chuyen_de','thi') then
+      raise exception 'Chọn trình bệnh án, trình chuyên đề hoặc thi.'; end if;
+    if length(why)>1000 then raise exception 'Danh sách trực đêm tối đa 1000 ký tự.'; end if;
+    select to_jsonb(i) into oldrow from lich i where i.dot=k and i.ngay=first_day and i.hang=ky;
+    if p ? 'previous' and coalesce(p->>'previous','') is distinct from coalesce(oldrow->>'noi_dung','') then
+      raise exception 'Ô này vừa được sửa ở máy khác. Hãy bấm Cập nhật rồi sửa lại.'; end if;
+    if why='' then
+      delete from lich i where i.dot=k and i.ngay=first_day and i.hang=ky;
+    else
+      insert into lich as i(dot,ngay,hang,noi_dung) values(k,first_day,ky,why)
+        on conflict(dot,ngay,hang) do update set noi_dung=excluded.noi_dung returning to_jsonb(i) into outrow;
     end if;
 
   elsif a='shifts' then
@@ -442,7 +473,7 @@ $$;
 revoke all on function public.y6(text,jsonb) from public,anon;
 grant execute on function public.y6(text,jsonb) to authenticated;
 notify pgrst, 'reload schema';
--- Kiểm tra cấu hình, không đọc hồ sơ. Mong đợi true, true, 8, 8, true, false và ngày tại Việt Nam.
+-- Kiểm tra cấu hình, không đọc hồ sơ. Mong đợi true, true, 9, 9, true, false và ngày tại Việt Nam.
 select to_regprocedure('public.y6(text,jsonb)') is not null as rpc_y6,
   exists(select 1 from pg_constraint where conrelid='public.nhan_su'::regclass and conname='y6_tach_quyen') as tach_quyen,
   count(*) as so_bang,count(*) filter(where relrowsecurity) as bat_rls,

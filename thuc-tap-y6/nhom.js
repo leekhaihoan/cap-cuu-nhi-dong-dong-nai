@@ -47,7 +47,7 @@
       const pick=(label,key,opts,chosen)=>'<fieldset><legend>'+label+'</legend><div class="row checklist">'+opts.map(x=>
         '<label><input type="checkbox" name="'+key+'" value="'+x+'"'+(chosen.includes(x)?' checked':'')+'>'+x+'</label>').join('')+'</div></fieldset>';
       return pick('Nhóm học phụ trách','nhoms',['A','B','C'],m.nhoms||[m.nhom])+pick('Tổ trực phụ trách','tos',[1,2,3,4,5],m.tos||[])+
-        '<p class="muted">Chọn một hoặc nhiều nhóm và tổ để điền sẵn khi xếp nhanh. Bỏ trống nếu chỉ phân công từng ca.</p>';
+        '<p class="muted">Chọn một hoặc nhiều nhóm và tổ bác sĩ phụ trách. Có thể bỏ trống.</p>';
     }
     return '<div class="grid2"><label>Nhóm học<select name="nhom">'+options(['A','B','C'],m.nhom)+'</select></label>'+
       (m.role==='sv'?'<label>Tổ trực<select name="to">'+options([1,2,3,4,5],m.to)+'</select></label>':'')+'</div>';
@@ -131,7 +131,7 @@
       if(!current&&!valid.length){show('<div class="note">Chưa có tài khoản phù hợp để thêm. '+(role==='sv'?'Dùng Tạo sinh viên.':'Tạo tài khoản bác sĩ tại mục Quản lý tài khoản trước.')+'</div>');return;}
       show('<form class="stack"><h3>'+(current?'Sửa nhóm · '+esc(m.ten):role==='bs'?'Chọn bác sĩ hướng dẫn':'Chọn sinh viên có tài khoản')+'</h3>'+
         (current?'': '<label>Tài khoản<select name="uid" required><option value="">Chọn tài khoản</option>'+valid.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.ho_ten)+' · '+esc(x.ma_dang_nhap)+'</option>').join('')+'</select></label>')+
-        fields(m)+(current?'<p class="muted">Lịch đã xếp giữ nguyên. Nếu cần đổi ca, sửa trong Lịch học và trực.</p>':'')+
+        fields(m)+(current?'<p class="muted">Lịch đã xếp giữ nguyên.</p>':'')+
         '<div class="row"><button class="primary">Lưu thành viên</button>'+cancel+'</div></form>');
       const f=area.querySelector('form');
       f.onsubmit=e=>{

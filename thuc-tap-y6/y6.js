@@ -171,10 +171,10 @@
       banner=meter+'<div class="grow"><div>'+current.tu+' – '+current.den+' · '+esc(c.name(current.bs))+'</div><h2>'+esc(kind(current)+group(current))+'</h2><div>'+
         (me?(status[a[0]?.status]||'Chưa điểm danh'):scans+' đã quét mã · '+todo(current)+' lượt chưa chốt')+'</div></div><div class="row">'+actions+'</div>';
     }else{
-      const first=next[0],prep=open&&admin&&!all.length;
-      banner='<div class="grow"><h2>'+(!open?'Đợt đã khóa sổ':prep?(ready?'Sẵn sàng xếp lịch':'Chuẩn bị đợt thực tập'):'Hôm nay chưa có ca')+'</h2><div>'+
-        (prep?(ready?'Tạo lịch cho từng ca hoặc xếp nhanh theo nhóm và tổ.':'Thêm sinh viên và bác sĩ để bắt đầu xếp lịch.'):first?'Ca tiếp theo · '+date(first.ngay)+' · '+first.tu:'Xem lại lịch và sổ chỉ tiêu của đợt.')+'</div></div>'+
-        (prep&&!ready?nav('members','Thêm thành viên'):nav('schedule',prep?'Xếp lịch':'Xem lịch',first?.id));
+      const first=next[0],prep=open&&admin&&!ready,now=Y6Lich.plan(c,c.today);
+      banner='<div class="grow"><h2>'+(!open?'Đợt đã khóa sổ':prep?'Chuẩn bị đợt thực tập':esc(now.text)||'Hôm nay không có lịch học')+'</h2><div>'+
+        (open&&!prep&&(now.text||now.dem.length)?[now.time,now.dem.length?'Trực đêm · '+esc(now.dem.join(', ')):''].filter(Boolean).join('<br>'):prep?'Thêm sinh viên và bác sĩ hướng dẫn cho đợt.':first?'Ca tiếp theo · '+date(first.ngay)+' · '+first.tu:'Xem lại lịch và sổ chỉ tiêu của đợt.')+'</div></div>'+
+        (prep?nav('members','Thêm thành viên'):nav('schedule','Xem lịch'));
     }
     const metric=today.length?'<div class="row daily-stats"><span>Có mặt <b>'+confirmed+' / '+total+'</b></span>'+
       (needed?'<span>Lượt khám đạt chỉ tiêu <b>'+approved+' / '+needed+'</b></span>':'')+'</div>':'';

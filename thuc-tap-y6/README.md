@@ -6,13 +6,13 @@
 2. Tại **Thành viên**, chọn **Thêm bác sĩ** cho từng người, kể cả quản trị viên nếu trực tiếp hướng dẫn. Tạo tài khoản bác sĩ mới ở Quản lý tài khoản nếu cần.
 3. Chọn **Tạo sinh viên**. Dán một hoặc nhiều dòng từ Excel theo thứ tự họ tên, mã đăng nhập, nhóm A/B/C, tổ 1–5. Hai cột cuối tùy chọn. Có thể dùng dấu | thay cho tab. Xem trước để kiểm tra phân bổ, nhất là khi thêm người sau. Nếu đã có tài khoản sinh viên, chọn **Thêm sinh viên đã có mã**. Sau khi thêm, loại tài khoản sinh viên không thể được gán quyền nhân viên.
 4. Chuyển riêng mã và mật khẩu tạm cho từng em. Đổi mật khẩu khi đăng nhập lần đầu. Kết quả tạo chỉ hiển thị đến khi đóng hộp thoại. Nếu bị gián đoạn, kiểm tra danh sách trước khi thử lại. Đặt lại mật khẩu hoặc khóa tài khoản ở **Quản lý tài khoản**.
-5. Tại **Lịch học và trực**, dùng **Xếp nhanh** lần lượt cho ca sáng theo nhóm và trực học theo tổ. Kiểm tra bác sĩ, ngày nghỉ, lịch ngoài khoa, thời gian nghỉ và buổi định hướng hoặc thi trước khi công bố. Có thể thêm và sửa từng ca trong ngày, gồm cuối tuần. Ca có điểm danh hoặc nhật ký sẽ được giữ nguyên.
+5. Tại **Lịch học và trực**, bấm từng ô để ghi. Hàng **Lịch học** chọn trình bệnh án, trình chuyên đề hoặc thi. Hàng **Trực đêm** gõ tên sinh viên, mỗi dòng một người. Ngày thường để trống nghĩa là thực tập tại khoa từ 7g đến 16g. Chỉ quản trị viên sửa được, bác sĩ và sinh viên trong đợt chỉ xem. Bảng này không tạo ca điểm danh. Ca đã lập từ bản trước vẫn mở được ở cuối trang lịch.
 6. Tại **Sổ chỉ tiêu**, kiểm tra 14 mức đề xuất và chỉnh theo đề cương được duyệt. Hai chỉ tiêu đầu tính theo từng buổi sáng đã xếp. Nhật ký mặc định có mục tiêu 3 trẻ mỗi sáng. Bệnh án học tập ở giai đoạn này chỉ ghi số lần được xác nhận.
 
 ## Thiết lập và dùng lại cấu hình
 
 - **Thiết lập đợt** cho phép sửa tên và khoảng ngày trước khi khóa sổ. Nếu thu hẹp thời gian, phải xử lý trước các ca còn hiệu lực nằm ngoài khoảng mới.
-- Trong **Thành viên**, chọn **Sửa phân công** để gán nhiều nhóm và tổ cho cùng một bác sĩ. Khi xếp nhanh khám sáng, các nhóm trùng bác sĩ được gộp thành một ca dùng chung QR. Muốn gộp tổ thủ công, vào **Thêm ca** rồi chọn lần lượt các tổ. Lịch đã có không tự thay đổi.
+- Trong **Thành viên**, chọn **Sửa phân công** để gán nhiều nhóm và tổ cho cùng một bác sĩ. Lịch đã có không tự thay đổi.
 - Trong **Sổ chỉ tiêu**, chọn **Sửa định mức** để thêm và đổi tên mặt bệnh. Mức 0 không bắt buộc số ca. Ẩn một mặt bệnh để ngừng ghi mới mà giữ lại nhật ký cũ.
 - Sau khi lưu các mục, vào **Thiết lập đợt → Lưu mẫu**, đặt tên riêng rồi chọn mẫu tại **Tạo đợt**. Mẫu giữ thời lượng, chỉ tiêu và phân công bác sĩ, không mang theo sinh viên, ca cụ thể, điểm danh hay nhật ký. Kiểm tra lại danh sách bác sĩ trước khi công bố.
 
@@ -25,6 +25,6 @@
 
 ## Máy chủ và kiểm thử
 
-Áp dụng sau bản 2.1 đã có quyền lịch, khám sức khỏe, chấm công và hàm tai-khoan. Chạy trọn tệp `supabase/thiet-lap.sql` trong một giao dịch. Tám bảng nằm trong schema riêng y6_kho, không đưa vào danh sách schema công khai. Chỉ cấp quyền gọi RPC cho người dùng đã đăng nhập. Hàm kiểm tra lại hồ sơ và phạm vi từng thao tác. Không cấp quyền dịch vụ trong trình duyệt. Không lưu dữ liệu sinh viên thật trong kho mã. Trước khi dùng dữ liệu thật cần thực hiện quy trình duyệt của trường và bệnh viện.
+Áp dụng sau bản 2.1 đã có quyền lịch, khám sức khỏe, chấm công và hàm tai-khoan. Chạy trọn tệp `supabase/thiet-lap.sql` trong một giao dịch. Chín bảng nằm trong schema riêng y6_kho, không đưa vào danh sách schema công khai. Chỉ cấp quyền gọi RPC cho người dùng đã đăng nhập. Hàm kiểm tra lại hồ sơ và phạm vi từng thao tác. Không cấp quyền dịch vụ trong trình duyệt. Không lưu dữ liệu sinh viên thật trong kho mã. Trước khi dùng dữ liệu thật cần thực hiện quy trình duyệt của trường và bệnh viện.
 
 Bộ kiểm thử PostgreSQL chạy trong bộ nhớ, không kết nối Supabase. Từ thư mục gốc của bản sao thử nghiệm, cài `@electric-sql/pglite@0.6.4` vào thư mục kiểm thử riêng ngoài kho, sao chép tệp `supabase/kiem-thu.mjs` vào đó và chạy Node.js với đường dẫn tệp vừa sao chép. Bộ kiểm thử dùng các tệp SQL tương đối so với thư mục gốc hiện tại. Xem giấy phép thư viện QR ở `vendor/LICENSES.txt`.

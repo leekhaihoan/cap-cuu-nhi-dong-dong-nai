@@ -3,6 +3,12 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 2.6 – 28/12/2026
+
+- Lịch học và trực của Y6 còn hai hàng **Lịch học** và **Trực đêm**, bảy cột từ thứ Hai đến Chủ nhật. Quản trị viên bấm vào ô để chọn trình bệnh án, trình chuyên đề, thi, hoặc gõ tên sinh viên trực. Người khác chỉ xem.
+- Thêm ghi chú giờ thực tập mặc định tại khoa. Bỏ lọc loại ca, xếp nhanh và thêm ca. Ca điểm danh đã lập được giữ nguyên.
+- Nâng cấp máy chủ bằng `thuc-tap-y6/supabase/thiet-lap.sql` trước khi đưa trang lên.
+
 ## 2.5 – 28/12/2026
 
 - Chấm công nhận mẫu thống kê mới của bệnh viện (tháng 11/2026, Khoa Khám Bệnh và Khoa Cấp Cứu). Cột N tính L/J thay cho L/K. Bản 2.4 từ chối các file này.
