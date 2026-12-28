@@ -156,13 +156,20 @@
     const clock=t=>new Date(t).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
     const lines=prep?['Thêm sinh viên cho đợt.']:!open?['Xem lại lịch và sổ chỉ tiêu của đợt.']:
       [now.time,now.dem.length?'Trực đêm · '+esc(now.dem.join(', ')):'',
-        !inTerm?'':me?(mine?(mine.scanned_at?'Đã điểm danh lúc '+clock(mine.scanned_at):'Đã ghi điểm danh'):'Chưa điểm danh'):
-        admin?(daily?'Đã quét '+scans+' / '+daily.sv.length+' sinh viên':'Chưa mở mã điểm danh'):''];
+        !inTerm?'':admin?(daily?'Đã quét '+scans+' / '+daily.sv.length+' sinh viên':'Chưa mở mã điểm danh'):''];
     const banner=(admin&&daily?'<div class="scan-ring" style="--pct:'+Math.round(scans/daily.sv.length*100)+'%"><b>'+scans+'/'+daily.sv.length+'</b></div>':'')+
       '<div class="grow"><h2>'+(!open?'Đợt đã khóa sổ':prep?'Chuẩn bị đợt thực tập':esc(now.text)||'Hôm nay không có lịch học')+'</h2><div>'+lines.filter(Boolean).join('<br>')+'</div></div><div class="row">'+
       (prep?nav('members','Thêm sinh viên'):
-        (inTerm&&admin?nav('qr','Mở mã QR','','','qr-main')+nav('attendance','Giờ quét'):
-          inTerm&&me?nav('attendance',mine?'Xem điểm danh':'Quét mã QR'):nav('schedule','Xem lịch')))+'</div>';
+        (inTerm&&admin?nav('qr','Mở mã QR','','','qr-main')+nav('attendance','Giờ quét'):nav('schedule','Xem lịch')))+'</div>';
+    // Thẻ của sinh viên chỉ nêu việc của chính em đó. Lịch học ghi chung cả đợt nên ai cũng thấy.
+    const myCard=()=>{
+      const st=mine?.status,done=['present','late'].includes(st),due=now.text||daily;
+      const label=done?'Đã điểm danh'+(mine.scanned_at?' lúc '+clock(mine.scanned_at):''):st==='absent'?'Vắng':st==='excused'?'Vắng có phép':'Chưa điểm danh';
+      const events=[{benh_an:'Hôm nay có lịch trình bệnh án',chuyen_de:'Hôm nay có lịch trình chuyên đề',thi:'Hôm nay có lịch thi'}[now.hoc],
+        now.dem.some(t=>Y6Lich.sameName(t,c.name(c.uid)))?'Đêm nay bạn có lịch trực đêm':''].filter(Boolean);
+      return '<div class="grow"><h2>'+esc(c.name(c.uid))+'</h2>'+(events.length?'<ul class="my-events">'+events.map(t=>'<li>'+t+'</li>').join('')+'</ul>':'')+'</div>'+
+        '<div class="my-status">'+(inTerm&&due?'<b class="'+(done?'ok':st==='excused'?'':'no')+'" role="status">'+label+'</b>'+nav('attendance',mine?'Xem điểm danh':'Quét mã QR'):nav('schedule','Xem lịch'))+'</div>';
+    };
     const metric=today.length?'<div class="row daily-stats">'+(me?'':'<span>Có mặt <b>'+confirmed+' / '+total+'</b></span>')+
       (needed?'<span>Lượt khám đạt chỉ tiêu <b>'+approved+' / '+needed+'</b></span>':'')+'</div>':'';
     const people=me?'':'<details class="panel"><summary>Theo dõi '+sv.length+' sinh viên</summary>'+sv.map(m=>{
@@ -177,7 +184,7 @@
     const extra=tasks.length>4?'<details class="more"><summary>Xem thêm '+(tasks.length-4)+' mục</summary>'+tasks.slice(4).join('')+'</details>':'';
     c.el.innerHTML='<div class="between"><div><h2>Ngày hôm nay</h2><div class="muted">'+date(c.today)+' · Giờ Việt Nam</div></div>'+
       '<span class="pill good">'+(me?'Nhóm '+esc(sv[0]?.nhom)+' · Tổ '+esc(sv[0]?.to):sv.length+' sinh viên')+'</span></div>'+
-      '<div class="shift-hero row">'+banner+'</div>'+metric+
+      '<div class="shift-hero row">'+(me&&open?myCard():banner)+'</div>'+metric+
       '<div class="grid2 dash-panels">'+panel(me?'Việc cần làm':'Nhật ký và điểm danh',tasks.slice(0,4).join('')+extra||'<p class="muted tall">Không có việc chờ xử lý.</p>',tasks.length?'<span class="pill warn">'+tasks.length+' cần xem</span>':'')+
       panel('Sắp tới',right,nav('schedule','Cả tuần'))+'</div>'+people+
       '<p class="muted">Chỉ khám khi được đồng ý và có giám sát. Không ghi thông tin định danh bệnh nhi.</p>';

@@ -10,6 +10,9 @@
   const names=t=>String(t||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);
   // Điện thoại chỉ đủ chỗ cho tên gọi. Bấm vào ô để xem đủ họ tên.
   const short=t=>{const w=t.split(/\s+/);return w.length>2&&!/\d/.test(t)?w[w.length-1]:t;};
+  // So tên không phân biệt hoa thường và khoảng trắng, bỏ phần trong ngoặc. Tên gõ không dấu cũng nhận.
+  const plain=t=>String(t||'').normalize('NFC').replace(/\(.*?\)/g,' ').trim().replace(/\s+/g,' ').toLowerCase();
+  const sameName=(typed,ten)=>{const a=plain(typed),b=plain(ten);return !!a&&(a===b||(a===boDau(a)&&a===boDau(b)));};
   const oldLabel=x=>x.loai==='sang'?'Khám sáng':'Trực học';
   // Nội dung của một ngày, dùng chung với trang Ngày hôm nay.
   function plan(c,d){
@@ -21,6 +24,7 @@
   let last={};
   function render(c){
     const el=c.el,start=c.dot.tu,end=c.dot.den;
+    const sv=c.members.filter(m=>m.role==='sv'&&m.active);
     const ready=Array.isArray(c.calendar),admin=c.role==='admin'&&!c.dot.dong,edit=admin&&ready;
     const mon=d=>c.add(d,-dow(d));
     const weeks=[];
@@ -92,15 +96,27 @@
         '<button type="button" data-hoc="'+k+'" aria-pressed="'+(k===v)+'">'+t+'</button>').join('')+'</div>'+
         '<p class="note warn" role="alert" hidden></p><div class="row">'+(v?'<button type="button" class="danger" data-hoc="">Bỏ chọn</button>':'')+close+'</div>';
       else body='<form class="stack"><label>Tên sinh viên trực<textarea name="ten" rows="6" maxlength="1000" autocomplete="off" spellcheck="false" placeholder="Mỗi dòng một sinh viên">'+c.esc(v)+'</textarea></label>'+
-        '<p class="note warn" role="alert" hidden></p><div class="row"><button class="primary">Lưu</button>'+close+'</div></form>';
+        (sv.length?'<div class="row name-picks" aria-label="Bấm để thêm tên">'+sv.map(m=>'<button type="button" class="small" data-name="'+c.esc(m.ten)+'">+ '+c.esc(m.ten)+'</button>').join('')+'</div>':'')+
+        '<p class="note" data-unknown hidden></p><p class="note warn" role="alert" hidden></p><div class="row"><button class="primary">Lưu</button>'+close+'</div></form>';
       box.innerHTML='<div class="stack"><h3>'+HANG[hang]+' · '+dateLabel(d)+'</h3>'+body+'</div>';
       box.setAttribute('aria-label',HANG[hang]+' '+c.date(d));
       box.onclick=e=>{
         const b=e.target.closest('button');if(!b)return;
         if('close' in b.dataset)return box.close();
+        if('name' in b.dataset){
+          const t=box.querySelector('textarea');t.value=[...names(t.value),b.dataset.name].join('\n');return checkNames();
+        }
         if('hoc' in b.dataset)b.dataset.hoc===v?box.close():save(d,hang,b.dataset.hoc);
       };
       const f=box.querySelector('form');
+      // Tên lạ vẫn lưu được, chỉ báo để biết em đó không nhận được nhắc trực.
+      function checkNames(){
+        const typed=names(f.elements.ten.value),odd=typed.filter(t=>!sv.some(m=>sameName(t,m.ten))),note=box.querySelector('[data-unknown]');
+        note.hidden=!odd.length;
+        note.textContent='Chưa khớp họ tên trong đợt: '+odd.join(', ')+'. Vẫn lưu được, nhưng em đó sẽ không thấy nhắc trực đêm.';
+        box.querySelectorAll('[data-name]').forEach(b=>{b.hidden=typed.some(t=>sameName(t,b.dataset.name));});
+      }
+      if(f){f.elements.ten.oninput=checkNames;checkNames();}
       if(f)f.onsubmit=e=>{e.preventDefault();save(d,hang,names(f.elements.ten.value).join('\n'));};
       box.showModal();
     }
@@ -120,5 +136,5 @@
       });
     };
   }
-  window.Y6Lich={render,plan};
+  window.Y6Lich={render,plan,sameName};
 })();
