@@ -27,7 +27,7 @@ try {
  must((await q("select to_regclass('y6_kho.ca') n"))[0].n,null);
  const stats=(await db.exec(sql())).at(-2).rows[0];
  console.log(stats);
- must(stats.so_bang,11); must(stats.bat_rls,11);
+ must(stats.so_bang,12); must(stats.bat_rls,12);
  must(stats.dang_nhap,true);must(stats.khach,false);
  await db.exec(sql());
  const U=['admin','bs','bs2','sv','sv2','sv3','sv4','other','staff','guest','expired'];const users=[];
@@ -345,6 +345,13 @@ try {
  await copied(bs,'review',{id:oldLog.id,version:1,status:'approved'});
  await deny(sign(sv4),/đủ số lượng/);
  // Chưa đến ngày bắt đầu thì chưa ký, đã có chữ ký thì không gỡ sinh viên.
+ // Hướng dẫn dùng chung mọi đợt, chỉ quản trị viên soạn.
+ must((await copied(sv4,'get')).guide,null);
+ for(const who of [sv4,bs])await deny(copied(who,'guide',{guide:[{title:'a',body:'b'}]}),/quản trị/);
+ for(const g of [null,[],{},[{title:'',body:'b'}],[{title:'a'}],[{title:'a',body:5}],[{title:'a',body:'b'.repeat(4001)}],Array(21).fill({title:'a',body:'b'})])await deny(copied(admin,'guide',{guide:g}),/mục/);
+ await copied(admin,'guide',{guide:[{title:' Ngày đầu ',body:'- Có mặt lúc 7g\n- Quét mã',x:1}]});
+ for(const who of [sv4,bs])must((await copied(who,'get')).guide,[{title:'Ngày đầu',body:'- Có mặt lúc 7g\n- Quét mã'}]);
+ must((await get(sv)).guide.length,1);
  // Đợt mới tự lấy lại chỉ tiêu đang hiện của lần lưu gần nhất.
  const {id:later}=await rpc(admin,'create',{ten:'Sau',tu:day(2),den:day(9)});
  must((await rpc(admin,'get',{dot:later})).diseases,goals.filter(x=>x.active));
@@ -378,7 +385,7 @@ try {
  must((await copied(admin,'get')).diseases.at(-1).active,false);
  await q("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:sv})]);
  await q('set role authenticated');
- for (const t of ['tv','so','ca','dot','qr','vet','dd','mau','lich','chu_ky','nho'])await deny(q('select * from y6_kho.'+t),/permission denied/);
+ for (const t of ['tv','so','ca','dot','qr','vet','dd','mau','lich','chu_ky','nho','huong_dan'])await deny(q('select * from y6_kho.'+t),/permission denied/);
  await deny(q('delete from y6_kho.mau'),/permission denied/);
  await deny(q('update y6_kho.dot set diseases=null'),/permission denied/);
  must((await q('select * from public.nhan_su')).length,1);

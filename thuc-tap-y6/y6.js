@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const app = $('y6'), view = $('page'), menu = $('tabs');
-  const tabs = {home:'Ngày hôm nay', schedule:'Lịch học và trực', attendance:'Điểm danh', targets:'Sổ chỉ tiêu', members:'Thành viên'};
+  const tabs = {home:'Ngày hôm nay', schedule:'Lịch học và trực', attendance:'Điểm danh', targets:'Sổ chỉ tiêu', guide:'Hướng dẫn', members:'Thành viên'};
   const who = {admin:'Điều phối', bs:'Bác sĩ hướng dẫn', sv:'Sinh viên'};
   const today = () => new Date(Date.now()+7*3600000).toISOString().slice(0,10);
   const date = v => String(v).slice(0,10).split('-').reverse().join('/');
@@ -108,6 +108,7 @@
       if(tab==='schedule')Y6Lich.render(ctx);
       if(tab==='attendance')Y6QR.render(ctx);
       if(tab==='targets')Y6So.render(ctx);
+      if(tab==='guide')Y6HuongDan.render(ctx);
       if(tab==='members')Y6Nhom.render(ctx);
       if(tab==='settings')Y6Dot.setup(ctx);
     }catch(e){notify('Không mở được mục này. Hãy tải lại trang. '+e.message,true);}
@@ -157,16 +158,14 @@
       today.length?'<div class="row daily-stats"><span>Có mặt <b>'+confirmed+' / '+total+'</b></span></div>':'';
     const people=me?'':'<details class="panel"><summary>Theo dõi '+sv.length+' sinh viên</summary>'+sv.map(m=>{
       const s=Y6So.reached(c,m.uid);
-      return row(m.ten+' · Nhóm '+m.nhom+' · Tổ '+m.to,s.total?'Đã đạt '+s.done+' / '+s.total+' chỉ tiêu':'Chưa có chỉ tiêu',nav('targets','Sổ chỉ tiêu','',m.uid));
+      return row(m.ten,s.total?'Đã đạt '+s.done+' / '+s.total+' chỉ tiêu':'Chưa có chỉ tiêu',nav('targets','Sổ chỉ tiêu','',m.uid));
     }).join('')+'</details>';
-    const days=[...new Set((c.calendar||[]).map(x=>x.ngay))].filter(d=>d>c.today).sort().slice(0,4);
-    const right=days.map(d=>{
-      const p=Y6Lich.plan(c,d);
-      return row(p.text||'Trực đêm',date(d)+(p.dem.length?' · Trực đêm '+p.dem.join(', '):''),'');
-    }).join('')||'<p class="muted tall">Chưa ghi lịch sắp tới.</p>';
+    const days=[...new Set((c.calendar||[]).filter(x=>x.hang==='hoc').map(x=>x.ngay))].filter(d=>d>c.today).sort().slice(0,4);
+    // Trực đêm chỉ báo trong ngày, không liệt kê trước ở đây.
+    const right=days.map(d=>row(Y6Lich.plan(c,d).text,date(d),'')).join('')||'<p class="muted tall">Chưa có lịch trình bệnh án, chuyên đề hoặc thi.</p>';
     const extra=tasks.length>4?'<details class="more"><summary>Xem thêm '+(tasks.length-4)+' mục</summary>'+tasks.slice(4).join('')+'</details>':'';
     c.el.innerHTML='<div class="between"><div><h2>Ngày hôm nay</h2><div class="muted">'+date(c.today)+' · Giờ Việt Nam</div></div>'+
-      '<span class="pill good">'+(me?'Nhóm '+esc(sv[0]?.nhom)+' · Tổ '+esc(sv[0]?.to):sv.length+' sinh viên')+'</span></div>'+
+      (me?'':'<span class="pill good">'+sv.length+' sinh viên</span>')+'</div>'+
       '<div class="shift-hero row">'+(me&&open?myCard():banner)+'</div>'+metric+
       '<div class="'+(tasks.length?'grid2':'stack')+' dash-panels">'+(tasks.length?panel('Điểm danh cần chốt',tasks.slice(0,4).join('')+extra,'<span class="pill warn">'+tasks.length+' cần xem</span>'):'')+
       panel('Sắp tới',right,nav('schedule','Cả tuần'))+'</div>'+people+

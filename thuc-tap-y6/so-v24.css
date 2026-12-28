@@ -7,12 +7,6 @@
 #so .so-disease-field {display:grid;grid-template-columns:minmax(0,1fr) 112px 82px 84px;align-items:end;gap:12px;padding:10px 0;border-top:1px solid var(--edge)}
 #so .so-disease-field :is(label:has(input[type=checkbox]),span,button) {display:flex;align-items:center;min-height:42px}
 #so .so-disease-field input[type=checkbox] {accent-color:var(--clay)}
-#so .so-groups {display:flex;flex-wrap:wrap;padding:4px;gap:2px;background:#f3efec;border-radius:12px}
-#so .so-groups button {color:#66544b;background:transparent;border-color:transparent}
-#so .so-groups button:is([aria-pressed=true],:hover) {background:white;color:var(--clay);box-shadow:0 1px 4px #4c291a26}
-#so .so-groups button[aria-pressed=true] {border-bottom-color:var(--clay)}
-#so .so-pages {color:var(--sub);font-size:14px;font-variant-numeric:tabular-nums}
-#so .so-pages button {font-size:22px;padding:0 11px}
 #so .so-matrix {border-collapse:separate;border-spacing:5px;table-layout:fixed}
 #so .so-matrix :is(th,td) {padding:0;text-align:center;border:none;background:white}
 #so .so-matrix th:first-child {width:27%;text-align:left}
@@ -39,14 +33,11 @@
   #so .so-matrix th small {font-size:11.5px}
   #so .so-matrix th:first-child {width:30%}
   #so .so-diseases {padding:12px}
-  #so .so-pages {margin-left:auto}
-  #so .so-groups button {padding:7px}
-  #so .so-pages button, #so .so-groups button {min-height:44px}
   #so .so-amount {font-size:13px}
   #so .so-amount span {display:block}
 }
 @media print {
-  #so #soDiseaseForm, #so .so-pages, #so .so-groups{display:none!important}
+  #so #soDiseaseForm, {display:none!important}
   #so .so-matrix th button {display:block!important;background:white;color:var(--ink);box-shadow:none}
 }
 #so .so-close {justify-content:flex-end}
@@ -90,3 +81,12 @@
   #so .a4-sheet {zoom:1!important;min-height:0;box-shadow:none}
   #so .a4-sheet button.sig {display:block!important}
 }
+/* Bảng chung nhiều cột, cuộn ngang và giữ cột tên */
+#so .so-matrix {min-width:calc(150px + var(--cols)*96px)}
+#so .so-matrix th:first-child {width:150px;position:sticky;left:0;z-index:1}
+#so .so-matrix thead th {vertical-align:bottom}
+@media(max-width:520px) {
+  #so .so-matrix {min-width:calc(112px + var(--cols)*82px)}
+  #so .so-matrix th:first-child {width:112px}
+}
+@media print {#so .so-matrix {min-width:0}}

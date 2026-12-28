@@ -3,6 +3,13 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 2.7 – 28/12/2026
+
+- Mục Sắp tới của Y6 chỉ hiện ngày trình bệnh án, trình chuyên đề và thi. Trực đêm chỉ báo cho sinh viên trong ngày trực.
+- Bảng chỉ tiêu gộp cả đợt vào một bảng, mỗi chỉ tiêu một cột, không chia theo nhóm A, B, C.
+- Thêm trang Hướng dẫn cho sinh viên, có bản mẫu để quản trị viên sửa và lưu.
+- Nâng cấp máy chủ bằng `thuc-tap-y6/supabase/thiet-lap.sql` trước khi đưa trang lên.
+
 ## 2.6 – 28/12/2026
 
 - Lịch học và trực của Y6 còn hai hàng **Lịch học** và **Trực đêm**, bảy cột từ thứ Hai đến Chủ nhật. Quản trị viên bấm vào ô để chọn trình bệnh án, trình chuyên đề, thi, hoặc gõ tên sinh viên trực. Người khác chỉ xem.

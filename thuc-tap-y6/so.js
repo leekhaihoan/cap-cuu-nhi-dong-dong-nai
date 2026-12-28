@@ -28,7 +28,7 @@
   function studentPicker(c, svs, sv) {
     if (c.role === 'sv') return '';
     return '<label>Sinh viên<select id="soSv">' + svs.map(m => '<option value="' + c.esc(m.uid) + '"' +
-      (m.uid === sv ? ' selected' : '') + '>' + c.esc(m.ten + ' · ' + m.ma + ' · Nhóm ' + m.nhom +
+      (m.uid === sv ? ' selected' : '') + '>' + c.esc(m.ten + ' · ' + m.ma +
         (m.active === false ? ' · Đã ngừng' : '')) + '</option>').join('') + '</select></label>';
   }
   const canSetDiseases = c => c.role === 'admin' && !c.dot.dong && Array.isArray(c.diseases);
@@ -53,54 +53,37 @@
       '<div class="row"><button class="primary" type="submit">Lưu</button>' +
       '<button type="button" data-cancel-edit>Hủy</button></div></form>';
   }
-  function matrixView(c, svs, sv, group, page) {
-    const list = categories(c).filter(d => d.active).sort((a, b) => Number(b.target > 0) - Number(a.target > 0));
+  // Một bảng chung cho cả đợt, mỗi chỉ tiêu đang hiện là một cột.
+  function matrixView(c, svs, sv) {
+    const cols = categories(c).filter(d => d.active).sort((a, b) => Number(b.target > 0) - Number(a.target > 0));
     const canEdit = canSetDiseases(c);
-    const groups = [...new Set(svs.map(m => m.nhom))].sort();
-    const members = svs.filter(m => m.nhom === group);
-    const pageSize = window.matchMedia?.('(max-width: 440px)').matches ? 3 : 4;
-    const pages = Math.ceil(list.length / pageSize);
-    page = Math.max(0, Math.min(page, pages - 1));
-    const cols = list.slice(page * pageSize, (page + 1) * pageSize);
-    const filters = groups.length < 2 ? '' : '<div class="so-groups" role="group" aria-label="Nhóm học">' +
-      groups.map(g => '<button type="button" class="small" data-group="' + c.esc(g) + '" aria-pressed="' +
-        (g === group) + '">Nhóm ' + c.esc(g) + '</button>').join('') + '</div>';
     const headers = cols.map(d => {
       const text = c.esc(d.name) + '<small>' + (d.target ? 'Số lượng ' + c.esc(d.target) : 'Theo dõi') + '</small>';
       return '<th scope="col">' + (canEdit ? '<button type="button" data-edit-goal="' + c.esc(d.id) +
         '" aria-label="Sửa chỉ tiêu ' + c.esc(d.name) + '">' + text + '</button>' : text) + '</th>';
     }).join('');
-    const rows = members.map(m => {
+    const rows = svs.map(m => {
       const by = counts(c, m.uid);
-      const student = c.esc(m.ten) + '<small>Nhóm ' + c.esc(m.nhom) + ' · Tổ ' + c.esc(m.to) + '</small>';
-      return '<tr><th scope="row">' + (c.role === 'sv' ? student : '<button type="button" data-so-student="' +
-        c.esc(m.uid) + '" aria-pressed="' + (m.uid === sv) + '">' + student + '</button>') +
-        '</th>' + cols.map(d => {
+      return '<tr><th scope="row"><button type="button" data-so-student="' + c.esc(m.uid) + '" aria-pressed="' + (m.uid === sv) + '">' +
+        c.esc(m.ten) + '</button></th>' + cols.map(d => {
           const n = by[d.id] || 0, goal = d.target;
           const mark = !goal ? '' : n >= goal ? ' goal-done' : n ? ' goal-start' : '';
           return '<td><span class="so-amount' + mark + '">' + n + (goal ? '/' + c.esc(goal) : '') +
             (goal && n >= goal ? '<span aria-label="Đạt"> ✓</span>' : '') + '</span></td>';
         }).join('') + '</tr>';
     }).join('');
-    const pager = pages <= 1 ? '' : '<div class="row so-pages">' +
-      '<button class="small" type="button" data-group-page="' + (page - 1) + '" aria-label="Chỉ tiêu trước"' +
-      (page ? '' : ' disabled') + '>‹</button><span>' + (page + 1) + ' / ' + pages + '</span>' +
-      '<button class="small" type="button" data-group-page="' + (page + 1) + '" aria-label="Chỉ tiêu sau"' +
-      (page + 1 === pages ? ' disabled' : '') + '>›</button></div>';
-    return '<div class="between">' + filters + pager + '</div>' +
-      '<div class="scroll"><table class="so-matrix" aria-label="Chỉ tiêu của từng sinh viên">' +
+    return '<div class="scroll"><table class="so-matrix" style="--cols:' + cols.length + '" aria-label="Chỉ tiêu của từng sinh viên">' +
       '<thead><tr><th scope="col">Sinh viên</th>' + headers + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
   function matrixSection(c, svs, sv) {
     const editor = diseaseEditor(c), list = categories(c).filter(d => d.active);
     // Sinh viên chỉ có một mình trong bảng nên xem dạng danh sách bên dưới.
     if (c.role === 'sv' || (!sv && !editor)) return '';
-    const group = svs.find(m => m.uid === sv)?.nhom;
     return '<section class="panel stack so-diseases"><div class="between"><div><h2>Bảng chỉ tiêu</h2>' +
       '<p class="muted">Số đã xác nhận trên số lượng cần đạt của mỗi sinh viên trong đợt.</p></div>' +
       (editor ? '<button type="button" class="primary" id="soEditDiseases" aria-controls="soDiseaseForm" aria-expanded="false">Tạo chỉ tiêu</button>' : '') +
       '</div>' + editor + (!list.length ? '<p class="muted" id="soMatrix">Chưa có chỉ tiêu nào.' + (editor ? ' Bấm “Tạo chỉ tiêu” để thêm.' : '') + '</p>' :
-      sv ? '<div id="soMatrix" class="stack" aria-live="polite">' + matrixView(c, svs, sv, group, 0) + '</div>' : '') + '</section>';
+      sv ? '<div id="soMatrix" class="stack" aria-live="polite">' + matrixView(c, svs, sv) + '</div>' : '') + '</section>';
   }
   // Số chỉ tiêu có số lượng mà sinh viên đã đạt đủ.
   function reached(c, sv) {
@@ -130,7 +113,6 @@
   function bindMatrix(c, panel, svs, sv, save) {
     const matrix = panel.querySelector('#soMatrix'), form = panel.querySelector('#soDiseaseForm');
     const edit = panel.querySelector('#soEditDiseases');
-    const group = svs.find(m => m.uid === sv)?.nhom;
     if (matrix) matrix.onclick = event => {
       const b = event.target.closest('button');
       if (!b) return;
@@ -139,13 +121,7 @@
         c.el.querySelector('#soDetails')?.scrollIntoView({block: 'start'});
         return;
       }
-      if (b.dataset.editGoal) return openEditor(b.dataset.editGoal);
-      if (b.dataset.group && group !== b.dataset.group) {
-        const member = svs.find(m => m.nhom === b.dataset.group);
-        if (member) c.go('targets', null, member.uid);
-        return;
-      }
-      if (b.dataset.groupPage) matrix.innerHTML = matrixView(c, svs, sv, group, Number(b.dataset.groupPage));
+      if (b.dataset.editGoal) openEditor(b.dataset.editGoal);
     };
     if (!form) return;
     const fields = form.querySelector('[data-fields]'), error = form.querySelector('[role=alert]');
@@ -354,7 +330,7 @@
       '<p class="muted a4-tools">Bấm vào một chữ ký để xem lớn.</p>' +
       '<div class="a4-wrap"><article class="a4-sheet"><header><div>Bệnh viện Nhi Đồng Đồng Nai<br>Khoa Cấp cứu</div><div>' + c.esc(c.dot.ten) + '<br>' +
       c.date(c.dot.tu) + ' – ' + c.date(c.dot.den) + '</div></header><h2>SỔ CHỈ TIÊU THỰC TẬP Y6</h2><div class="a4-info"><div>Sinh viên: <b>' + c.esc(m.ten) +
-      '</b></div><div>Mã: ' + c.esc(m.ma) + '</div><div>Nhóm ' + c.esc(m.nhom) + ' · Tổ ' + c.esc(m.to) + '</div><div>Đã đạt: <b>' + done.done + ' / ' + done.total +
+      '</b></div><div>Mã: ' + c.esc(m.ma) + '</div><div>Đã đạt: <b>' + done.done + ' / ' + done.total +
       '</b> chỉ tiêu</div></div><table><colgroup><col style="width:7%"><col style="width:28%"><col style="width:10%"><col></colgroup>' +
       '<thead><tr><th>STT</th><th>Chỉ tiêu</th><th>Đạt</th><th>Chữ ký xác nhận</th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="4">Chưa có chỉ tiêu.</td></tr>') + '</tbody></table></article></div><dialog class="cell-box"></dialog>';

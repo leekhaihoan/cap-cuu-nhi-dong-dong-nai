@@ -107,6 +107,10 @@ create index if not exists chu_ky_dot on y6_kho.chu_ky(dot,sv);
 create table if not exists y6_kho.nho (
   mot boolean primary key default true check(mot), diseases jsonb not null
 );
+-- 2.7. Hướng dẫn ngày đầu cho sinh viên, dùng chung mọi đợt.
+create table if not exists y6_kho.huong_dan (
+  mot boolean primary key default true check(mot), muc jsonb not null
+);
 create table if not exists y6_kho.vet (
   luc timestamptz not null default clock_timestamp(), boi uuid not null, dot uuid not null,
   viec text not null, muc uuid, sv uuid, truoc jsonb, sau jsonb
@@ -140,6 +144,7 @@ alter table y6_kho.vet enable row level security;
 alter table y6_kho.lich enable row level security;
 alter table y6_kho.chu_ky enable row level security;
 alter table y6_kho.nho enable row level security;
+alter table y6_kho.huong_dan enable row level security;
 revoke all on all tables in schema y6_kho from public,anon,authenticated;
 
 -- Khóa theo đợt cho mỗi lần ghi: kiểm tra quyền, mã QR, phiên bản và lưu vết cùng một giao dịch.
@@ -164,7 +169,7 @@ begin
       from dot b left join tv t on t.dot=b.id and t.uid=me
       where qt or (t.uid is not null and not b.dong and b.den>=current_date));
   end if;
-  if a in ('create','update_term','save_template','templates','close','member','remove','targets','shifts','calendar','signatures','unsign','delete_term') and not qt then
+  if a in ('create','update_term','save_template','templates','close','member','remove','targets','shifts','calendar','signatures','unsign','delete_term','guide') and not qt then
     raise exception 'Chỉ quản trị viên mới được thực hiện thao tác này.';
   end if;
   if a='templates' then
@@ -248,6 +253,7 @@ begin
       'signs',coalesce((select jsonb_agg(jsonb_build_object('id',b.id,'sv',b.sv,'topic',b.topic,'nguoi',b.nguoi,'luc',b.luc)
         order by b.luc,b.id) from chu_ky b where b.dot=k and not b.huy
         and (qt or b.sv=me or exists(select 1 from access_ca h where b.sv=any(h.sv)))),'[]'),
+      'guide',(select muc from huong_dan),
       'targets',d.targets,'diseases',d.diseases));
   end if;
   -- Nét ký chỉ trả cho quản trị viên, để sinh viên không lấy lại chữ ký của bác sĩ.
@@ -422,6 +428,18 @@ begin
         on conflict(dot,ngay,hang) do update set noi_dung=excluded.noi_dung returning to_jsonb(i) into outrow;
     end if;
 
+  elsif a='guide' then
+    x:=p->'guide';
+    if jsonb_typeof(x) is distinct from 'array' or jsonb_array_length(x) not between 1 and 20 then
+      raise exception 'Hướng dẫn cần từ 1 đến 20 mục.'; end if;
+    if exists(select 1 from jsonb_array_elements(x) j where jsonb_typeof(j->'title') is distinct from 'string'
+      or jsonb_typeof(j->'body') is distinct from 'string'
+      or length(trim(j->>'title')) not between 1 and 120 or length(trim(j->>'body')) not between 1 and 4000) then
+      raise exception 'Mỗi mục cần tiêu đề tối đa 120 ký tự và nội dung tối đa 4000 ký tự.'; end if;
+    select jsonb_agg(jsonb_build_object('title',trim(j->>'title'),'body',trim(j->>'body')) order by ord)
+      into outrow from jsonb_array_elements(x) with ordinality as i(j,ord);
+    select muc into oldrow from huong_dan;
+    insert into huong_dan(muc) values(outrow) on conflict(mot) do update set muc=excluded.muc;
   elsif a='sign' then
     if r<>'sv' then raise exception 'Chỉ ký trên máy của sinh viên trong đợt.'; end if;
     u:=me; tp:=p->>'topic'; rq:=nullif(p->>'request_id','')::uuid;
@@ -603,7 +621,7 @@ $$;
 revoke all on function public.y6(text,jsonb) from public,anon;
 grant execute on function public.y6(text,jsonb) to authenticated;
 notify pgrst, 'reload schema';
--- Kiểm tra cấu hình, không đọc hồ sơ. Mong đợi true, true, 11, 11, true, false và ngày tại Việt Nam.
+-- Kiểm tra cấu hình, không đọc hồ sơ. Mong đợi true, true, 12, 12, true, false và ngày tại Việt Nam.
 select to_regprocedure('public.y6(text,jsonb)') is not null as rpc_y6,
   exists(select 1 from pg_constraint where conrelid='public.nhan_su'::regclass and conname='y6_tach_quyen') as tach_quyen,
   count(*) as so_bang,count(*) filter(where relrowsecurity) as bat_rls,

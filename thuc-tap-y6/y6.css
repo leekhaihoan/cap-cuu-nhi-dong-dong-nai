@@ -177,3 +177,8 @@ body{--ink:#183747;--sea:#096b63;--ice:#ecf7f3;--line:#d9e4e5;--sub:#526976;back
 #y6 .my-events li{background:#ffe08a;color:#3d2c00;font-weight:600;border-radius:10px;padding:6px 12px;font-size:15px}
 #y6 .name-picks button[hidden]{display:none}
 @media(max-width:640px){#y6 .my-status{width:100%}#y6 .my-status button{flex:none}}
+/* Hướng dẫn cho sinh viên */
+#y6 .guide-item{display:grid;gap:8px;line-height:1.6}
+#y6 .guide-item ul{margin:0;padding-left:20px;display:grid;gap:5px}
+#y6 .guide-item mark{background:#ffe08a;color:#3d2c00;padding:1px 4px;border-radius:4px}
+@media print{#y6 .guide-item{break-inside:avoid;border:0;padding:6px 0}}
