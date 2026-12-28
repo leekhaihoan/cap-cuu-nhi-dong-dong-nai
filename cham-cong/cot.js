@@ -4,24 +4,29 @@ var CotCC = (function (cc) {
   const phep = {'+': '+', '-': '−', '*': '×', '/': '÷'};
   const tenCot = {
     moi: {G:'Giờ chuẩn', H:'Giờ trực', I:'G − H', J:'Tổng giờ', K:'Chuyên môn', L:'Giờ học',
-      M:'Tỷ lệ K/J', N:'Tỷ lệ L/K', O:'50% G', P:'50% I', Q:'J ≥ O', R:'J ≥ P'},
+      M:'Tỷ lệ K/J', N:'Tỷ lệ L/J', O:'50% G', P:'50% I', Q:'J ≥ O', R:'J ≥ P'},
     cu: {G:'Giờ chuẩn', H:'Phép năm', I:'Ốm, thai sản', J:'Ra trực', K:'Không lương', L:'Học, công tác', M:'Tỷ lệ N/G', N:'Chuyên môn'}
   };
   function dich(mau) { return Object.keys(tenCot[mau]); }
+  // Tên cột theo đúng công thức N của file đang mở.
+  function nhan(mau,nTheo) {
+    return mau==='moi' && nTheo==='K' ? {...tenCot.moi, N:'Tỷ lệ L/K'} : tenCot[mau];
+  }
+  // N đọc L và J (hoặc K ở bản mẫu trước). Khai báo cả hai để thứ tự tính đúng với mọi file.
   const nguonMacDinh = {
-    moi: {I:'GH',K:'JL',M:'KJ',N:'LK',O:'G',P:'I',Q:'JO',R:'JP'},
+    moi: {I:'GH',K:'JL',M:'KJ',N:'LJK',O:'G',P:'I',Q:'JO',R:'JP'},
     cu: {M:'NG'}
   };
   function tyLe(mau,c) {return c==='M' || (mau==='moi' && c==='N');}
   function chia(a,b) { return b == null ? null : b ? a / b : 0; }
-  function macDinh(mau,c,v) {
+  function macDinh(mau,c,v,nTheo) {
     if (mau === 'cu') return chia(v.N,v.G);
     switch (c) {
       case 'I': return v.G == null ? null : v.G - v.H;
       case 'J': return v.K + v.L;
       case 'K': return v.J - v.L;
       case 'M': return chia(v.K,v.J);
-      case 'N': return chia(v.L,v.K);
+      case 'N': return chia(v.L,nTheo === 'K' ? v.K : v.J);
       case 'O': return v.G == null ? null : v.G / 2;
       case 'P': return v.I == null ? null : v.I / 2;
       case 'Q': return v.O == null ? null : v.J >= v.O;
@@ -155,10 +160,10 @@ var CotCC = (function (cc) {
     });
     return {loi,vang,chan};
   }
-  function tinh(bo, p, thang, nam, g, l, doiChieu) {
+  function tinh(bo, p, thang, nam, g, l, doiChieu, nTheo) {
     const moi = bo.mau === 'moi', n = khoa(p.ten), rieng = bo.ten.has(n) && !(doiChieu && doiChieu.chan.has(n));
     const id = rieng ? n : '', kh = bo.keHoach.get(id), chiTiet = cc.tinhGio(p.ngay, bo.bang.get(id) || bo.bang.get(''), thang, nam);
-    const goc = moi ? cc.xemMoi(g,chiTiet.gio.H,chiTiet.gio.J,l == null ? 0 : l)
+    const goc = moi ? cc.xemMoi(g,chiTiet.gio.H,chiTiet.gio.J,l == null ? 0 : l,nTheo)
       : {...chiTiet.gio,G:g,M:chia(chiTiet.gio.N,g)};
     const v = {...goc}, loi = [], apDung = [];
     function docSo(k,c) {
@@ -167,7 +172,7 @@ var CotCC = (function (cc) {
     }
     for (const c of kh.thuTu) {
       const q = kh.bo[c];
-      if (!q) { v[c] = macDinh(bo.mau,c,v); continue; }
+      if (!q) { v[c] = macDinh(bo.mau,c,v,nTheo); continue; }
       const a = docSo(q.trai,c), b = q.phai === '#' ? so(q.so) : docSo(q.phai,c);
       const nhan = moTa(q) + ' · ';
       if (!Number.isFinite(a) || !Number.isFinite(b)) { loi.push(nhan + 'thiếu số liệu ở cột nguồn.'); break; }
@@ -189,6 +194,6 @@ var CotCC = (function (cc) {
     for (const c of Object.keys(kh.bo)) ghi[c]=v[c];
     return {chiTiet,goc,xem:v,ghi,loi,apDung,rieng,kyRieng:rieng && bo.bang.has(id)};
   }
-  return {phep,tenCot,dich,tyLe,tuyChinh,gon,khoa,so,moTa,doc,dongGoi,lap,doiChieu,tinh};
+  return {phep,tenCot,nhan,dich,tyLe,tuyChinh,gon,khoa,so,moTa,doc,dongGoi,lap,doiChieu,tinh};
 })(typeof module !== 'undefined' ? require('./tinh.js') : CC);
 if (typeof module !== 'undefined') module.exports = CotCC;

@@ -121,11 +121,11 @@
   .hop { max-height: 92vh; border-radius: 14px 14px 0 0; }
 }
 </style>
-<script src="../chung/khung.js?v=2.4"></script>
+<script src="../chung/khung.js?v=2.5"></script>
 <script src="../lich-tuan/may-chu.js?v=2.4"></script>
-<script src="tinh.js?v=2.1"></script>
-<script src="cot.js?v=2.3"></script>
-<script src="excel.js?v=2.3"></script>
+<script src="tinh.js?v=2.5"></script>
+<script src="cot.js?v=2.5"></script>
+<script src="excel.js?v=2.5"></script>
 <script src="hoc.js?v=2.1"></script>
 </head>
 <body data-goc="../" data-cong-cu="cham-cong" data-chu-cuoi="Phải đăng nhập. Các file chỉ được đọc trên thiết bị này. Máy chủ của khoa lưu quy tắc tính giờ, gồm họ tên nếu có quy tắc riêng. Đối chiếu kết quả với bảng chấm công trước khi nộp.">
@@ -208,7 +208,7 @@
     <div class="hop-cuoi" id="hopCuoi"></div>
   </div>
 </div>
-<script src="quy-tac.js?v=2.3"></script>
+<script src="quy-tac.js?v=2.5"></script>
 <script>
 /* ===== Tính % thời gian chuyên môn: PDF chấm công → giờ theo cột → điền file Excel ===== */
 var TEN_COT = {N: 'Chuyên môn (N)', L: 'Học tập, công tác (L)', J: 'Ra trực, nghỉ bù (J)', H: 'Phép năm (H)', I: 'Ốm, thai sản (I)', K: 'Không lương (K)'};
@@ -428,7 +428,7 @@ function tinh() {
     var e = bang.dong.find(function (d) { return d.dong === p.dong; });
     p.g = !bang.cot.G ? null : e ? e.g : tuDien ? bang.dong[0].g : null;
     p.l = moi ? (i in hoc ? hoc[i] : e ? e.l : 0) : null;
-    var kq = p.tinhCot = CotCC.tinh(quyTac.bo,p,pdf.thang,pdf.nam,p.g,p.l,khop);
+    var kq = p.tinhCot = CotCC.tinh(quyTac.bo,p,pdf.thang,pdf.nam,p.g,p.l,khop,bang.nTheo);
     var t = kq.chiTiet;
     if (t.khongRoLe) khongRoLe = true;
     p.gio = t.gio; p.la = t.la; p.chiTiet = t.chiTiet; if (t.khongRoThu) khongRoThu = true;
@@ -486,7 +486,7 @@ function gioTrongNgay(ct) {
 }
 function veKetQua() {
   var moi = mau === 'moi';
-  var cot = CotCC.dich(mau), nhan = CotCC.tenCot[mau];
+  var cot = CotCC.dich(mau), nTheo = xls.kq.bang.nTheo, nhan = CotCC.nhan(mau,nTheo);
   var thay = cot.filter(function (c) {
     return ketQua.some(function (x) { return c in x.gio && CotCC.tuyChinh(mau,c,x.dong,xls.kq); });
   });
@@ -500,7 +500,7 @@ function veKetQua() {
     (thay.length ? '<div class="canh"><b>Bảng đang hiển thị bản tùy chỉnh.</b> Ở cột ' + thay.join(', ') +
       ', bản tùy chỉnh ghi số đã tính vào các ô được đặt quy tắc. Bản theo mẫu giữ công thức gốc ở các ô đó nên kết quả có thể khác. File gốc không thay đổi.</div>' : '') +
     '<p class="nhac" style="padding:0 14px">Chọn họ tên để xem từng ngày. ' +
-    (moi ? 'Bản theo mẫu giữ J = K + L, M = K/J và N = L/K. Chỉ ghi L khi ghép lịch học hoặc đặt công thức cho L.' :
+    (moi ? 'Bản theo mẫu giữ J = K + L, M = K/J và N = L/' + nTheo + '. Chỉ ghi L khi ghép lịch học hoặc đặt công thức cho L.' :
       'Tỷ lệ xem nhanh mặc định là N/G. Nếu file cũ có công thức khác ở M, bản theo mẫu vẫn dùng công thức của file đó.') +
     '</p><div class="cuon"><table class="bang"><thead><tr><th>TT</th><th class="cot-ten">Họ và tên</th><th>Dòng Excel</th>' +
     cot.map(function (k) { return '<th class="so">' + esc(k + ' · ' + nhan[k]) + (thay.includes(k) ? ' (tùy chỉnh)' : '') + '</th>'; }).join('') +

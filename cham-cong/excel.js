@@ -25,18 +25,22 @@ var XL = (function () {
     var f = o[a] && o[a].f && the(o[a].el, 'f')[0];
     return f ? f.textContent.toUpperCase().replace(/[\s$]/g, '') : '';
   }
+  // Mẫu bệnh viện từ 28/12/2026 tính N = L/J. Bản phát hành trước đó tính N = L/K. Nhận cả hai theo công thức trong file.
+  function mauSoN(f, d) {
+    return f.indexOf('L' + d + '/J' + d) >= 0 ? 'J' : f.indexOf('L' + d + '/K' + d) >= 0 ? 'K' : '';
+  }
   function mauBang(o, cot, hang) {
     function t(k) { return boDau((o[cot[k] + (hang - 1)] || {}).v); }
     var d = hang + 1, f = congThuc(o, cot.N + d), m = congThuc(o, cot.M + d);
     var moi = /so ngay truc/.test(t('H')) || /ty le thoi gian/.test(t('N')) ||
-      f.indexOf('L' + d + '/K' + d) >= 0 || m.indexOf('K' + d + '/J' + d) >= 0;
+      mauSoN(f, d) || m.indexOf('K' + d + '/J' + d) >= 0;
     if (!moi) {
       if (o[cot.N + d] && o[cot.N + d].f) throw new Error('Không nhận ra mẫu có công thức ở cột N. Kiểm tra lại file Excel.');
       return 'cu';
     }
     if ('ABGHIJKLMNOPQR'.split('').some(function (k) { return k !== cot[k]; }) ||
-      !/^ho (va )?ten/.test(t('B')) || f.indexOf('L' + d + '/K' + d) < 0 || m.indexOf('K' + d + '/J' + d) < 0)
-      throw new Error('Mẫu mới cần đúng các cột B, G–R và công thức M = K/J, N = L/K. Hãy chọn file mẫu gốc.');
+      !/^ho (va )?ten/.test(t('B')) || !mauSoN(f, d) || m.indexOf('K' + d + '/J' + d) < 0)
+      throw new Error('Mẫu mới cần đúng các cột B, G–R và công thức M = K/J, N = L/J. Hãy chọn file mẫu gốc.');
     return 'moi';
   }
 
@@ -60,6 +64,7 @@ var XL = (function () {
     var cotStt = cot.A, dong = [];
     if (!cotTen || !cotStt) return null;
     var mau = mauBang(o, cot, hangMa), nhomJ = {};
+    var nTheo = mau === 'moi' ? mauSoN(congThuc(o, 'N' + (hangMa + 1)), hangMa + 1) : '';
     for (var r = hangMa + 1; o[cotStt + r] && /^\d+$/.test(String(o[cotStt + r].v).trim()); r++) {
       var ten = String((o[cotTen + r] || {}).v || '').trim();
       if (mau === 'cu') {
@@ -71,7 +76,7 @@ var XL = (function () {
         // Các ô dùng chung công thức chỉ chứa nội dung ở đầu nhóm.
         // Từ chối bản chỉnh sai phép chia để phần xem nhanh không khác file tải về.
         var sai = ['M','N'].some(function (k) {
-          var f = congThuc(o, k + r), tyLe = k === 'M' ? 'K' + r + '/J' + r : 'L' + r + '/K' + r;
+          var f = congThuc(o, k + r), tyLe = k === 'M' ? 'K' + r + '/J' + r : 'L' + r + '/' + nTheo + r;
           return f && f !== tyLe && f !== 'IFERROR(' + tyLe + ',0)';
         });
         // J là công thức của bệnh viện. Chỉ chấp nhận K+L hoặc ô thuộc cùng nhóm công thức.
@@ -90,7 +95,7 @@ var XL = (function () {
       }
     }
     if (!dong.length) return null;
-    return {mau: mau, cot: cot, cotTen: cotTen, hangMa: hangMa, dong: dong, thang: thang, nam: nam};
+    return {mau: mau, nTheo: nTheo, cot: cot, cotTen: cotTen, hangMa: hangMa, dong: dong, thang: thang, nam: nam};
   }
 
   // buf (ArrayBuffer file .xlsx) → {zip, duong, sheet (DOM), o (các ô), bang, tenTrang}; không thấy bảng thì ném lỗi

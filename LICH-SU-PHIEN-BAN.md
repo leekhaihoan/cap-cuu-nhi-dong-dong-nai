@@ -3,6 +3,11 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 2.5 – 28/12/2026
+
+- Chấm công nhận mẫu thống kê mới của bệnh viện (tháng 11/2026, Khoa Khám Bệnh và Khoa Cấp Cứu). Cột N tính L/J thay cho L/K. Bản 2.4 từ chối các file này.
+- File theo mẫu trước có N = L/K vẫn dùng được. Bảng xem trước và tên cột theo đúng công thức của file đang mở.
+
 ## 2.4 – 26/12/2026
 
 - Làm rõ thao tác chỉnh sửa, khóa và xóa tài khoản. Quản trị viên có thể đổi tên hiển thị của tài khoản quản trị. Bổ sung nút mắt ở cả ba ô mật khẩu.

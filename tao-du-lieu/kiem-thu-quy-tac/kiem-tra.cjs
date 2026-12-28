@@ -32,7 +32,7 @@ test('cột nguồn dùng kết quả cuối, tự tham chiếu dùng giờ gố
   const b=bo([q('H','K','/',2),q('J','J','-',4),q('L','L','*',1.5)]);
   a.deepEqual(tinh(b).ghi,{J:36,L:12,H:12});
   a.deepEqual(tinh(b).xem,CC.xemMoi(168,12,36,12));
-  a.equal(tinh(b).xem.M,24/36);a.equal(tinh(b).xem.N,12/24);
+  a.equal(tinh(b).xem.M,24/36);a.equal(tinh(b).xem.N,12/36);
 });
 test('mẫu cũ cho phép ghi cột khác',()=>{
   a.equal(tinh(bo([q('N','G','-','L'),q('L','H','+',5)],[],'cu')).ghi.N,163);
