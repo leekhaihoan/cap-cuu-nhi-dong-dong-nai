@@ -9,8 +9,8 @@ Chữ mẫu dựng theo vị trí chữ trong file PDF chấm công thật (Mẫ
 <ol id="kq"></ol>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="../cham-cong/tinh.js?v=2.5"></script>
-<script src="../cham-cong/excel.js?v=2.5"></script>
-<script src="../cham-cong/hoc.js?v=2.1"></script>
+<script src="../cham-cong/excel.js?v=2.8"></script>
+<script src="../cham-cong/hoc.js?v=2.8"></script>
 <script>
 var dem = {dat: 0, sai: 0};
 function ghi(ok, t) { var li = document.createElement('li'); li.className = ok ? 'd' : 's'; li.textContent = (ok ? 'ĐẠT – ' : 'SAI – ') + t; document.getElementById('kq').appendChild(li); dem[ok ? 'dat' : 'sai']++; }
@@ -133,6 +133,14 @@ ghi(Hoc.ghep('Nguyễn Thị An', [{ten:'An'}, {ten:'NGUYỄN  THỊ AN'}]) === 
 ghi(Hoc.ghep('Lê Thanh', [{ten:'Anh'}]) === -1 && Hoc.ghep('Lê Minh', [{ten:'Minh'}, {ten:'Minh'}]) === -1 &&
   Hoc.ghep('Lê Hà', [{ten:'Ha'}, {ten:'Hà'}]) === 1,
   'không ghép một phần của từ, không chọn bừa tên trùng và ưu tiên đúng dấu');
+
+var mauCC = ['Phan Thị Dung','Võ Thùy Dung','Lê Thị Hạnh','Nguyễn Thị Mẫu','Trần Văn Bình'].map(function (t, i) { return {ten:t, dong:11 + i}; });
+mauCC.push({ten:'Đỗ Văn Khoa', dong:null});
+var gh = Hoc.doiChieu(mauCC, ['Dung','Lê Thị Hanh','Bình','nguyễn  thị mẫu','Đỗ Văn Khoa','Người Khoa Khác','P. T. Dung'].map(function (t) { return {ten:t}; }));
+ghi(gh[0].k === -1 && gh[0].gan.join() === '0,1', 'lịch gộp: tên ngắn trùng hai người thì không tự ghép, chỉ gợi ý');
+ghi(gh[1].k === 2 && gh[1].kieu === 'dau' && gh[2].k === 4 && gh[2].kieu === 'ngan' && gh[3].k === 3 && gh[3].kieu === 'dung', 'lịch gộp: phân biệt khớp đúng, khớp khi bỏ dấu và tên rút gọn');
+ghi([4,5].every(function (i) { return gh[i].k === -1 && !gh[i].gan.length; }), 'lịch gộp: người không có trong mẫu Excel tự bỏ qua');
+ghi(gh[6].k === -1 && gh[6].gan.join() === '0', 'lịch gộp: tên viết tắt được gợi ý đúng người');
 
 /* ---------- quy tắc tùy chỉnh (bản 1.9) ---------- */
 var md = CC.lapBang(CC.MAC_DINH);
@@ -267,6 +275,7 @@ zip.generateAsync({type: 'arraybuffer'}).then(function (buf) {
   });
 }).then(function (kq) {
   var ds = ['Tên Một', 'Tên Hai', '=Tên Ba'].map(function (ten) { return {ten: ten, gio:{H:16, J:72, N:999}}; });
+  ds.push({ten:'Tên Lỗi', gio:{}, loi:true});
   ds[0].gio.K = 60;
   ds[1].gio.L = 0;
   ds[2].gio.L = 2 * 4;
@@ -276,7 +285,7 @@ zip.generateAsync({type: 'arraybuffer'}).then(function (buf) {
   return XL.dien(kq, ds, 'moi');
 }).then(function (r) { return r.blob.arrayBuffer(); }).then(function (buf) { return XL.doc(buf); }).then(function (kq) {
   var o = kq.o;
-  ghi(kq.bang.dong.length === 3 && o.B13.v === '=Tên Ba' && !o.B13.f && o.G13.v === '160' && o.H13.v === '16' &&
+  ghi(kq.bang.dong.length === 4 && o.B14.v === 'Tên Lỗi' && !o.H14.v && !o.K14.v && !o.L14.v && o.J14.f && o.B13.v === '=Tên Ba' && !o.B13.f && o.G13.v === '160' && o.H13.v === '16' &&
     o.K13.v === '64' && o.L13.v === '8' && o.L12.v === '0' && o.L11.v === '12' && o.N11.f, 'tự điền tên, H và K. L giữ nguyên khi thiếu, ghi cả số 0 và số giờ đã xác nhận');
   function f(k) { return o[k].el.getElementsByTagName('f')[0].textContent; }
   ghi([11,12,13].every(function (r) { return o['J'+r].f && !o['K'+r].f && +o['K'+r].v + +o['L'+r].v === 72; }) &&
@@ -284,8 +293,8 @@ zip.generateAsync({type: 'arraybuffer'}).then(function (buf) {
     'K là số, giữ nguyên J = K + L, không tạo tham chiếu vòng kể cả dòng bổ sung');
   ghi(f('N13') === 'IFERROR(L13/J13,0)' && f('M13') === 'IFERROR(K13/J13,0)' && f('O13') === 'G13*50%' &&
     f('Q13').indexOf('J13>=O13') > 0 && f('R13').indexOf('J13>=P13') > 0, 'thêm dòng với công thức độc lập đúng địa chỉ');
-  ghi(o.B15.v === 'Ký tên' && kq.sheet.getElementsByTagName('mergeCell')[0].getAttribute('ref') === 'B15:D15' &&
-    kq.wbXml.getElementsByTagName('definedName')[0].textContent === 'Bang!$A$1:$R$15', 'dời chữ ký, ô gộp và vùng in');
+  ghi(o.B16.v === 'Ký tên' && kq.sheet.getElementsByTagName('mergeCell')[0].getAttribute('ref') === 'B16:D16' &&
+    kq.wbXml.getElementsByTagName('definedName')[0].textContent === 'Bang!$A$1:$R$16', 'dời chữ ký, ô gộp và vùng in');
   var ds = [{ten:'Tên Hai'}, {ten:'Chưa có'}];
   CC.ghepBang(ds, kq.bang);
   ghi(ds[0].dong === 12 && !ds[1].dong, 'giữ danh sách đã có tên, không tự chèn người không khớp');

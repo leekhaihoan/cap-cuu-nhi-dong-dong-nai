@@ -37,7 +37,6 @@
 #doiChieuHoc .nhac { padding:0 14px; }
 #doiChieuHoc select { font:inherit; max-width:100%; padding:7px; border-radius:7px; border:1px solid var(--vien); color:var(--chu); background:var(--trang); }
 #doiChieuHoc .kq-dau { justify-content:space-between; font-size:14px; }
-#doiChieuHoc input { accent-color:var(--xanh); width:18px; height:18px; vertical-align:middle; }
 #boHoc { margin-left:10px; }
 @media (max-width:600px) {
   #doiChieuHoc .bang { min-width:0; }
@@ -121,12 +120,12 @@
   .hop { max-height: 92vh; border-radius: 14px 14px 0 0; }
 }
 </style>
-<script src="../chung/khung.js?v=2.7.1"></script>
+<script src="../chung/khung.js?v=2.8"></script>
 <script src="../lich-tuan/may-chu.js?v=2.4"></script>
 <script src="tinh.js?v=2.5"></script>
 <script src="cot.js?v=2.5"></script>
-<script src="excel.js?v=2.5"></script>
-<script src="hoc.js?v=2.1"></script>
+<script src="excel.js?v=2.8"></script>
+<script src="hoc.js?v=2.8"></script>
 </head>
 <body data-goc="../" data-cong-cu="cham-cong" data-chu-cuoi="Phải đăng nhập. Các file chỉ được đọc trên thiết bị này. Máy chủ của khoa lưu quy tắc tính giờ, gồm họ tên nếu có quy tắc riêng. Đối chiếu kết quả với bảng chấm công trước khi nộp.">
 <header id="dau"></header>
@@ -179,14 +178,14 @@
       <b id="tomTatHoc"></b>
       <span class="nhac">Ô số tiết trống được tính là 0 giờ.</span>
     </div>
-    <p class="nhac">Đối chiếu tên ngắn với họ tên trên bảng chấm công. Mỗi bác sĩ chỉ nhận giờ từ một dòng. Người không có trong lịch học giữ nguyên L.</p>
+    <p class="nhac">Lịch học có thể gộp nhiều khoa. Chỉ lấy giờ của người có tên trong file Excel mẫu, tên khác tự bỏ qua. Người không có trong lịch học giữ nguyên L.</p>
     <div class="cuon"><table class="bang">
       <thead><tr><th>Tên trong lịch</th><th>Số tiết</th><th>Giờ vào L</th><th>Họ tên trên bảng chấm công</th></tr></thead>
       <tbody id="dongHoc"></tbody>
     </table></div>
     <div class="kq-dau">
-      <span id="baoHoc" role="status"></span>
-      <label><input id="xacNhanHoc" type="checkbox"> Tôi đã kiểm tra đúng tháng, năm và tên bác sĩ</label>
+      <span id="baoHoc" class="dat" role="status"></span>
+      <button type="button" class="lien" id="hienNgoaiMau" hidden></button>
     </div>
   </section>
   <p class="nhac" id="lichLe" role="status" hidden></p>
@@ -304,10 +303,10 @@ chonFile('nutXls', 'chonXls', function (f) {
 });
 
 // File học chỉ có số tiết theo tháng, không suy ra ngày đi học từ tên hay thứ tự dòng.
-// chanTai: {chu, dich} – các lý do chưa cho tải, hiện ngay cạnh nút tải. Không khóa nút mà không nói lý do.
-var lichHoc = null, chanTai = [];
-function chan(chu, dich) {
-  if (!chanTai.some(function (c) { return c.chu === chu; })) chanTai.push({chu: chu, dich: dich || 'trangThai'});
+// dsCanXem: {chu, dich} – các mục nên xem lại, hiện ngay cạnh nút tải. Chỉ nhắc, không khóa việc tải file.
+var lichHoc = null, dsCanXem = [];
+function canXem(chu, dich) {
+  if (!dsCanXem.some(function (c) { return c.chu === chu; })) dsCanXem.push({chu: chu, dich: dich || 'trangThai'});
 }
 function doiNguonHoc(f) {
   lichHoc = f ? {file:f} : null;
@@ -315,14 +314,11 @@ function doiNguonHoc(f) {
   $('boHoc').hidden = !f;
   $('oHoc').classList.remove('co');
   $('doiChieuHoc').hidden = true;
-  $('xacNhanHoc').checked = false;
   $('tinhTrangHoc').textContent = '';
 }
 chonFile('nutHoc', 'chonHoc', function (f) { doiNguonHoc(f); tinh(); });
 $('boHoc').onclick = function () { doiNguonHoc(null); tinh(); };
-function thayGhepHoc() { $('xacNhanHoc').checked = false; tinh(); }
-$('dongHoc').onchange = thayGhepHoc;
-$('xacNhanHoc').onchange = tinh;
+$('dongHoc').onchange = tinh;
 
 function docLichHoc() {
   var ls = lichHoc;
@@ -339,52 +335,60 @@ function docLichHoc() {
     .then(function () { if (ls === lichHoc) { ls.dangDoc = false; tinh(); } });
 }
 function veGhepHoc(ds) {
-  var goiY = pdf.nguoi.map(function (p) { return Hoc.ghep(p.ten, ds); });
-  var tong = ds.reduce(function (s, d) { return s + (d.tiet || 0); }, 0);
-  $('tomTatHoc').textContent = 'Tháng ' + pdf.thang + '/' + pdf.nam + ' · ' + ds.length + ' người · ' + tong + ' tiết (' + tong * 4 + ' giờ)';
-  $('dongHoc').innerHTML = ds.map(function (d,i) {
-    var trung = goiY.indexOf(i) !== goiY.lastIndexOf(i);
+  var ghep = Hoc.doiChieu(pdf.nguoi, ds), soBo = 0;
+  // Dòng cần xem ở trên cùng, tên không liên quan đến mẫu ẩn ở cuối.
+  function hang(x) { return x.gan.length ? 0 : x.k < 0 ? 3 : x.kieu === 'dung' ? 2 : 1; }
+  $('dongHoc').innerHTML = ds.map(function (d, i) { return i; }).sort(function (a, b) {
+    return hang(ghep[a]) - hang(ghep[b]) || a - b;
+  }).map(function (i) {
+    var d = ds[i], x = ghep[i], an = hang(x) === 3;
+    if (an) soBo++;
+    var ghiChu = x.gan.length ? 'Gần giống: ' + x.gan.slice(0, 3).map(function (k) { return pdf.nguoi[k].ten; }).join(', ') + (x.gan.length > 3 ? '…' : '') + '. Chọn nếu đúng người.' :
+      x.kieu === 'ngan' ? 'Khớp theo tên rút gọn, nên xem lại.' : x.kieu === 'dau' ? 'Khớp khi bỏ dấu, nên xem lại.' : '';
     var ten = pdf.nguoi.map(function (p,k) {
       if (!p.dong) return '';
-      return '<option value="' + k + '"' + (!trung && goiY[k] === i ? ' selected' : '') + '>' +
-        esc(p.ten) + ' · dòng ' + p.dong + '</option>';
+      return '<option value="' + k + '"' + (x.k === k ? ' selected' : '') + '>' + esc(p.ten) + ' · dòng ' + p.dong + '</option>';
     }).join('');
-    return '<tr><td><strong>' + esc(d.ten) + '</strong></td><td>' + (d.tiet == null ? 'Trống' : d.tiet + ' tiết') +
-      '</td><td></td><td><select data-hoc="' + i + '" aria-label="Đối chiếu ' + esc(d.ten) + ', dòng ' + d.dong + '">' +
-      '<option value="">Chọn bác sĩ…</option>' + ten + '<option value="-1">Bỏ qua dòng này</option></select></td></tr>';
+    return '<tr' + (an ? ' class="ngoai-mau" hidden' : '') + '><td><strong>' + esc(d.ten) + '</strong>' + (ghiChu ? '<div class="la">' + esc(ghiChu) + '</div>' : '') +
+      '</td><td>' + (d.tiet == null ? 'Trống' : d.tiet + ' tiết') +
+      '</td><td></td><td><select data-hoc="' + i + '"' + (x.gan.length ? ' data-gan' : '') + ' aria-label="Đối chiếu ' + esc(d.ten) + ', dòng ' + d.dong + '">' +
+      '<option value="-1">Bỏ qua dòng này</option>' + ten + '</select></td></tr>';
   }).join('');
-  $('xacNhanHoc').checked = false;
+  $('tomTatHoc').textContent = 'Lịch học tháng ' + pdf.thang + '/' + pdf.nam + ' · ' + ds.length + ' tên trong lịch';
+  $('hienNgoaiMau').hidden = !soBo;
+  $('hienNgoaiMau').dataset.so = soBo;
+  $('hienNgoaiMau').textContent = 'Xem ' + soBo + ' tên không có trong mẫu';
   $('oHoc').classList.add('co');
-  $('tinhTrangHoc').textContent = 'Đã đọc ' + ds.length + ' dòng. Vui lòng đối chiếu bên dưới.';
+  $('tinhTrangHoc').textContent = 'Đã đọc ' + ds.length + ' tên. Chỉ lấy người có trong file Excel mẫu.';
   $('doiChieuHoc').hidden = false;
 }
+$('hienNgoaiMau').onclick = function () {
+  var ds = $('dongHoc').querySelectorAll('.ngoai-mau'), an = !ds[0].hidden;
+  ds.forEach(function (r) { r.hidden = an; });
+  this.textContent = (an ? 'Xem ' : 'Ẩn ') + this.dataset.so + ' tên không có trong mẫu';
+};
 function gioHocTheoNguoi() {
-  var ra = {}, tong = 0, bo = 0, thieu = 0, trung = false, daChon = new Set();
+  var ra = {}, bo = 0, chuaRo = 0, daChon = new Set(), trung = new Set();
   var ds = lichHoc.ds;
   if ($('doiChieuHoc').hidden) veGhepHoc(ds);
-  $('dongHoc').querySelectorAll('select').forEach(function (sel, i) {
-    var soTiet = ds[i].tiet, gio = (soTiet || 0) * 4;
-    var k = sel.value;
+  $('dongHoc').querySelectorAll('select').forEach(function (sel) {
+    var gio = (ds[+sel.dataset.hoc].tiet || 0) * 4, k = sel.value;
     sel.closest('tr').cells[2].textContent = k === '-1' ? 'Bỏ qua' : gio + ' giờ';
-    if (k === '-1') { bo++; return; }
-    if (k === '') { thieu++; return; }
-    if (daChon.has(k)) { trung = true; delete ra[k]; return; }
+    if (k === '-1') { bo++; if (sel.hasAttribute('data-gan')) chuaRo++; return; }
+    if (daChon.has(k)) { trung.add(k); delete ra[k]; return; }
     daChon.add(k);
-    ra[k] = gio; tong += gio;
+    ra[k] = gio;
   });
-  var loi = trung ? 'Có bác sĩ được chọn nhiều lần. Hãy kiểm tra lại.' :
-    thieu ? 'Cần chọn bác sĩ hoặc bỏ qua cho ' + thieu + ' dòng chưa khớp.' : '';
-  $('baoHoc').textContent = loi || 'Sẽ điền ' + tong + ' giờ cho ' + Object.keys(ra).length + ' người' + (bo ? ' · Bỏ qua ' + bo + ' dòng' : '') + '.';
-  $('baoHoc').className = loi ? 'khong-dat' : 'dat';
-  $('xacNhanHoc').disabled = !!loi;
-  if (loi) chan('Lịch học: ' + loi, 'doiChieuHoc');
-  else if (!$('xacNhanHoc').checked) chan('Lịch học: hãy đánh dấu vào ô “Tôi đã kiểm tra đúng tháng, năm và tên bác sĩ”.', 'doiChieuHoc');
+  var tong = Object.keys(ra).reduce(function (s, k) { return s + ra[k]; }, 0);
+  $('baoHoc').textContent = 'Sẽ điền ' + tong + ' giờ cho ' + Object.keys(ra).length + ' người' + (bo ? ' · Bỏ qua ' + bo + ' tên' : '') + '.';
+  if (trung.size) canXem('Lịch học: ' + Array.from(trung, function (k) { return pdf.nguoi[k].ten; }).join(', ') + ' được chọn ở nhiều dòng nên chưa lấy giờ học từ lịch.', 'doiChieuHoc');
+  if (chuaRo) canXem('Lịch học: ' + chuaRo + ' tên gần giống người trong mẫu, đang bỏ qua. Chọn đúng người nếu cần.', 'doiChieuHoc');
   return ra;
 }
 
 function tinh() {
   xoaKetQua();
-  chanTai = [];
+  dsCanXem = [];
   $('lichLe').hidden = !pdf;
   if (pdf) {
     var le = CC.ngayLe(pdf.thang, pdf.nam), thoiGian = (pdf.thang || '?') + '/' + (pdf.nam || '?');
@@ -401,14 +405,13 @@ function tinh() {
   if (lichHoc && mau === 'moi') {
     if (!pdf || !bang) $('tinhTrangHoc').textContent = 'Chờ bảng chấm công và mẫu Excel.';
     else if (!pdf.thang || !pdf.nam) {
-      trangThai('<p class="canh do">Chưa xác định được tháng và năm trong PDF để đối chiếu lịch học. Kiểm tra PDF hoặc bỏ file lịch học.</p>');
-      return;
+      $('tinhTrangHoc').textContent = 'Chưa dùng được lịch học.';
+      canXem('Chưa lấy giờ từ lịch học vì PDF không rõ tháng và năm. Cột L giữ như file mẫu.', 'oHoc');
     } else if (!lichHoc.ds) {
       if (lichHoc.loi) {
         $('tinhTrangHoc').textContent = 'Chưa đọc được lịch học.';
-        trangThai('<p class="canh do">' + esc(lichHoc.loi) + ' Hãy chọn lại hoặc bỏ file lịch học.</p>');
-      } else { trangThai(''); docLichHoc(); }
-      return;
+        canXem('Chưa lấy giờ từ lịch học, cột L giữ như file mẫu. ' + lichHoc.loi, 'oHoc');
+      } else { trangThai(''); docLichHoc(); return; }
     }
   }
   if (!pdf || !bang) {
@@ -424,10 +427,10 @@ function tinh() {
       (them ? ', thêm ' + them + ' dòng và dùng giờ chuẩn G của dòng đầu cho các dòng mới' : '') + '. Kiểm tra tên và giờ trước khi tải.'});
   }
   var khongRoLe = false;
-  var kiemTra = [], hoc = moi && lichHoc ? gioHocTheoNguoi() : {};
+  var kiemTra = [], hoc = moi && lichHoc && lichHoc.ds ? gioHocTheoNguoi() : {};
   var khop = CotCC.doiChieu(quyTac.bo, pdf.nguoi, bang.dong);
-  if (khop.loi.length) chan('Quy tắc riêng chưa khớp với danh sách tên. Xem mục “Kiểm tra quy tắc riêng”.');
-  if (quyTac.chan) chan('Quy tắc đã lưu bị lỗi. Người có quyền cần sửa lại quy tắc.');
+  if (khop.loi.length) canXem('Quy tắc riêng chưa khớp với danh sách tên nên chưa áp dụng cho người đó. Xem mục “Kiểm tra quy tắc riêng”.');
+  if (quyTac.chan) canXem('Quy tắc đã lưu bị lỗi. File đang được tính theo quy tắc mặc định.');
   if (khop.loi.length) canh.push({chu:'Kiểm tra quy tắc riêng', ds:khop.loi, do:true});
   if (khop.vang.length) canh.push({chu:'Không có tên tương ứng trong PDF. Không áp dụng quy tắc riêng cho', ds:khop.vang});
   pdf.nguoi.forEach(function (p, i) {
@@ -440,7 +443,9 @@ function tinh() {
     p.gio = t.gio; p.la = t.la; p.chiTiet = t.chiTiet; if (t.khongRoThu) khongRoThu = true;
     t.la.forEach(function (x) { la.push(p.ten + ' – ngày ' + x.ngay + ': ' + x.kh); });
     if (p.dong && kq.loi.length) {
-      kq.loi.forEach(function (s) { kiemTra.push(p.ten + ' – ' + s); chan(p.ten + ': ' + s); });
+      var gioCo = moi ? ' Theo ký hiệu: H ' + so(t.gio.H) + ' giờ, J ' + so(t.gio.J) + ' giờ' + (i in hoc ? '. Theo lịch học: L ' + so(hoc[i]) + ' giờ.' : '.') : '';
+      kq.loi.forEach(function (s) { kiemTra.push(p.ten + ' (dòng ' + p.dong + ') – ' + s + gioCo); });
+      canXem(p.ten + ': chưa điền giờ ở dòng ' + p.dong + '. ' + kq.loi.join(' ') + gioCo);
     }
     if (!moi) p.gio = kq.ghi;
     if (moi && p.dong) {
@@ -450,20 +455,20 @@ function tinh() {
       if (!p.xem.G || p.xem.H > p.xem.G) kiemTra.push(p.ten + ' – kiểm tra giờ chuẩn G và giờ trực H ở dòng ' + p.dong);
     } else p.xem = null;
     if (p.dong) kq.apDung.forEach(function (q) {
-      if (!bang.cot[q.cot]) { chan('Mẫu Excel thiếu cột ' + q.cot + '.'); kiemTra.push(p.ten + ' – mẫu Excel thiếu cột ' + q.cot + '.'); }
+      if (!bang.cot[q.cot]) { canXem('Mẫu Excel thiếu cột ' + q.cot + '.'); kiemTra.push(p.ten + ' – mẫu Excel thiếu cột ' + q.cot + '.'); }
     });
     if (!moi && p.dong && (kq.apDung.length || kq.kyRieng)) {
       CC.COT.forEach(function (c) {
         var dia = bang.cot[c] && bang.cot[c] + p.dong;
         if ((!dia || (xls.kq.o[dia] && xls.kq.o[dia].f)) &&
             (kq.kyRieng || kq.apDung.some(function (q) { return q.cot === c; }))) {
-          chan('Không thể ghi cột ' + c + ' do thiếu cột hoặc ô đã có công thức.'); kiemTra.push(p.ten + ' – không thể ghi cột ' + c + ' do thiếu cột hoặc ô đã có công thức.');
+          canXem('Không thể ghi cột ' + c + ' do thiếu cột hoặc ô đã có công thức.'); kiemTra.push(p.ten + ' – không thể ghi cột ' + c + ' do thiếu cột hoặc ô đã có công thức.');
         }
       });
     }
   });
   if (khongRoLe) {
-    chan('Không áp dụng được “Bỏ ngày lễ” cho tháng này.');
+    canXem('Chưa áp dụng được “Bỏ ngày lễ”. Các ngày lễ đang được tính giờ.');
     canh.push({chu: 'Không thể áp dụng “Bỏ ngày lễ”. Cần PDF có tháng, năm rõ ràng và lịch lễ đã cập nhật cho năm đó. Hiện có lịch 2026 và 2027.', do: true});
   }
   if (kiemTra.length) canh.push({chu: 'Giờ cần đối chiếu', ds: kiemTra, do: true});
@@ -476,8 +481,13 @@ function tinh() {
   if (khongCo.length) canh.push({chu: 'Có trong bảng chấm công nhưng không thấy tên trong file Excel – không điền:', ds: khongCo.map(function (p) { return p.ten; })});
   if (thieuExcel.length) canh.push({chu: 'Có trong file Excel nhưng không thấy trong bảng chấm công – để nguyên các ô:', ds: thieuExcel.map(function (e) { return e.ten + ' (dòng ' + e.dong + ')'; })});
   cotGio().forEach(function (k) { if (!bang.cot[k]) canh.push({chu: 'File Excel không có cột (' + k + ') – giờ ' + tenCot(k) + ' không điền được.', do: true}); });
-  ketQua = pdf.nguoi.filter(function (p) { return p.dong; }).map(function (p) { return {dong: p.dong, ten: p.ten, gio: moi ? p.dien : p.gio}; });
-  if (!ketQua.length) chan('Không có tên nào trong bảng chấm công khớp với file Excel. Kiểm tra đã chọn đúng file của khoa chưa.');
+  ketQua = pdf.nguoi.filter(function (p) { return p.dong; }).map(function (p) {
+    if (p.tinhCot.loi.length) return {dong: p.dong, ten: p.ten, gio: {}, loi: true};
+    var gio = moi ? p.dien : p.gio, ghi = {};
+    Object.keys(gio).forEach(function (k) { if (bang.cot[k]) ghi[k] = gio[k]; });
+    return {dong: p.dong, ten: p.ten, gio: ghi};
+  });
+  if (!ketQua.length) canXem('Không có tên nào trong bảng chấm công khớp với file Excel. Kiểm tra đã chọn đúng file của khoa chưa.');
   trangThai(canh.map(function (c) {
     return '<div class="canh' + (c.do ? ' do' : '') + '">' + esc(c.chu) + (c.ds ? '<ul>' + c.ds.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }).join(''));
@@ -500,12 +510,12 @@ function veKetQua() {
     '<button type="button" class="nut" id="nutTai">Tải bản theo mẫu</button>' +
     '<button type="button" class="nut chinh" id="nutTuyChinh">Tải bản tùy chỉnh</button>' :
     '<button type="button" class="nut chinh" id="nutTai">Tải file Excel đã điền</button>';
-  var h = '<section class="ket-qua"><div class="kq-dau"><b>' + ketQua.length + ' người sẽ được điền</b><span class="nhac">Tháng ' + (pdf.thang || '?') + '/' + (pdf.nam || '?') +
+  var h = '<section class="ket-qua"><div class="kq-dau"><b>' + ketQua.filter(function (x) { return !x.loi; }).length + ' người sẽ được điền</b><span class="nhac">Tháng ' + (pdf.thang || '?') + '/' + (pdf.nam || '?') +
     ' · ' + esc(xls.kq.tenTrang) + '</span>' + nutTai + '</div>' +
-    '<div class="canh do" id="lyDoChan" role="alert" tabindex="-1"' + (chanTai.length ? '' : ' hidden') + '>' + (chanTai.length ? '<b>Chưa tải được file Excel. Cần xử lý trước:</b><ul>' +
-      chanTai.slice(0, 5).map(function (c) { return '<li>' + esc(c.chu) + '</li>'; }).join('') +
-      (chanTai.length > 5 ? '<li>và ' + (chanTai.length - 5) + ' mục khác ở phần cảnh báo phía trên</li>' : '') +
-      '</ul><button type="button" class="lien" data-den="' + chanTai[0].dich + '">Đến chỗ cần xử lý</button>' : '') + '</div>' +
+    '<div class="canh" id="mucCanXem" role="status"' + (dsCanXem.length ? '' : ' hidden') + '>' + (dsCanXem.length ? '<b>Vẫn tải được file Excel. Nên xem lại hoặc sửa tay:</b><ul>' +
+      dsCanXem.slice(0, 5).map(function (c) { return '<li>' + esc(c.chu) + '</li>'; }).join('') +
+      (dsCanXem.length > 5 ? '<li>và ' + (dsCanXem.length - 5) + ' mục khác ở phần cảnh báo phía trên</li>' : '') +
+      '</ul><button type="button" class="lien" data-den="' + dsCanXem[0].dich + '">Đến chỗ cần xem</button>' : '') + '</div>' +
     (thay.length ? '<div class="canh"><b>Bảng đang hiển thị bản tùy chỉnh.</b> Ở cột ' + thay.join(', ') +
       ', bản tùy chỉnh ghi số đã tính vào các ô được đặt quy tắc. Bản theo mẫu giữ công thức gốc ở các ô đó nên kết quả có thể khác. File gốc không thay đổi.</div>' : '') +
     '<p class="nhac" style="padding:0 14px">Chọn họ tên để xem từng ngày. ' +
@@ -553,12 +563,6 @@ $('ketQua').addEventListener('click', function (e) {
   }
   var rieng = nut.id === 'nutTuyChinh';
   if ((!rieng && nut.id !== 'nutTai') || !ketQua) return;
-  if (chanTai.length) {
-    $('lyDoChan').scrollIntoView({block: 'center'}); $('lyDoChan').focus({preventScroll: true});
-    bao('Chưa tải được file Excel. Xem lý do trong khung màu đỏ.');
-    return;
-  }
-  $('lyDoChan').hidden = true;
   var tep = xls, ds = ketQua, chon = mau;
   nut.disabled = true;
   // Đọc lại bản gốc. Ngừng tải nếu người dùng vừa đổi file, đổi mẫu hoặc đăng xuất.
@@ -572,7 +576,8 @@ $('ketQua').addEventListener('click', function (e) {
   }).catch(function (e) {
     bao('Không tạo được file Excel.');
     if (tep !== xls || ds !== ketQua) return;
-    $('lyDoChan').textContent = 'Không tạo được file Excel: ' + e.message; $('lyDoChan').hidden = false;
+    $('mucCanXem').className = 'canh do';
+    $('mucCanXem').textContent = 'Không tạo được file Excel: ' + e.message; $('mucCanXem').hidden = false;
   }).then(function () { nut.disabled = false; });
 });
 

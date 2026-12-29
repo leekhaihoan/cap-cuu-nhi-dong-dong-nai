@@ -295,6 +295,7 @@ var XL = (function () {
     kq.zip.remove('xl/calcChain.xml');
   }
 
+  // Người có loi: true chỉ được điền tên (nếu mẫu trống tên), các ô giờ giữ nguyên để sửa tay.
   // dien: [{dong, gio: {N: 160, …}}] → Blob .xlsx; trả kèm danh sách ô có công thức đã bỏ qua.
   // Giá trị cũ lưu sẵn của các ô công thức bị xóa (công thức giữ nguyên) và bật "tính lại khi mở"
   // để Excel tự tính tỷ lệ theo số mới, không hiện số cũ.
@@ -336,13 +337,14 @@ var XL = (function () {
         if (x.dong <= b.hangMa || x.dong > b.hangMa + Math.max(b.dong.length, dsDien.length))
           throw new Error('Dòng Excel không hợp lệ.');
         if (coTen && !(kq.o['B' + x.dong] || {}).v) throw new Error('Không thể điền vào dòng chưa ghép tên.');
+        cuoi = Math.max(cuoi, x.dong);
+        if (x.loi) return;
         var l = gioHoc(kq, x);
         if (![x.gio.H, x.gio.J, l].every(function (v) { return Number.isFinite(v) && v >= 0; }) || l > x.gio.J)
           throw new Error('Kiểm tra giờ H, J và L ở dòng ' + x.dong + '. Giờ học không thể lớn hơn tổng giờ.');
         if ('K' in x.gio && (!Number.isFinite(x.gio.K) || x.gio.K < 0 ||
             Math.abs(x.gio.K + l - x.gio.J) > Math.max(1e-9, 1e-12 * x.gio.J)))
           throw new Error('Cột K không phù hợp với J = K + L tại dòng ' + x.dong + '.');
-        cuoi = Math.max(cuoi, x.dong);
       });
       moRong(kq, cuoi);
     }
@@ -350,6 +352,7 @@ var XL = (function () {
       if (moi && !coTen) {
         if (!x.ten || !ghiSo(kq, 'B' + x.dong, x.ten, true)) throw new Error('Không điền được tên tại dòng ' + x.dong + '.');
       }
+      if (x.loi) return;
       if (moi) {
         // Tính ngược một lần trong ứng dụng. Giữ nguyên J = K + L của mẫu,
         // tuyệt đối không đặt công thức K = J − L trong file nộp.

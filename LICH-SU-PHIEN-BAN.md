@@ -3,6 +3,11 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 2.8 – 29/12/2026
+
+- Chấm công: lịch học có thể gộp nhiều khoa. Chỉ lấy giờ của người có tên trong file Excel mẫu, tên khác tự bỏ qua. Tên rút gọn, khác dấu hoặc gần giống được đưa lên đầu bảng để xem lại. Bỏ ô xác nhận trước khi tải.
+- Các mục cần kiểm tra chỉ còn là lời nhắc, luôn tải được file Excel. Người có lỗi tính giờ (ví dụ giờ học lớn hơn tổng giờ) được giữ nguyên dòng trong file để điền tay, những người khác vẫn được điền.
+
 ## 2.7.1 – 29/12/2026
 
 - Chấm công: nút tải Excel không còn bị khóa im lặng với con trỏ quay vòng. Khi chưa đủ điều kiện, trang ghi rõ lý do ngay dưới nút và có liên kết đến chỗ cần xử lý. Các điều kiện kiểm tra trước khi tải giữ nguyên.

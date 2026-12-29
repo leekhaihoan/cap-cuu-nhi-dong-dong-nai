@@ -27,6 +27,56 @@ var Hoc = (function () {
     return -1;
   }
 
+  function thuong(s) { return gon(s).toLowerCase(); }
+  // Khác nhau tối đa một ký tự (thiếu, thừa hoặc gõ nhầm).
+  function lechMot(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    var i = 0, x = a.length, y = b.length;
+    while (i < x && i < y && a[i] === b[i]) i++;
+    while (x > i && y > i && a[x - 1] === b[y - 1]) { x--; y--; }
+    return x - i <= 1 && y - i <= 1;
+  }
+  // Tên viết tắt ("Ng. T. Dung"), thiếu tên đệm hoặc sai một ký tự. Chỉ để gợi ý, không tự ghép.
+  function ganGiong(ten, tenDayDu) {
+    var a = boDau(thuong(ten)).split(/[\s.]+/).filter(Boolean), b = boDau(thuong(tenDayDu)).split(' ');
+    if (!a.length) return false;
+    if (a.length > 1 && lechMot(a.join(' '), b.join(' '))) return true;
+    if (a[a.length - 1] !== b[b.length - 1]) return false;
+    var j = 0;
+    return a.slice(0, -1).every(function (t) {
+      while (j < b.length - 1 && b[j].indexOf(t) !== 0) j++;
+      return j++ < b.length - 1;
+    });
+  }
+  // Lịch học có thể gộp nhiều khoa. Chỉ ghép người có dòng trong mẫu Excel (nguoi[k].dong), tên khác bỏ qua.
+  // Trả về cho từng dòng lịch: k = người được ghép hoặc -1; kieu = 'dung' | 'dau' (khớp khi bỏ dấu) | 'ngan' (tên rút gọn);
+  // gan = những người trong mẫu có tên gần giống nhưng chưa đủ chắc để tự ghép.
+  function doiChieu(nguoi, ds) {
+    var g = nguoi.map(function (p) { return ghep(p.ten, ds); });
+    function kieu(p, d) {
+      var a = thuong(p.ten), b = thuong(d.ten);
+      return a === b ? 'dung' : boDau(a) === boDau(b) ? 'dau' : 'ngan';
+    }
+    var kq = ds.map(function (d, i) {
+      var ks = nguoi.map(function (_, k) { return k; }).filter(function (k) { return g[k] === i; });
+      var ro = ks;
+      ['dau', 'dung'].forEach(function (muc) {
+        var hon = ks.filter(function (k) { var x = kieu(nguoi[k], d); return x === 'dung' || x === muc; });
+        if (hon.length) ro = hon;
+      });
+      if (ro.length !== 1) return {k: -1, kieu: '', gan: []};
+      return {k: ro[0], kieu: kieu(nguoi[ro[0]], d), gan: []};
+    });
+    var chac = new Set(kq.filter(function (x) { return x.kieu === 'dung'; }).map(function (x) { return x.k; }));
+    kq.forEach(function (x, i) {
+      if (x.k < 0) nguoi.forEach(function (p, k) {
+        if (p.dong && !chac.has(k) && ganGiong(ds[i].ten, p.ten)) x.gan.push(k);
+      });
+      else if (!nguoi[x.k].dong) { x.k = -1; x.kieu = ''; }
+    });
+    return kq;
+  }
+
   function the(el, ten) { return Array.from(el.getElementsByTagNameNS('*', ten)); }
   function xml(zip, duong) {
     var f = zip.file(duong);
@@ -112,5 +162,5 @@ var Hoc = (function () {
     });
   }
 
-  return {doc: doc, ghep: ghep};
+  return {doc: doc, ghep: ghep, doiChieu: doiChieu};
 })();
