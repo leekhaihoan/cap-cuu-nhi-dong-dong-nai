@@ -3,6 +3,10 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 2.7.1 – 29/12/2026
+
+- Chấm công: nút tải Excel không còn bị khóa im lặng với con trỏ quay vòng. Khi chưa đủ điều kiện, trang ghi rõ lý do ngay dưới nút và có liên kết đến chỗ cần xử lý. Các điều kiện kiểm tra trước khi tải giữ nguyên.
+
 ## 2.7 – 28/12/2026
 
 - Mục Sắp tới của Y6 chỉ hiện ngày trình bệnh án, trình chuyên đề và thi. Trực đêm chỉ báo cho sinh viên trong ngày trực.
