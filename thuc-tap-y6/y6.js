@@ -154,11 +154,11 @@
         '<div class="my-status">'+(inTerm&&due?'<b class="'+(done?'ok':st==='excused'?'':'no')+'" role="status">'+label+'</b>'+nav('attendance',mine?'Xem điểm danh':'Quét mã QR'):nav('schedule','Xem lịch'))+'</div>';
     };
     const goals=me?Y6So.reached(c,c.uid):null;
-    const metric=me?(goals.total?'<div class="row daily-stats"><span>Chỉ tiêu đã đạt <b>'+goals.done+' / '+goals.total+'</b></span></div>':''):
+    const metric=me?(goals.total||goals.hasBonus?'<div class="row daily-stats">'+(goals.total?'<span>Chỉ tiêu bắt buộc đã đạt <b>'+goals.done+' / '+goals.total+'</b></span>':'')+(goals.hasBonus?'<span>Cộng điểm <b>'+goals.bonus+' lượt</b></span>':'')+'</div>':''):
       today.length?'<div class="row daily-stats"><span>Có mặt <b>'+confirmed+' / '+total+'</b></span></div>':'';
     const people=me?'':'<details class="panel"><summary>Theo dõi '+sv.length+' sinh viên</summary>'+sv.map(m=>{
       const s=Y6So.reached(c,m.uid);
-      return row(m.ten,s.total?'Đã đạt '+s.done+' / '+s.total+' chỉ tiêu':'Chưa có chỉ tiêu',nav('targets','Sổ chỉ tiêu','',m.uid));
+      return row(m.ten,[s.total?'Bắt buộc '+s.done+' / '+s.total:'',s.hasBonus?'Cộng điểm '+s.bonus+' lượt':''].filter(Boolean).join(' · ')||'Chưa có chỉ tiêu',nav('targets','Sổ chỉ tiêu','',m.uid));
     }).join('')+'</details>';
     const days=[...new Set((c.calendar||[]).filter(x=>x.hang==='hoc').map(x=>x.ngay))].filter(d=>d>c.today).sort().slice(0,4);
     // Trực đêm chỉ báo trong ngày, không liệt kê trước ở đây.

@@ -5,6 +5,9 @@
 
   const categories = c => c.diseases || [];
   const signs = c => c.signs || [];
+  // Chỉ tiêu chia hai mục. Mục không ghi gì là bắt buộc, kể cả các chỉ tiêu tạo từ bản trước.
+  const KINDS = [{bonus: false, title: 'Chỉ tiêu bắt buộc'}, {bonus: true, title: 'Chỉ tiêu cộng điểm'}];
+  const split = list => KINDS.map(k => ({...k, list: list.filter(d => Boolean(d.bonus) === k.bonus)})).filter(k => k.list.length);
   const when = t => new Date(t).toLocaleString('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit',
     year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).replace(/^(\S+) (\S+)$/, '$2 $1');
   const newId = () => window.crypto.randomUUID ? window.crypto.randomUUID() :
@@ -39,7 +42,9 @@
       '<label>Tên chỉ tiêu<input data-name required type="text" value="' + c.esc(name) +
       '" maxlength="120" placeholder="Nhập tên chỉ tiêu" autocomplete="off"></label>' +
       '<label>Số lượng<input data-target required type="number" inputmode="numeric" min="0" max="999" step="1" value="' +
-      c.esc(target) + '"></label><label><input data-active type="checkbox"' + (active ? ' checked' : '') + '>Hiện</label>' +
+      c.esc(target) + '"></label><label>Mục<select data-kind>' + KINDS.map(k => '<option value="' + (k.bonus ? 'bonus' : '') + '"' +
+      (Boolean(disease.bonus) === k.bonus ? ' selected' : '') + '>' + (k.bonus ? 'Cộng điểm' : 'Bắt buộc') + '</option>').join('') +
+      '</select></label><label><input data-active type="checkbox"' + (active ? ' checked' : '') + '>Hiện</label>' +
       (used ? '<span class="muted">Đã ghi sổ</span>' :
         '<button type="button" class="small danger" data-remove-disease>Xóa</button>') + '</div>';
   }
@@ -48,14 +53,16 @@
     return '<form hidden id="soDiseaseForm" class="stack panel"><div class="row so-close">' +
       '<button type="button" data-cancel-edit>Đóng</button></div>' +
       '<p class="muted">Số lượng 0 nghĩa là chỉ theo dõi. Bỏ chọn “Hiện” để ẩn chỉ tiêu mà vẫn giữ phần đã ghi.</p>' +
-      '<div data-fields></div><div class="between"><button type="button" id="soAddDisease">+ Thêm chỉ tiêu</button>' +
-      '<small>Áp dụng cho toàn đợt</small></div><p class="note warn" role="alert" hidden></p>' +
+      KINDS.map(k => '<section class="so-kind' + (k.bonus ? ' bonus' : '') + '"><h3>' + k.title + '</h3><div data-fields="' + (k.bonus ? 'bonus' : '') + '"></div>' +
+        '<button type="button" id="' + (k.bonus ? 'soAddBonus' : 'soAddDisease') + '">+ Thêm chỉ tiêu ' + (k.bonus ? 'cộng điểm' : 'bắt buộc') + '</button></section>').join('') +
+      '<small>Áp dụng cho toàn đợt</small><p class="note warn" role="alert" hidden></p>' +
       '<div class="row"><button class="primary" type="submit">Lưu</button>' +
       '<button type="button" data-cancel-edit>Hủy</button></div></form>';
   }
   // Một bảng chung cho cả đợt, mỗi chỉ tiêu đang hiện là một cột.
   function matrixView(c, svs, sv) {
-    const cols = categories(c).filter(d => d.active).sort((a, b) => Number(b.target > 0) - Number(a.target > 0));
+    const groups = split(categories(c).filter(d => d.active).sort((a, b) => Number(b.target > 0) - Number(a.target > 0)));
+    const cols = groups.flatMap(g => g.list);
     const canEdit = canSetDiseases(c);
     const headers = cols.map(d => {
       const text = c.esc(d.name) + '<small>' + (d.target ? 'Số lượng ' + c.esc(d.target) : 'Theo dõi') + '</small>';
@@ -64,7 +71,7 @@
     }).join('');
     const rows = svs.map(m => {
       const by = counts(c, m.uid);
-      return '<tr><th scope="row"><button type="button" data-so-student="' + c.esc(m.uid) + '" aria-pressed="' + (m.uid === sv) + '">' +
+      return '<tr><th scope="row" class="so-name"><button type="button" data-so-student="' + c.esc(m.uid) + '" aria-pressed="' + (m.uid === sv) + '">' +
         c.esc(m.ten) + '</button></th>' + cols.map(d => {
           const n = by[d.id] || 0, goal = d.target;
           const mark = !goal ? '' : n >= goal ? ' goal-done' : n ? ' goal-start' : '';
@@ -73,7 +80,8 @@
         }).join('') + '</tr>';
     }).join('');
     return '<div class="scroll"><table class="so-matrix" style="--cols:' + cols.length + '" aria-label="Chỉ tiêu của từng sinh viên">' +
-      '<thead><tr><th scope="col">Sinh viên</th>' + headers + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+      '<thead><tr><th scope="col" rowspan="2" class="so-name">Sinh viên</th>' + groups.map(g => '<th scope="colgroup" colspan="' + g.list.length +
+        '"><span class="so-kind-head' + (g.bonus ? ' bonus' : '') + '">' + g.title + '</span></th>').join('') + '</tr><tr>' + headers + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
   function matrixSection(c, svs, sv) {
     const editor = diseaseEditor(c), list = categories(c).filter(d => d.active);
@@ -85,10 +93,12 @@
       '</div>' + editor + (!list.length ? '<p class="muted" id="soMatrix">Chưa có chỉ tiêu nào.' + (editor ? ' Bấm “Tạo chỉ tiêu” để thêm.' : '') + '</p>' :
       sv ? '<div id="soMatrix" class="stack" aria-live="polite">' + matrixView(c, svs, sv) + '</div>' : '') + '</section>';
   }
-  // Số chỉ tiêu có số lượng mà sinh viên đã đạt đủ.
+  // Số chỉ tiêu bắt buộc đã đạt đủ. Lượt cộng điểm đếm riêng.
   function reached(c, sv) {
-    const goals = categories(c).filter(d => d.active && d.target), by = counts(c, sv);
-    return {done: goals.filter(d => (by[d.id] || 0) >= d.target).length, total: goals.length};
+    const goals = categories(c).filter(d => d.active && d.target && !d.bonus), by = counts(c, sv);
+    return {bonus: categories(c).filter(d => d.active && d.bonus).reduce((n, d) => n + (by[d.id] || 0), 0),
+      hasBonus: categories(c).some(d => d.active && d.bonus),
+      done: goals.filter(d => (by[d.id] || 0) >= d.target).length, total: goals.length};
   }
   function targetsView(c, svs, sv) {
     const old = Array.isArray(c.signs) ? '' : '<p class="note warn">Máy chủ chưa được nâng cấp để nhận chữ ký.</p>';
@@ -98,8 +108,8 @@
     const canSign = c.role === 'sv' && !old && !c.dot.dong && c.today >= c.dot.tu;
     return setup + '<section class="panel stack" id="soDetails"><div class="row between"><h2>Sổ chỉ tiêu</h2>' +
       studentPicker(c, svs, sv) + (c.role === 'admin' && !old ? '<button type="button" class="primary" id="soSheet">Xem tờ A4 có chữ ký</button>' : '') + '</div>' +
-      (canSign && list.length ? '<p class="muted">Làm xong chỉ tiêu nào, bấm “Duyệt chỉ tiêu” rồi đưa máy cho bác sĩ hoặc điều dưỡng ký.</p>' : '') + '<div>' +
-      (list.map(d => {
+      (canSign && list.length ? '<p class="muted">Làm xong chỉ tiêu nào, bấm “Duyệt chỉ tiêu” rồi đưa máy cho bác sĩ hoặc điều dưỡng ký.</p>' : '') +
+      (split(list).map(g => '<div class="so-kind' + (g.bonus ? ' bonus' : '') + '"><h3>' + g.title + '</h3>' + g.list.map(d => {
         const n = by[d.id] || 0, full = d.target && n >= d.target;
         const last = signs(c).filter(l => l.sv === sv && l.topic === d.id).at(-1);
         return '<div class="list-row so-goal"><div class="grow"><strong>' + c.esc(d.name) + '</strong><div class="muted"><b' +
@@ -107,7 +117,7 @@
           (last ? ' · ' + c.esc(last.nguoi) + ' ký ' + when(last.luc) : '') + '</div></div>' +
           (canSign && d.active && !full ? '<button type="button" class="primary" data-sign="' + c.esc(d.id) + '">Duyệt chỉ tiêu</button>' :
             full ? '<span class="pill good">Đã đủ</span>' : '') + '</div>';
-      }).join('') || '<p class="muted">Bác sĩ chưa tạo chỉ tiêu cho đợt này.</p>') + '</div></section>';
+      }).join('') + '</div>').join('') || '<p class="muted">Bác sĩ chưa tạo chỉ tiêu cho đợt này.</p>') + '</section>';
   }
 
   function bindMatrix(c, panel, svs, sv, save) {
@@ -124,27 +134,27 @@
       if (b.dataset.editGoal) openEditor(b.dataset.editGoal);
     };
     if (!form) return;
-    const fields = form.querySelector('[data-fields]'), error = form.querySelector('[role=alert]');
-    const rows = () => [...fields.querySelectorAll('[data-disease]')];
+    const fields = bonus => form.querySelector('[data-fields="' + (bonus ? 'bonus' : '') + '"]'), error = form.querySelector('[role=alert]');
+    const rows = () => [...form.querySelectorAll('[data-disease]')];
     function warn(text, element) {
       error.textContent = text;
       error.hidden = false;
       (element || error).scrollIntoView({block: 'nearest'});
       element?.focus();
     }
-    function addRow() {
+    function addRow(bonus) {
       const id = 'd_' + (window.crypto.randomUUID ? window.crypto.randomUUID() :
         Array.from(window.crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join(''));
-      fields.insertAdjacentHTML('beforeend', diseaseField(c, {id, name: '', target: '', active: true}));
-      fields.lastElementChild.querySelector('[data-name]').focus();
+      fields(bonus).insertAdjacentHTML('beforeend', diseaseField(c, {id, name: '', target: '', active: true, bonus}));
+      fields(bonus).lastElementChild.querySelector('[data-name]').focus();
     }
     function openEditor(id) {
-      fields.innerHTML = categories(c).map(d => diseaseField(c, d)).join('');
+      for (const k of KINDS) fields(k.bonus).innerHTML = categories(c).filter(d => Boolean(d.bonus) === k.bonus).map(d => diseaseField(c, d)).join('');
       edit.setAttribute('aria-expanded', 'true');
       form.hidden = false;
       error.hidden = true;
       if (matrix) matrix.hidden = true;
-      if (!rows().length) addRow();
+      if (!rows().length) addRow(false);
       const row = rows().find(n => n.dataset.disease === id);
       if (row) row.querySelector('[data-target]').focus();
       else {
@@ -155,7 +165,7 @@
     function cancel() {
       edit.setAttribute('aria-expanded', 'false');
       form.hidden = true;
-      fields.replaceChildren();
+      for (const k of KINDS) fields(k.bonus).replaceChildren();
       if (matrix) matrix.hidden = false;
       edit.focus();
     }
@@ -168,11 +178,17 @@
         b.closest('[data-disease]').remove();
         error.hidden = true;
       }
-      if (b.id === 'soAddDisease') {
+      if (b.id === 'soAddDisease' || b.id === 'soAddBonus') {
         if (rows().length >= 50) return warn('Tối đa 50 chỉ tiêu, kể cả mục đã ẩn.');
-        addRow();
+        addRow(b.id === 'soAddBonus');
         error.hidden = true;
       }
+    };
+    // Đổi mục thì dòng chuyển xuống đúng phần của nó.
+    form.onchange = event => {
+      if (!event.target.matches('[data-kind]')) return;
+      fields(event.target.value).append(event.target.closest('[data-disease]'));
+      event.target.focus();
     };
     form.onsubmit = e => {
       e.preventDefault();
@@ -184,7 +200,7 @@
         if (names.has(key)) return warn('Tên chỉ tiêu bị trùng, kể cả trong các mục đã ẩn.', input);
         names.add(key);
         diseases.push({id: row.dataset.disease, name, target: row.querySelector('[data-target]').valueAsNumber,
-          active: row.querySelector('[data-active]').checked});
+          active: row.querySelector('[data-active]').checked, bonus: Boolean(row.querySelector('[data-kind]').value)});
       }
       error.hidden = true;
       save('targets', {targets: {}, diseases, previous_diseases: c.diseases}, 'Đã lưu chỉ tiêu.');
@@ -316,13 +332,14 @@
     }
     if (!panel.isConnected) return;
     const by = counts(c, sv), old = oldCounts(c, sv), done = reached(c, sv);
-    const rows = categories(c).filter(d => d.active || by[d.id]).map((d, k) => {
+    const rows = split(categories(c).filter(d => d.active || by[d.id])).map(g => '<tr class="a4-kind"><td colspan="4">' +
+      'AB'[g.bonus ? 1 : 0] + '. ' + g.title + '</td></tr>' + g.list.map((d, k) => {
       const mine = list.filter(l => l.topic === d.id);
       return '<tr><td>' + (k + 1) + '</td><td>' + c.esc(d.name) + '</td><td>' + (by[d.id] || 0) + (d.target ? ' / ' + c.esc(d.target) : '') +
         '</td><td><div class="a4-sigs">' + mine.map(l => '<button type="button" class="sig" data-sig="' + c.esc(l.id) + '" aria-label="Xem chữ ký của ' +
           c.esc(l.nguoi) + '">' + signature(l.net) + c.esc(l.nguoi) + '<br>' + when(l.luc) + '</button>').join('') + '</div>' +
         (old[d.id] ? '<small>' + old[d.id] + ' lượt đã duyệt qua nhật ký trước đây</small>' : '') + '</td></tr>';
-    }).join('');
+    }).join('')).join('');
     // Khổ giấy A4 chỉ áp dụng khi tờ này đang mở, không đổi cách in lịch.
     panel.innerHTML = '<style>@page{size:A4;margin:0}</style><div class="between a4-tools"><button type="button" data-back>‹ Quay lại</button><div class="row">' +
       '<button type="button" data-to="' + (i - 1) + '"' + (i ? '' : ' disabled') + '>‹ Em trước</button><button type="button" data-to="' + (i + 1) + '"' +
@@ -330,8 +347,8 @@
       '<p class="muted a4-tools">Bấm vào một chữ ký để xem lớn.</p>' +
       '<div class="a4-wrap"><article class="a4-sheet"><header><div>Bệnh viện Nhi Đồng Đồng Nai<br>Khoa Cấp cứu</div><div>' + c.esc(c.dot.ten) + '<br>' +
       c.date(c.dot.tu) + ' – ' + c.date(c.dot.den) + '</div></header><h2>SỔ CHỈ TIÊU THỰC TẬP Y6</h2><div class="a4-info"><div>Sinh viên: <b>' + c.esc(m.ten) +
-      '</b></div><div>Mã: ' + c.esc(m.ma) + '</div><div>Đã đạt: <b>' + done.done + ' / ' + done.total +
-      '</b> chỉ tiêu</div></div><table><colgroup><col style="width:7%"><col style="width:28%"><col style="width:10%"><col></colgroup>' +
+      '</b></div><div>Mã: ' + c.esc(m.ma) + '</div><div>Bắt buộc đã đạt: <b>' + done.done + ' / ' + done.total + '</b></div>' +
+      (done.hasBonus ? '<div>Cộng điểm: <b>' + done.bonus + ' lượt</b></div>' : '') + '</div><table><colgroup><col style="width:7%"><col style="width:28%"><col style="width:10%"><col></colgroup>' +
       '<thead><tr><th>STT</th><th>Chỉ tiêu</th><th>Đạt</th><th>Chữ ký xác nhận</th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="4">Chưa có chỉ tiêu.</td></tr>') + '</tbody></table></article></div><dialog class="cell-box"></dialog>';
     const sheet = panel.querySelector('.a4-sheet'), wrap = sheet.parentElement, box = panel.querySelector('dialog');

@@ -345,6 +345,11 @@ try {
  await copied(bs,'review',{id:oldLog.id,version:1,status:'approved'});
  await deny(sign(sv4),/đủ số lượng/);
  // Chưa đến ngày bắt đầu thì chưa ký, đã có chữ ký thì không gỡ sinh viên.
+ // Hai mục chỉ tiêu, không ghi nghĩa là bắt buộc.
+ for(const bonus of ['true',1,null])await deny(copied(admin,'targets',{targets:{},diseases:goals.map(x=>({...x,bonus}))}),/Mỗi chỉ tiêu/);
+ await copied(admin,'targets',{targets:{},diseases:goals.map(x=>({...x,bonus:x.id==='theo_doi'}))});
+ must((await copied(sv4,'get')).diseases,goals.map(x=>x.id==='theo_doi'?{...x,bonus:true}:x));
+ await copied(admin,'targets',{targets:{},diseases:goals});must((await copied(sv4,'get')).diseases,goals);
  // Hướng dẫn dùng chung mọi đợt, chỉ quản trị viên soạn.
  must((await copied(sv4,'get')).guide,null);
  for(const who of [sv4,bs])await deny(copied(who,'guide',{guide:[{title:'a',body:'b'}]}),/quản trị/);

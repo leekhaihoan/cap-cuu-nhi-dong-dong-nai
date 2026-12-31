@@ -343,12 +343,14 @@ begin
           or jsonb_typeof(j->'name') is distinct from 'string'
           or length(trim(regexp_replace(j->>'name','[[:space:]]+',' ','g'))) not between 1 and 120
           or jsonb_typeof(j->'active') is distinct from 'boolean'
+          or (j ? 'bonus' and jsonb_typeof(j->'bonus') is distinct from 'boolean')
           or jsonb_typeof(j->'target') is distinct from 'number'
           or j->>'target' !~ '^(0|[1-9][0-9]{0,2})$') then
         raise exception 'Mỗi chỉ tiêu cần tên 1–120 ký tự và số lượng 0–999.'; end if;
-      -- Ghi đúng bốn thuộc tính, bảo toàn thứ tự do quản trị viên chọn.
+      -- Ghi đúng các thuộc tính đã biết. bonus là chỉ tiêu cộng điểm, không ghi nghĩa là bắt buộc. Bảo toàn thứ tự do quản trị viên chọn.
       select coalesce(jsonb_agg(jsonb_build_object('id',j->'id','name',trim(regexp_replace(j->>'name','[[:space:]]+',' ','g')),
-        'target',j->'target','active',j->'active') order by ord),'[]')
+        'target',j->'target','active',j->'active')
+        ||case when (j->>'bonus')::boolean then '{"bonus":true}'::jsonb else '{}' end order by ord),'[]')
         into topics from jsonb_array_elements(topics) with ordinality as items(j,ord);
       if (select count(distinct (j->>'id'))<>count(*) or count(distinct lower(j->>'name'))<>count(*)
           from jsonb_array_elements(topics) j) then

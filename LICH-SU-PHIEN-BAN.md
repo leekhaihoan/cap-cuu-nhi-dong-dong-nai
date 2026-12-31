@@ -3,6 +3,11 @@
 Mỗi lần phát hành: đổi `PHIEN_BAN`/`NGAY_PHIEN_BAN` trong `chung/khung.js` → thêm mục vào file này → commit → gắn nhãn git `v<số>`.
 Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục Tags), và một bản trong thư mục `phien-ban/<số>/` trên máy (không đưa lên mạng).
 
+## 2.9 – 31/12/2026
+
+- Sổ chỉ tiêu Y6 chia hai mục, bắt buộc và cộng điểm, ở phần tạo chỉ tiêu, bảng chung, sổ của sinh viên và tờ A4. Chỉ tiêu đã có thuộc mục bắt buộc cho đến khi quản trị viên đổi.
+- Nâng cấp máy chủ bằng `thuc-tap-y6/supabase/thiet-lap.sql` trước khi đưa trang lên.
+
 ## 2.8 – 29/12/2026
 
 - Chấm công: lịch học có thể gộp nhiều khoa. Chỉ lấy giờ của người có tên trong file Excel mẫu, tên khác tự bỏ qua. Tên rút gọn, khác dấu hoặc gần giống được đưa lên đầu bảng để xem lại. Bỏ ô xác nhận trước khi tải.

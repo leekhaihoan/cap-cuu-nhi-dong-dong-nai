@@ -7,7 +7,7 @@
 3. Chọn **Tạo sinh viên**. Dán một hoặc nhiều dòng từ Excel theo thứ tự họ tên, mã đăng nhập, nhóm A/B/C, tổ 1–5. Hai cột cuối tùy chọn. Có thể dùng dấu | thay cho tab. Xem trước để kiểm tra phân bổ, nhất là khi thêm người sau. Nếu đã có tài khoản sinh viên, chọn **Thêm sinh viên đã có mã**. Sau khi thêm, loại tài khoản sinh viên không thể được gán quyền nhân viên.
 4. Chuyển riêng mã và mật khẩu tạm cho từng em. Đổi mật khẩu khi đăng nhập lần đầu. Kết quả tạo chỉ hiển thị đến khi đóng hộp thoại. Nếu bị gián đoạn, kiểm tra danh sách trước khi thử lại. Đặt lại mật khẩu hoặc khóa tài khoản ở **Quản lý tài khoản**.
 5. Tại **Lịch học và trực**, bấm từng ô để ghi. Hàng **Lịch học** chọn trình bệnh án, trình chuyên đề hoặc thi. Hàng **Trực đêm** gõ tên sinh viên, mỗi dòng một người. Ngày thường để trống nghĩa là thực tập tại khoa từ 7g đến 16g. Chỉ quản trị viên sửa được, bác sĩ và sinh viên trong đợt chỉ xem. Bảng này tách khỏi điểm danh. Ca đã lập từ bản trước vẫn mở được ở cuối trang lịch.
-6. Tại **Sổ chỉ tiêu**, bấm **Tạo chỉ tiêu**, gõ tên và số lượng cho từng chỉ tiêu. Lần lưu gần nhất được ghi nhớ, đợt mới tự lấy lại các chỉ tiêu đang hiện.
+6. Tại **Sổ chỉ tiêu**, bấm **Tạo chỉ tiêu**, gõ tên và số lượng cho từng chỉ tiêu trong hai mục **bắt buộc** và **cộng điểm**. Đổi mục bằng ô chọn ở mỗi dòng. Số chỉ tiêu đã đạt chỉ tính mục bắt buộc, lượt cộng điểm đếm riêng. Lần lưu gần nhất được ghi nhớ, đợt mới tự lấy lại các chỉ tiêu đang hiện.
 7. Tại **Hướng dẫn**, bấm **Sửa hướng dẫn**, điền các chỗ tô vàng rồi lưu. Sinh viên chỉ thấy sau khi đã lưu. Nội dung dùng chung cho mọi đợt.
 
 ## Thiết lập và dùng lại cấu hình

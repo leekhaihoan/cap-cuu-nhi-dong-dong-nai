@@ -4,12 +4,12 @@
 #so #soEditDiseases {background:var(--clay);border-color:var(--clay)}
 #so #soEditDiseases:hover {background:#723418}
 #so #soDiseaseForm {border-color:var(--edge);background:var(--sand);box-shadow:none}
-#so .so-disease-field {display:grid;grid-template-columns:minmax(0,1fr) 112px 82px 84px;align-items:end;gap:12px;padding:10px 0;border-top:1px solid var(--edge)}
+#so .so-disease-field {display:grid;grid-template-columns:minmax(0,1fr) 100px 130px 82px 84px;align-items:end;gap:12px;padding:10px 0;border-top:1px solid var(--edge)}
 #so .so-disease-field :is(label:has(input[type=checkbox]),span,button) {display:flex;align-items:center;min-height:42px}
 #so .so-disease-field input[type=checkbox] {accent-color:var(--clay)}
 #so .so-matrix {border-collapse:separate;border-spacing:5px;table-layout:fixed}
 #so .so-matrix :is(th,td) {padding:0;text-align:center;border:none;background:white}
-#so .so-matrix th:first-child {width:27%;text-align:left}
+#so .so-matrix .so-name {width:27%;text-align:left}
 #so .so-matrix th button {display:block;width:100%;min-height:48px;color:var(--clay);border-color:transparent;padding:6px;font-size:14px}
 #so .so-matrix th button:hover {background:var(--sand);border-color:var(--edge)}
 #so .so-matrix tbody th button {text-align:left;color:var(--ink)}
@@ -20,10 +20,10 @@
 #so .goal-start {color:#84460b;background:#fcf0df}
 #so :is(#soDetails,#soDiseaseForm) {scroll-margin-top:12px}
 @media(max-width:740px) {
-  #so .so-disease-field {grid-template-columns:minmax(0,1fr) 100px;gap:6px 10px}
+  #so .so-disease-field {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
   #so .so-disease-field label:first-child {grid-column:1/-1}
   #so .so-disease-field label:has(input[type=checkbox]) {justify-content:center}
-  #so .so-disease-field :is(span,button) {grid-column:1/-1;justify-self:end;min-height:32px}
+  #so .so-disease-field :is(span,button) {justify-self:end;min-height:32px}
   #so .so-matrix {border-spacing:3px}
   #so .so-matrix th button {font-size:13px;padding:4px}
   #so .so-matrix tbody th {font-size:13px}
@@ -31,7 +31,7 @@
 @media(max-width:520px) {
   #so .so-matrix th button {padding:4px 2px;font-size:12px}
   #so .so-matrix th small {font-size:11.5px}
-  #so .so-matrix th:first-child {width:30%}
+  #so .so-matrix .so-name {width:30%}
   #so .so-diseases {padding:12px}
   #so .so-amount {font-size:13px}
   #so .so-amount span {display:block}
@@ -83,10 +83,19 @@
 }
 /* Bảng chung nhiều cột, cuộn ngang và giữ cột tên */
 #so .so-matrix {min-width:calc(150px + var(--cols)*96px)}
-#so .so-matrix th:first-child {width:150px;position:sticky;left:0;z-index:1}
+#so .so-matrix .so-name {width:150px;position:sticky;left:0;z-index:1}
 #so .so-matrix thead th {vertical-align:bottom}
 @media(max-width:520px) {
   #so .so-matrix {min-width:calc(112px + var(--cols)*82px)}
-  #so .so-matrix th:first-child {width:112px}
+  #so .so-matrix .so-name {width:112px}
 }
 @media print {#so .so-matrix {min-width:0}}
+/* Hai mục chỉ tiêu bắt buộc và cộng điểm */
+#so .so-kind {display:grid;gap:4px;padding-top:12px;border-top:3px solid var(--sea)}
+#so .so-kind.bonus {border-color:#6247ad}
+#so .so-kind h3 {color:var(--sea)}
+#so .so-kind.bonus h3 {color:#5936ab}
+#so .so-kind>button {justify-self:start;margin:6px 0 4px}
+#so .so-kind-head {display:block;padding:6px 4px;border-radius:8px;background:#e5f5f0;color:#006356;font-size:13px}
+#so .so-kind-head.bonus {background:#f0ebfc;color:#5936ab}
+#so .a4-sheet .a4-kind td {text-align:left;font-weight:700;background:#f1f1f1}
