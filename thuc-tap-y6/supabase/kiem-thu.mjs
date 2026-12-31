@@ -349,7 +349,10 @@ try {
  for(const bonus of ['true',1,null])await deny(copied(admin,'targets',{targets:{},diseases:goals.map(x=>({...x,bonus}))}),/Mỗi chỉ tiêu/);
  await copied(admin,'targets',{targets:{},diseases:goals.map(x=>({...x,bonus:x.id==='theo_doi'}))});
  must((await copied(sv4,'get')).diseases,goals.map(x=>x.id==='theo_doi'?{...x,bonus:true}:x));
- await copied(admin,'targets',{targets:{},diseases:goals});must((await copied(sv4,'get')).diseases,goals);
+ for(const points of ['1',-1,100.5,0.125,null])await deny(copied(admin,'targets',{targets:{},diseases:goals.map(x=>({...x,bonus:true,points}))}),/điểm mỗi lượt/);
+ await copied(admin,'targets',{targets:{},diseases:goals.map(x=>({...x,bonus:x.id==='theo_doi',points:x.id==='theo_doi'?0.25:2}))});
+ must((await copied(sv4,'get')).diseases,goals.map(x=>x.id==='theo_doi'?{...x,bonus:true,points:0.25}:x));
+ await copied(admin,'targets',{targets:{},diseases:goals.map(x=>({...x,bonus:false,points:0}))});must((await copied(sv4,'get')).diseases,goals);
  // Hướng dẫn dùng chung mọi đợt, chỉ quản trị viên soạn.
  must((await copied(sv4,'get')).guide,null);
  for(const who of [sv4,bs])await deny(copied(who,'guide',{guide:[{title:'a',body:'b'}]}),/quản trị/);

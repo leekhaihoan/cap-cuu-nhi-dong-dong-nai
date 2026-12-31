@@ -1,4 +1,4 @@
-/* Sổ chỉ tiêu Y6. Người hướng dẫn ký ngay trên máy của sinh viên, quản trị viên xem cả sổ trên tờ A4.
+/* Sổ chỉ tiêu Y6. Người hướng dẫn ký ngay trên máy của sinh viên, quản trị viên và sinh viên xem cả sổ trên phiếu A4.
    Không thu tên, mã hồ sơ, hình ảnh hoặc thông tin về trẻ. */
 (function () {
   'use strict';
@@ -8,6 +8,7 @@
   // Chỉ tiêu chia hai mục. Mục không ghi gì là bắt buộc, kể cả các chỉ tiêu tạo từ bản trước.
   const KINDS = [{bonus: false, title: 'Chỉ tiêu bắt buộc'}, {bonus: true, title: 'Chỉ tiêu cộng điểm'}];
   const split = list => KINDS.map(k => ({...k, list: list.filter(d => Boolean(d.bonus) === k.bonus)})).filter(k => k.list.length);
+  const so = n => Number(n).toLocaleString('vi-VN', {maximumFractionDigits: 2});
   const when = t => new Date(t).toLocaleString('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit',
     year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).replace(/^(\S+) (\S+)$/, '$2 $1');
   const newId = () => window.crypto.randomUUID ? window.crypto.randomUUID() :
@@ -42,7 +43,8 @@
       '<label>Tên chỉ tiêu<input data-name required type="text" value="' + c.esc(name) +
       '" maxlength="120" placeholder="Nhập tên chỉ tiêu" autocomplete="off"></label>' +
       '<label>Số lượng<input data-target required type="number" inputmode="numeric" min="0" max="999" step="1" value="' +
-      c.esc(target) + '"></label><label>Mục<select data-kind>' + KINDS.map(k => '<option value="' + (k.bonus ? 'bonus' : '') + '"' +
+      c.esc(target) + '"></label><label class="so-points">Điểm mỗi lượt<input data-points type="number" inputmode="decimal" min="0" max="100" step="0.01" value="' +
+      c.esc(disease.points || '') + '" placeholder="0"></label><label>Mục<select data-kind>' + KINDS.map(k => '<option value="' + (k.bonus ? 'bonus' : '') + '"' +
       (Boolean(disease.bonus) === k.bonus ? ' selected' : '') + '>' + (k.bonus ? 'Cộng điểm' : 'Bắt buộc') + '</option>').join('') +
       '</select></label><label><input data-active type="checkbox"' + (active ? ' checked' : '') + '>Hiện</label>' +
       (used ? '<span class="muted">Đã ghi sổ</span>' :
@@ -52,7 +54,7 @@
     if (!canSetDiseases(c)) return '';
     return '<form hidden id="soDiseaseForm" class="stack panel"><div class="row so-close">' +
       '<button type="button" data-cancel-edit>Đóng</button></div>' +
-      '<p class="muted">Số lượng 0 nghĩa là chỉ theo dõi. Bỏ chọn “Hiện” để ẩn chỉ tiêu mà vẫn giữ phần đã ghi.</p>' +
+      '<p class="muted">Số lượng 0 nghĩa là chỉ theo dõi. Bỏ chọn “Hiện” để ẩn chỉ tiêu mà vẫn giữ phần đã ghi. Mỗi lượt cộng điểm được ký sẽ cộng đúng số điểm ghi ở ô “Điểm mỗi lượt”.</p>' +
       KINDS.map(k => '<section class="so-kind' + (k.bonus ? ' bonus' : '') + '"><h3>' + k.title + '</h3><div data-fields="' + (k.bonus ? 'bonus' : '') + '"></div>' +
         '<button type="button" id="' + (k.bonus ? 'soAddBonus' : 'soAddDisease') + '">+ Thêm chỉ tiêu ' + (k.bonus ? 'cộng điểm' : 'bắt buộc') + '</button></section>').join('') +
       '<small>Áp dụng cho toàn đợt</small><p class="note warn" role="alert" hidden></p>' +
@@ -62,13 +64,14 @@
   // Một bảng chung cho cả đợt, mỗi chỉ tiêu đang hiện là một cột.
   function matrixView(c, svs, sv) {
     const groups = split(categories(c).filter(d => d.active).sort((a, b) => Number(b.target > 0) - Number(a.target > 0)));
-    const cols = groups.flatMap(g => g.list);
+    const cols = groups.flatMap(g => g.list), scored = cols.some(d => d.points);
     const canEdit = canSetDiseases(c);
     const headers = cols.map(d => {
-      const text = c.esc(d.name) + '<small>' + (d.target ? 'Số lượng ' + c.esc(d.target) : 'Theo dõi') + '</small>';
+      const text = c.esc(d.name) + '<small>' + (d.target ? 'Số lượng ' + c.esc(d.target) : 'Theo dõi') + '</small>' +
+        (d.points ? '<small>' + so(d.points) + ' điểm/lượt</small>' : '');
       return '<th scope="col">' + (canEdit ? '<button type="button" data-edit-goal="' + c.esc(d.id) +
         '" aria-label="Sửa chỉ tiêu ' + c.esc(d.name) + '">' + text + '</button>' : text) + '</th>';
-    }).join('');
+    }).join('') + (scored ? '<th scope="col">Tổng điểm cộng</th>' : '');
     const rows = svs.map(m => {
       const by = counts(c, m.uid);
       return '<tr><th scope="row" class="so-name"><button type="button" data-so-student="' + c.esc(m.uid) + '" aria-pressed="' + (m.uid === sv) + '">' +
@@ -77,10 +80,10 @@
           const mark = !goal ? '' : n >= goal ? ' goal-done' : n ? ' goal-start' : '';
           return '<td><span class="so-amount' + mark + '">' + n + (goal ? '/' + c.esc(goal) : '') +
             (goal && n >= goal ? '<span aria-label="Đạt"> ✓</span>' : '') + '</span></td>';
-        }).join('') + '</tr>';
+        }).join('') + (scored ? '<td class="so-sum">' + so(reached(c, m.uid).points) + '</td>' : '') + '</tr>';
     }).join('');
-    return '<div class="scroll"><table class="so-matrix" style="--cols:' + cols.length + '" aria-label="Chỉ tiêu của từng sinh viên">' +
-      '<thead><tr><th scope="col" rowspan="2" class="so-name">Sinh viên</th>' + groups.map(g => '<th scope="colgroup" colspan="' + g.list.length +
+    return '<div class="scroll"><table class="so-matrix" style="--cols:' + (cols.length + (scored ? 1 : 0)) + '" aria-label="Chỉ tiêu của từng sinh viên">' +
+      '<thead><tr><th scope="col" rowspan="2" class="so-name">Sinh viên</th>' + groups.map(g => '<th scope="colgroup" colspan="' + (g.list.length + (g.bonus && scored ? 1 : 0)) +
         '"><span class="so-kind-head' + (g.bonus ? ' bonus' : '') + '">' + g.title + '</span></th>').join('') + '</tr><tr>' + headers + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
   function matrixSection(c, svs, sv) {
@@ -93,27 +96,29 @@
       '</div>' + editor + (!list.length ? '<p class="muted" id="soMatrix">Chưa có chỉ tiêu nào.' + (editor ? ' Bấm “Tạo chỉ tiêu” để thêm.' : '') + '</p>' :
       sv ? '<div id="soMatrix" class="stack" aria-live="polite">' + matrixView(c, svs, sv) + '</div>' : '') + '</section>';
   }
-  // Số chỉ tiêu bắt buộc đã đạt đủ. Lượt cộng điểm đếm riêng.
+  // Số chỉ tiêu bắt buộc đã đạt đủ. Cộng điểm đếm riêng theo lượt và theo điểm.
   function reached(c, sv) {
-    const goals = categories(c).filter(d => d.active && d.target && !d.bonus), by = counts(c, sv);
-    return {bonus: categories(c).filter(d => d.active && d.bonus).reduce((n, d) => n + (by[d.id] || 0), 0),
-      hasBonus: categories(c).some(d => d.active && d.bonus),
-      done: goals.filter(d => (by[d.id] || 0) >= d.target).length, total: goals.length};
+    const active = categories(c).filter(d => d.active), goals = active.filter(d => d.target && !d.bonus);
+    const extra = active.filter(d => d.bonus), by = counts(c, sv);
+    const bonus = extra.reduce((n, d) => n + (by[d.id] || 0), 0);
+    const points = Math.round(extra.reduce((n, d) => n + (by[d.id] || 0) * (d.points || 0), 0) * 100) / 100;
+    return {done: goals.filter(d => (by[d.id] || 0) >= d.target).length, total: goals.length, points,
+      bonusText: !extra.length ? '' : extra.some(d => d.points) ? so(points) + ' điểm (' + bonus + ' lượt)' : bonus + ' lượt'};
   }
   function targetsView(c, svs, sv) {
     const old = Array.isArray(c.signs) ? '' : '<p class="note warn">Máy chủ chưa được nâng cấp để nhận chữ ký.</p>';
     const setup = old + matrixSection(c, svs, sv);
     if (!sv) return setup + '<p class="panel">Chưa có sinh viên trong đợt.</p>';
     const by = counts(c, sv), list = categories(c).filter(d => d.active || by[d.id]);
-    const canSign = c.role === 'sv' && !old && !c.dot.dong && c.today >= c.dot.tu;
+    const staff = c.role !== 'sv', canSign = !staff && !old && !c.dot.dong && c.today >= c.dot.tu;
     return setup + '<section class="panel stack" id="soDetails"><div class="row between"><h2>Sổ chỉ tiêu</h2>' +
-      studentPicker(c, svs, sv) + (c.role === 'admin' && !old ? '<button type="button" class="primary" id="soSheet">Xem tờ A4 có chữ ký</button>' : '') + '</div>' +
+      studentPicker(c, svs, sv) + (c.role !== 'bs' && !old ? '<button type="button"' + (staff ? ' class="primary"' : '') + ' id="soSheet">Xem phiếu chỉ tiêu</button>' : '') + '</div>' +
       (canSign && list.length ? '<p class="muted">Làm xong chỉ tiêu nào, bấm “Duyệt chỉ tiêu” rồi đưa máy cho bác sĩ hoặc điều dưỡng ký.</p>' : '') +
       (split(list).map(g => '<div class="so-kind' + (g.bonus ? ' bonus' : '') + '"><h3>' + g.title + '</h3>' + g.list.map(d => {
         const n = by[d.id] || 0, full = d.target && n >= d.target;
         const last = signs(c).filter(l => l.sv === sv && l.topic === d.id).at(-1);
         return '<div class="list-row so-goal"><div class="grow"><strong>' + c.esc(d.name) + '</strong><div class="muted"><b' +
-          (full ? ' class="done">✓ ' : '>') + n + (d.target ? ' / ' + c.esc(d.target) : ' lượt') + '</b>' + (d.active ? '' : ' · Đã ẩn') +
+          (full ? ' class="done">✓ ' : '>') + n + (d.target ? ' / ' + c.esc(d.target) : ' lượt') + '</b>' + (d.points ? ' · ' + so(d.points) + ' điểm/lượt' : '') + (d.active ? '' : ' · Đã ẩn') +
           (last ? ' · ' + c.esc(last.nguoi) + ' ký ' + when(last.luc) : '') + '</div></div>' +
           (canSign && d.active && !full ? '<button type="button" class="primary" data-sign="' + c.esc(d.id) + '">Duyệt chỉ tiêu</button>' :
             full ? '<span class="pill good">Đã đủ</span>' : '') + '</div>';
@@ -200,7 +205,8 @@
         if (names.has(key)) return warn('Tên chỉ tiêu bị trùng, kể cả trong các mục đã ẩn.', input);
         names.add(key);
         diseases.push({id: row.dataset.disease, name, target: row.querySelector('[data-target]').valueAsNumber,
-          active: row.querySelector('[data-active]').checked, bonus: Boolean(row.querySelector('[data-kind]').value)});
+          active: row.querySelector('[data-active]').checked, bonus: Boolean(row.querySelector('[data-kind]').value),
+          points: Number(row.querySelector('[data-points]').value) || 0});
       }
       error.hidden = true;
       save('targets', {targets: {}, diseases, previous_diseases: c.diseases}, 'Đã lưu chỉ tiêu.');
@@ -323,8 +329,10 @@
   async function openSheet(c, svs, sv) {
     const panel = c.el.querySelector('#so'), i = svs.findIndex(m => m.uid === sv), m = svs[i];
     panel.innerHTML = '<p role="status" class="muted">Đang tải chữ ký…</p>';
+    // Sinh viên xem phiếu của mình, chỉ có tên và giờ ký, không có nét ký để tránh bị chép lại.
+    const own = c.role === 'sv';
     let list;
-    try { list = await c.api('signatures', {sv}); }
+    try { list = own ? signs(c).filter(l => l.sv === sv) : await c.api('signatures', {sv}); }
     catch (e) {
       if (!panel.isConnected) return;
       c.go('targets', null, sv);
@@ -332,23 +340,23 @@
     }
     if (!panel.isConnected) return;
     const by = counts(c, sv), old = oldCounts(c, sv), done = reached(c, sv);
-    const rows = split(categories(c).filter(d => d.active || by[d.id])).map(g => '<tr class="a4-kind"><td colspan="4">' +
+    const rows = split(categories(c).filter(d => d.active || by[d.id])).map(g => '<tr class="a4-kind' + (g.bonus ? ' bonus' : '') + '"><td colspan="4">' +
       'AB'[g.bonus ? 1 : 0] + '. ' + g.title + '</td></tr>' + g.list.map((d, k) => {
       const mine = list.filter(l => l.topic === d.id);
-      return '<tr><td>' + (k + 1) + '</td><td>' + c.esc(d.name) + '</td><td>' + (by[d.id] || 0) + (d.target ? ' / ' + c.esc(d.target) : '') +
-        '</td><td><div class="a4-sigs">' + mine.map(l => '<button type="button" class="sig" data-sig="' + c.esc(l.id) + '" aria-label="Xem chữ ký của ' +
+      return '<tr><td>' + (k + 1) + '</td><td>' + c.esc(d.name) + (d.points ? '<br><small>' + so(d.points) + ' điểm mỗi lượt</small>' : '') + '</td><td>' + (by[d.id] || 0) + (d.target ? ' / ' + c.esc(d.target) : '') +
+        '</td><td><div class="a4-sigs">' + mine.map(l => own ? '<div class="sig"><span class="signed">✓ Đã ký</span>' + c.esc(l.nguoi) + '<br>' + when(l.luc) + '</div>' : '<button type="button" class="sig" data-sig="' + c.esc(l.id) + '" aria-label="Xem chữ ký của ' +
           c.esc(l.nguoi) + '">' + signature(l.net) + c.esc(l.nguoi) + '<br>' + when(l.luc) + '</button>').join('') + '</div>' +
         (old[d.id] ? '<small>' + old[d.id] + ' lượt đã duyệt qua nhật ký trước đây</small>' : '') + '</td></tr>';
     }).join('')).join('');
     // Khổ giấy A4 chỉ áp dụng khi tờ này đang mở, không đổi cách in lịch.
     panel.innerHTML = '<style>@page{size:A4;margin:0}</style><div class="between a4-tools"><button type="button" data-back>‹ Quay lại</button><div class="row">' +
-      '<button type="button" data-to="' + (i - 1) + '"' + (i ? '' : ' disabled') + '>‹ Em trước</button><button type="button" data-to="' + (i + 1) + '"' +
-      (i + 1 < svs.length ? '' : ' disabled') + '>Em sau ›</button><button type="button" class="primary" data-print>In</button></div></div>' +
-      '<p class="muted a4-tools">Bấm vào một chữ ký để xem lớn.</p>' +
+      (own ? '' : '<button type="button" data-to="' + (i - 1) + '"' + (i ? '' : ' disabled') + '>‹ Em trước</button><button type="button" data-to="' + (i + 1) + '"' +
+      (i + 1 < svs.length ? '' : ' disabled') + '>Em sau ›</button>') + '<button type="button" class="primary" data-print>In</button></div></div>' +
+      (own ? '' : '<p class="muted a4-tools">Bấm vào một chữ ký để xem lớn.</p>') +
       '<div class="a4-wrap"><article class="a4-sheet"><header><div>Bệnh viện Nhi Đồng Đồng Nai<br>Khoa Cấp cứu</div><div>' + c.esc(c.dot.ten) + '<br>' +
-      c.date(c.dot.tu) + ' – ' + c.date(c.dot.den) + '</div></header><h2>SỔ CHỈ TIÊU THỰC TẬP Y6</h2><div class="a4-info"><div>Sinh viên: <b>' + c.esc(m.ten) +
+      c.date(c.dot.tu) + ' – ' + c.date(c.dot.den) + '</div></header><h2>PHIẾU CHỈ TIÊU THỰC TẬP Y6</h2><div class="a4-info"><div>Sinh viên: <b>' + c.esc(m.ten) +
       '</b></div><div>Mã: ' + c.esc(m.ma) + '</div><div>Bắt buộc đã đạt: <b>' + done.done + ' / ' + done.total + '</b></div>' +
-      (done.hasBonus ? '<div>Cộng điểm: <b>' + done.bonus + ' lượt</b></div>' : '') + '</div><table><colgroup><col style="width:7%"><col style="width:28%"><col style="width:10%"><col></colgroup>' +
+      (done.bonusText ? '<div>Cộng điểm: <b>' + done.bonusText + '</b></div>' : '') + '</div><table><colgroup><col style="width:7%"><col style="width:28%"><col style="width:10%"><col></colgroup>' +
       '<thead><tr><th>STT</th><th>Chỉ tiêu</th><th>Đạt</th><th>Chữ ký xác nhận</th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="4">Chưa có chỉ tiêu.</td></tr>') + '</tbody></table></article></div><dialog class="cell-box"></dialog>';
     const sheet = panel.querySelector('.a4-sheet'), wrap = sheet.parentElement, box = panel.querySelector('dialog');

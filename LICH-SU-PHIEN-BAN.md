@@ -5,7 +5,8 @@ Bản sao nguyên vẹn của từng bản: tải theo nhãn trên GitHub (mục
 
 ## 2.9 – 31/12/2026
 
-- Sổ chỉ tiêu Y6 chia hai mục, bắt buộc và cộng điểm, ở phần tạo chỉ tiêu, bảng chung, sổ của sinh viên và tờ A4. Chỉ tiêu đã có thuộc mục bắt buộc cho đến khi quản trị viên đổi.
+- Sổ chỉ tiêu Y6 chia hai mục, bắt buộc và cộng điểm, ở phần tạo chỉ tiêu, bảng chung, sổ của sinh viên và tờ A4. Chỉ tiêu đã có thuộc mục bắt buộc cho đến khi quản trị viên đổi. Mục cộng điểm có số điểm mỗi lượt và tổng điểm.
+- Nút xem tờ A4 đổi tên thành Xem phiếu chỉ tiêu. Sinh viên xem được phiếu của mình với tên và giờ ký, không có nét ký.
 - Nâng cấp máy chủ bằng `thuc-tap-y6/supabase/thiet-lap.sql` trước khi đưa trang lên.
 
 ## 2.8 – 29/12/2026

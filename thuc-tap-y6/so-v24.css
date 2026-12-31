@@ -57,7 +57,7 @@
 #so .sign-pad span {position:absolute;inset:auto 0 14px;text-align:center;color:#8a9ca3;pointer-events:none}
 #so .sign-actions {display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px}
 #so .sign-actions button {min-height:50px;padding:8px 4px}
-/* Tờ A4 cho quản trị viên */
+/* Phiếu chỉ tiêu khổ A4 */
 #so .a4-wrap {overflow:hidden}
 #so .a4-sheet {--k:1;width:210mm;min-height:297mm;margin:0 auto;padding:14mm 13mm;background:white;color:#111;box-shadow:0 2px 14px #16374733;font:calc(14px*var(--k))/1.35 "Segoe UI",Arial,sans-serif}
 #so .a4-sheet header {display:flex;justify-content:space-between;font-size:.9em;font-weight:600}
@@ -70,7 +70,7 @@
 #so .a4-sheet td:last-child {text-align:left}
 #so .a4-sheet tr {break-inside:avoid}
 #so .a4-sigs {display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(27mm*var(--k)),1fr));gap:.3em}
-#so .a4-sheet button.sig {display:block;min-height:0;padding:1px;border:1px solid transparent;border-radius:4px;background:none;font-size:.68em;font-weight:400;line-height:1.25;color:#333;text-align:center}
+#so .a4-sheet .sig {display:block;min-height:0;padding:1px;border:1px solid transparent;border-radius:4px;background:none;font-size:.68em;font-weight:400;line-height:1.25;color:#333;text-align:center}
 #so .a4-sheet button.sig:hover {border-color:var(--sea)}
 #so .sig svg {display:block;width:100%;height:calc(11mm*var(--k))}
 #so .sig-path {fill:none;stroke:#12307c;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
@@ -92,10 +92,18 @@
 @media print {#so .so-matrix {min-width:0}}
 /* Hai mục chỉ tiêu bắt buộc và cộng điểm */
 #so .so-kind {display:grid;gap:4px;padding-top:12px;border-top:3px solid var(--sea)}
-#so .so-kind.bonus {border-color:#6247ad}
+#so .so-kind.bonus {border-color:#eda5a5;background:#fff6f6;margin:8px -10px 0;padding:12px 10px 10px;border-radius:0 0 12px 12px}
 #so .so-kind h3 {color:var(--sea)}
-#so .so-kind.bonus h3 {color:#5936ab}
+#so .so-kind.bonus h3 {color:#b23a3f}
 #so .so-kind>button {justify-self:start;margin:6px 0 4px}
 #so .so-kind-head {display:block;padding:6px 4px;border-radius:8px;background:#e5f5f0;color:#006356;font-size:13px}
-#so .so-kind-head.bonus {background:#f0ebfc;color:#5936ab}
-#so .a4-sheet .a4-kind td {text-align:left;font-weight:700;background:#f1f1f1}
+#so .so-kind.bonus :is([data-sign],#soAddBonus) {background:#fde3e3;border-color:#eda5a5;color:#a83338}
+#so .so-kind-head.bonus {background:#fde3e3;color:#a83338}
+#so .a4-sheet .a4-kind td {text-align:left;font-weight:700;background:#e5f5f0}
+#so .a4-sheet .a4-kind.bonus td {background:#fde3e3}
+#so .a4-kind td {print-color-adjust:exact;-webkit-print-color-adjust:exact}
+#so .so-kind:not(.bonus) .so-points {display:none}
+#so .so-kind.bonus .so-disease-field {grid-template-columns:minmax(0,1fr) 88px 104px 126px 74px 78px}
+#so .so-matrix td.so-sum {font-weight:700;color:#a83338}
+#so .a4-sheet .signed {display:block;padding:.35em 0;color:#09624a;font-weight:700;font-size:1.25em}
+@media(max-width:740px) {#so .so-kind.bonus .so-disease-field {grid-template-columns:repeat(2,minmax(0,1fr))}#so .so-kind.bonus .so-disease-field :is(span,button) {grid-column:1/-1}}
